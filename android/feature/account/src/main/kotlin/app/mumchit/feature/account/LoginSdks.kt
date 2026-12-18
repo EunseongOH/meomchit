@@ -1,0 +1,104 @@
+package app.mumchit.feature.account
+
+import android.app.Activity
+import androidx.credentials.CredentialManager
+import androidx.credentials.CustomCredential
+import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.GetCredentialCancellationException
+import app.mumchit.core.account.AccountConfig
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import com.kakao.sdk.auth.model.OAuthToken
+import com.kakao.sdk.common.KakaoSdk
+import com.kakao.sdk.common.model.ClientError
+import com.kakao.sdk.common.model.ClientErrorCause
+import com.kakao.sdk.user.UserApiClient
+import com.navercorp.nid.NaverIdLoginSDK
+import com.navercorp.nid.oauth.OAuthLoginCallback
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+
+/** 사용자가 로그인 창을 닫았어요. 오류 문구를 보여주지 않아요. */
+class LoginCanceled : Exception()
+
+/** 공급자 SDK에서 토큰만 받아와요. Supabase 로그인은 AccountRepository가 해요. */
+internal object LoginSdks {
+    private var kakaoInit = false
+    private var naverInit = false
+
+    /** 카카오 OIDC id_token. 카카오톡이 있으면 카카오톡으로, 없거나 실패하면 카카오 계정으로 */
+    suspend fun kakaoIdToken(activity: Activity): String {
+        if (!kakaoInit) {
+            KakaoSdk.init(activity.applicationContext, AccountConfig.kakaoAppKey)
+            kakaoInit = true
+        }
+        val api = UserApiClient.instance
+        val token = if (api.isKakaoTalkLoginAvailable(activity)) {
+            try {
+                kakao { cb -> api.loginWithKakaoTalk(activity, callback = cb) }
+            } catch (e: LoginCanceled) {
+                throw e
+            } catch (_: Exception) {
+                kakao { cb -> api.loginWithKakaoAccount(activity, callback = cb) }
+            }
+        } else {
+            kakao { cb -> api.loginWithKakaoAccount(activity, callback = cb) }
+        }
+        return token.idToken ?: error("카카오 OpenID Connect가 꺼져 있어요")
+    }
+
+    private suspend fun kakao(start: ((OAuthToken?, Throwable?) -> Unit) -> Unit): OAuthToken =
+        suspendCancellableCoroutine { cont ->
+            start { token, error ->
+                when {
+                    error is ClientError && error.reason == ClientErrorCause.Cancelled -> cont.resumeWithException(LoginCanceled())
+                    error != null -> cont.resumeWithException(error)
+                    token != null -> cont.resume(token)
+                    else -> cont.resumeWithException(IllegalStateException("no token"))
+                }
+            }
+        }
+
+    /** 네이버 access token */
+    suspend fun naverAccessToken(activity: Activity): String {
+        if (!naverInit) {
+            NaverIdLoginSDK.initialize(activity.applicationContext, AccountConfig.naverClientId, AccountConfig.naverClientSecret,
+                activity.getString(R.string.app_name_for_naver))
+            naverInit = true
+        }
+        return suspendCancellableCoroutine { cont ->
+            NaverIdLoginSDK.authenticate(activity, object : OAuthLoginCallback {
+                override fun onSuccess() {
+                    val t = NaverIdLoginSDK.getAccessToken()
+                    if (t != null) cont.resume(t) else cont.resumeWithException(IllegalStateException("no token"))
+                }
+                override fun onFailure(httpStatus: Int, message: String) {
+                    cont.resumeWithException(LoginCanceled())
+                }
+                override fun onError(errorCode: Int, message: String) {
+                    cont.resumeWithException(IllegalStateException("naver $errorCode"))
+                }
+            })
+        }
+    }
+
+    /** 구글 id_token(Credential Manager) */
+    suspend fun googleIdToken(activity: Activity): String {
+        val option = GetGoogleIdOption.Builder()
+            .setServerClientId(AccountConfig.googleWebClientId)
+            .setFilterByAuthorizedAccounts(false)
+            .build()
+        val request = GetCredentialRequest.Builder().addCredentialOption(option).build()
+        val result = try {
+            CredentialManager.create(activity).getCredential(activity, request)
+        } catch (_: GetCredentialCancellationException) {
+            throw LoginCanceled()
+        }
+        val cred = result.credential
+        if (cred is CustomCredential && cred.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
+            return GoogleIdTokenCredential.createFrom(cred.data).idToken
+        }
+        error("unexpected credential")
+    }
+}

@@ -1,0 +1,36 @@
+plugins {
+    alias(libs.plugins.android.library)
+    alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.serialization)
+}
+
+/** 비밀이 아닌 공개 설정값. CI 비밀 값(환경 변수)이나 ~/.gradle/gradle.properties에서 읽고, 없으면 빈 값이에요. */
+fun cfg(name: String): String = (System.getenv(name) ?: (findProperty(name) as String?) ?: "").replace("\"", "")
+
+android {
+    namespace = "app.mumchit.core.account"
+    compileSdk = 35
+    defaultConfig {
+        minSdk = 26
+        buildConfigField("String", "SUPABASE_URL", "\"${cfg("MUMCHIT_SUPABASE_URL")}\"")
+        buildConfigField("String", "SUPABASE_ANON_KEY", "\"${cfg("MUMCHIT_SUPABASE_ANON_KEY")}\"")
+        buildConfigField("String", "KAKAO_APP_KEY", "\"${cfg("MUMCHIT_KAKAO_APP_KEY")}\"")
+        buildConfigField("String", "NAVER_CLIENT_ID", "\"${cfg("MUMCHIT_NAVER_CLIENT_ID")}\"")
+        buildConfigField("String", "NAVER_CLIENT_SECRET", "\"${cfg("MUMCHIT_NAVER_CLIENT_SECRET")}\"")
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"${cfg("MUMCHIT_GOOGLE_WEB_CLIENT_ID")}\"")
+    }
+    buildFeatures { buildConfig = true }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = "17" }
+}
+dependencies {
+    api(project(":core:data"))
+    api(platform(libs.supabase.bom))
+    api(libs.supabase.auth)
+    implementation(libs.ktor.client.okhttp)
+    implementation(libs.kotlinx.serialization.json)
+    testImplementation(libs.junit)
+}

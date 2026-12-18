@@ -1,0 +1,20 @@
+package app.mumchit.core.account
+
+/**
+ * 계정 기능 설정. 값이 비어 있으면 그 로그인 방법은 "준비 중"으로 보이고, 멈칫 기능은 그대로 써요.
+ * 앱에는 공개해도 되는 값(anon 키, 클라이언트 id)만 들어가요. 개발 스펙 12장.
+ */
+object AccountConfig {
+    val supabaseUrl: String = BuildConfig.SUPABASE_URL
+    val supabaseAnonKey: String = BuildConfig.SUPABASE_ANON_KEY
+    val kakaoAppKey: String = BuildConfig.KAKAO_APP_KEY
+    val naverClientId: String = BuildConfig.NAVER_CLIENT_ID
+    /** 네이버 로그인 SDK가 앱에 넣도록 요구하는 값이에요(네이버 정책). */
+    val naverClientSecret: String = BuildConfig.NAVER_CLIENT_SECRET
+    val googleWebClientId: String = BuildConfig.GOOGLE_WEB_CLIENT_ID
+
+    val serverReady: Boolean get() = supabaseUrl.isNotBlank() && supabaseAnonKey.isNotBlank()
+    val kakaoReady: Boolean get() = serverReady && kakaoAppKey.isNotBlank()
+    val naverReady: Boolean get() = serverReady && naverClientId.isNotBlank() && naverClientSecret.isNotBlank()
+    val googleReady: Boolean get() = serverReady && googleWebClientId.isNotBlank()
+}

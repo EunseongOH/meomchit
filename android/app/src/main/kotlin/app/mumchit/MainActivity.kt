@@ -28,6 +28,10 @@ import app.mumchit.feature.apps.AppAddScreen
 import app.mumchit.feature.apps.AppRuleScreen
 import app.mumchit.feature.apps.LoosenConfirmScreen
 import app.mumchit.feature.apps.TimeWindowsScreen
+import app.mumchit.feature.account.AccountInfoScreen
+import app.mumchit.feature.account.DeleteAccountScreen
+import app.mumchit.feature.account.DeleteDoneScreen
+import app.mumchit.feature.account.FriendsTab
 import app.mumchit.feature.home.HomeScreen
 import app.mumchit.feature.sentences.MySentencesScreen
 import app.mumchit.feature.sentences.SentenceWriteScreen
@@ -128,16 +132,24 @@ private fun MainTabs() {
             composable("Settings") {
                 val context = LocalContext.current
                 val version = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty() }
-                SettingsScreen(onBack = { nav.popBackStack() }, versionName = version)
+                SettingsScreen(
+                    onBack = { nav.popBackStack() }, versionName = version,
+                    onAccount = { nav.navigate("AccountInfo") },
+                    onLogin = { nav.navigate(Tab.Friends.route) { launchSingleTop = true } },
+                )
             }
-            Tab.entries.filter { it == Tab.Friends }.forEach { tab ->
-                composable(tab.route) { Placeholder(stringResource(tab.label)) }
+            composable(Tab.Friends.route) { FriendsTab() }
+            composable("AccountInfo") {
+                AccountInfoScreen(onBack = { nav.popBackStack() }, onDelete = { nav.navigate("DeleteAccount") },
+                    onLoggedOut = { nav.popBackStack() })
             }
+            composable("DeleteAccount") {
+                DeleteAccountScreen(onBack = { nav.popBackStack() }, onDone = {
+                    nav.navigate("DeleteDone") { popUpTo(Tab.Home.route) }
+                })
+            }
+            composable("DeleteDone") { DeleteDoneScreen(onHome = { nav.popBackStack(Tab.Home.route, inclusive = false) }) }
         }
     }
 }
 
-@Composable
-private fun Placeholder(name: String) {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(name) }
-}

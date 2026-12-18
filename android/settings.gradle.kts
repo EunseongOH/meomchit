@@ -10,6 +10,8 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // 카카오 SDK 저장소
+        maven { url = uri("https://devrepo.kakao.com/nexus/content/groups/public/") }
     }
 }
 rootProject.name = "meomchit"
@@ -25,3 +27,5 @@ include(":feature:home")
 include(":feature:apps")
 include(":feature:sentences")
 include(":feature:settings")
+include(":core:account")
+include(":feature:account")

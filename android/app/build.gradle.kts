@@ -13,6 +13,9 @@ android {
         // CI가 실행 번호로 올려요. Play는 같은 versionCode를 두 번 받지 않아요.
         versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 1
         versionName = "0.1.0"
+        // 카카오 계정 로그인에서 돌아올 스킴(kakao{앱 키}). 키가 없으면 쓰이지 않는 값이에요.
+        val kakaoKey = System.getenv("MUMCHIT_KAKAO_APP_KEY") ?: (findProperty("MUMCHIT_KAKAO_APP_KEY") as String?) ?: ""
+        manifestPlaceholders["kakaoScheme"] = "kakao" + kakaoKey.ifBlank { "none" }
     }
     // 업로드 키는 저장소에 넣지 않고 CI 비밀 값(환경 변수)에서만 읽어요. 개발 스펙 12장.
     val keystorePath = System.getenv("MUMCHIT_KEYSTORE_PATH")
@@ -50,6 +53,8 @@ dependencies {
     implementation(project(":feature:apps"))
     implementation(project(":feature:sentences"))
     implementation(project(":feature:settings"))
+    implementation(project(":feature:account"))
+    implementation(project(":core:account"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime)

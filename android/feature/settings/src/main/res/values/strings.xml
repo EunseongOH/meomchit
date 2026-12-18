@@ -27,4 +27,9 @@
     <string name="strict_off_body">아래 문장을 똑같이 쓰면 엄격 모드가 꺼져요.</string>
     <string name="strict_off_sentence">나는 엄격 모드를 끄고 규칙을 스스로 지키기로 했다.</string>
     <string name="strict_off_confirm">엄격 모드 끄기</string>
+    <string name="section_account">계정</string>
+    <string name="account_row">로그인 계정</string>
+    <string name="login_row">로그인</string>
+    <string name="login_row_detail">친구와 같이 줄일 때만 필요해요</string>
+    <string name="login_none">안 함</string>
 </resources>

@@ -96,6 +96,11 @@ class SettingsStore(private val context: Context) {
         }
     }
 
+    /** 탈퇴하며 이 기기의 기록도 지울 때. 다음 실행은 온보딩부터예요. */
+    suspend fun clearAll() {
+        context.dataStore.edit { it.clear() }
+    }
+
     suspend fun draft(): OnboardingDraft =
         context.dataStore.data.first()[draftKey]?.let { runCatching { json.decodeFromString<OnboardingDraft>(it) }.getOrNull() }
             ?: OnboardingDraft()

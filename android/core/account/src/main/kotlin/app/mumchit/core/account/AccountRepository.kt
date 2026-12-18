@@ -1,0 +1,205 @@
+package app.mumchit.core.account
+
+import android.content.Context
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import io.github.jan.supabase.SupabaseClient
+import io.github.jan.supabase.auth.Auth
+import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.auth.providers.Google
+import io.github.jan.supabase.auth.providers.Kakao
+import io.github.jan.supabase.auth.providers.builtin.IDToken
+import io.github.jan.supabase.auth.status.SessionStatus
+import io.github.jan.supabase.auth.user.UserSession
+import io.github.jan.supabase.createSupabaseClient
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.request.header
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
+import io.ktor.http.contentType
+import io.ktor.http.isSuccess
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
+import kotlinx.serialization.json.put
+import java.util.UUID
+
+/** 서버가 돌려준 오류. code는 개발 스펙 10장의 오류 코드예요. */
+class ApiException(val code: String, val status: Int) : Exception(code)
+
+/** 로그인 뒤 어디로 갈지 */
+sealed interface AfterLogin {
+    /** 프로필이 없어요: 약관 동의 → 닉네임 */
+    data class NeedsProfile(val suggestedName: String) : AfterLogin
+    /** 기기 등록까지 끝났어요. backup이 있으면 백업 제안을 보여줄 수 있어요. */
+    data class Ready(val backup: BackupInfo?) : AfterLogin
+}
+
+data class BackupInfo(val createdAt: String, val days: Int?, val apps: Int?)
+
+data class Consent(val item: String, val version: String, val agreed: Boolean)
+
+enum class LoginProvider { KAKAO, NAVER, GOOGLE }
+
+private val Context.accountStore by preferencesDataStore(name = "account")
+
+/**
+ * 계정과 서버 쓰기. 멈칫 판정(engine)은 이 클래스를 부르지 않아요.
+ * 서버 쓰기는 모두 Edge Function으로 하고, 요청마다 x-request-id를 붙여 중복을 막아요.
+ */
+class AccountRepository private constructor(private val context: Context) {
+
+    private val providerKey = stringPreferencesKey("provider")
+    private val deviceKey = stringPreferencesKey("device_id")
+    private val nicknameKey = stringPreferencesKey("nickname")
+    private val json = Json { ignoreUnknownKeys = true }
+    private val http by lazy { HttpClient(OkHttp) }
+
+    /** 설정값이 없으면 null. 화면은 "준비 중"을 보여줘요. */
+    val client: SupabaseClient? = if (AccountConfig.serverReady) {
+        createSupabaseClient(AccountConfig.supabaseUrl, AccountConfig.supabaseAnonKey) { install(Auth) }
+    } else null
+
+    private val notReady = MutableStateFlow<SessionStatus>(SessionStatus.NotAuthenticated(isSignOut = false))
+    val sessionStatus: StateFlow<SessionStatus> get() = client?.auth?.sessionStatus ?: notReady
+
+    val provider: Flow<LoginProvider?> = context.accountStore.data.map { p ->
+        p[providerKey]?.let { runCatching { LoginProvider.valueOf(it) }.getOrNull() }
+    }
+
+    /** 마지막으로 서버에서 받은 닉네임. 계정 화면에 보여줘요. */
+    val nickname: Flow<String?> = context.accountStore.data.map { it[nicknameKey] }
+
+    private fun requireClient() = client ?: throw ApiException("NOT_CONFIGURED", 0)
+
+    suspend fun deviceId(): String {
+        context.accountStore.data.first()[deviceKey]?.let { return it }
+        val id = UUID.randomUUID().toString()
+        context.accountStore.edit { it[deviceKey] = id }
+        return id
+    }
+
+    /** 카카오, 구글: id_token으로 Supabase 로그인 */
+    suspend fun signInWithIdToken(provider: LoginProvider, idToken: String): AfterLogin {
+        val c = requireClient()
+        c.auth.signInWith(IDToken) {
+            this.idToken = idToken
+            this.provider = if (provider == LoginProvider.KAKAO) Kakao else Google
+        }
+        return afterLogin(provider, AccountRules.nameFromIdToken(idToken))
+    }
+
+    /** 네이버: auth-naver 함수가 만들어 준 세션을 가져와요(개발 스펙 8.1의 2안). */
+    suspend fun signInWithNaver(accessToken: String): AfterLogin {
+        val c = requireClient()
+        val res = call("auth-naver", buildJsonObject { put("access_token", accessToken) }, authorized = false)
+        val session = UserSession(
+            accessToken = res.string("access_token")!!,
+            refreshToken = res.string("refresh_token")!!,
+            expiresIn = res["expires_in"]?.jsonPrimitive?.longOrNull ?: 3600,
+            tokenType = "bearer",
+            user = null,
+        )
+        c.auth.importSession(session)
+        c.auth.retrieveUserForCurrentSession(updateSession = true)
+        return afterLogin(LoginProvider.NAVER, null)
+    }
+
+    private suspend fun afterLogin(provider: LoginProvider, name: String?): AfterLogin {
+        context.accountStore.edit { it[providerKey] = provider.name }
+        return try {
+            registerDevice()
+        } catch (e: ApiException) {
+            if (e.code == "PROFILE_REQUIRED") AfterLogin.NeedsProfile(AccountRules.suggestNickname(name)) else throw e
+        }
+    }
+
+    /** profile-setup: 약관 동의와 닉네임. 끝나면 기기를 등록해요. */
+    suspend fun setupProfile(nickname: String, consents: List<Consent>): AfterLogin {
+        call("profile-setup", buildJsonObject {
+            put("nickname", nickname.trim())
+            put("consents", buildJsonArray {
+                consents.forEach { c ->
+                    add(buildJsonObject { put("item", c.item); put("version", c.version); put("agreed", c.agreed) })
+                }
+            })
+        })
+        return registerDevice()
+    }
+
+    suspend fun registerDevice(): AfterLogin.Ready {
+        val res = call("device-register", buildJsonObject {
+            put("device_id", deviceId())
+            put("platform", "android")
+            put("app_version", appVersion())
+        })
+        val backup = (res["backup"] as? JsonObject)?.let { b ->
+            BackupInfo(
+                createdAt = b.string("created_at").orEmpty(),
+                days = b["days"]?.jsonPrimitive?.contentOrNull?.toIntOrNull(),
+                apps = b["apps"]?.jsonPrimitive?.contentOrNull?.toIntOrNull(),
+            )
+        }
+        res.string("nickname")?.let { n -> context.accountStore.edit { it[nicknameKey] = n } }
+        return AfterLogin.Ready(backup)
+    }
+
+    suspend fun signOut() {
+        runCatching { client?.auth?.signOut() }
+        context.accountStore.edit {
+            it.remove(providerKey)
+            it.remove(nicknameKey)
+        }
+    }
+
+    /** 탈퇴. 성공하면 세션을 끝내요. 이 기기의 기록을 지울지는 화면에서 정해요. */
+    suspend fun deleteAccount(confirmText: String) {
+        call("account-delete", buildJsonObject { put("confirm_text", confirmText) })
+        signOut()
+    }
+
+    private fun appVersion(): String =
+        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty()
+
+    /** Edge Function 호출. 오류는 ApiException(code)으로 바꿔요. */
+    private suspend fun call(fn: String, body: JsonObject, authorized: Boolean = true): JsonObject {
+        val c = requireClient()
+        val token = if (authorized) c.auth.currentAccessTokenOrNull() ?: throw ApiException("UNAUTHENTICATED", 401) else AccountConfig.supabaseAnonKey
+        val res = http.post("${AccountConfig.supabaseUrl}/functions/v1/$fn") {
+            header("apikey", AccountConfig.supabaseAnonKey)
+            header("authorization", "Bearer $token")
+            header("x-request-id", UUID.randomUUID().toString())
+            contentType(ContentType.Application.Json)
+            setBody(body.toString())
+        }
+        val text = res.bodyAsText()
+        if (!res.status.isSuccess()) throw ApiException(AccountRules.errorCode(text) ?: "INTERNAL", res.status.value)
+        return runCatching { json.parseToJsonElement(text).jsonObject }.getOrDefault(JsonObject(emptyMap()))
+    }
+
+    private fun JsonObject.string(key: String): String? = (this[key] as? JsonElement)?.jsonPrimitive?.contentOrNull
+
+    companion object {
+        @Volatile private var instance: AccountRepository? = null
+        fun get(context: Context): AccountRepository =
+            instance ?: synchronized(this) { instance ?: AccountRepository(context.applicationContext).also { instance = it } }
+
+        /** 약관 버전. 본문을 바꾸면 올려요. */
+        const val TERMS_VERSION = "2026-12-19"
+    }
+}
