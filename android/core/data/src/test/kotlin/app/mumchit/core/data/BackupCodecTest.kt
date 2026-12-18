@@ -1,0 +1,26 @@
+package app.mumchit.core.data
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class BackupCodecTest {
+    @Test fun `백업은 gzip으로 담았다가 그대로 꺼내요`() {
+        val file = BackupCodec.fromEntities(
+            apps = listOf(RestrictedAppEntity(pkg = "insta", label = "인스타그램", addedAt = 1)),
+            attempts = listOf(
+                AttemptEntity("1", "insta", 10, "2026-12-18", "GAVE_UP"),
+                AttemptEntity("2", "insta", 20, "2026-12-19", "FREE_OPEN"),
+                AttemptEntity("3", "insta", 30, "2026-12-19", "PENDING"),
+            ),
+            windows = listOf(TimeWindowEntity(id = 5, pkg = "insta", days = 31, startMin = 1320, endMin = 420)),
+            sentences = listOf(SentenceEntity("s", "지금 이게 제일 중요해?", createdAt = 2)),
+            settings = Settings(dayStartMin = 180, emergencyPerDay = 1, strictMode = true),
+            now = 99,
+        )
+        val back = BackupCodec.decode(BackupCodec.encode(file))
+        assertEquals(file, back)
+        assertEquals(2, back.attempts.size) // PENDING은 빼요
+        assertEquals(2, back.dayCount)
+        assertEquals(180, back.dayStartMin)
+    }
+}

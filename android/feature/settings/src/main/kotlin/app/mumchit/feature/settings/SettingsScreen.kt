@@ -39,7 +39,12 @@ import app.mumchit.core.design.UiSectionLabel
 import app.mumchit.core.design.UiSwitchRow
 import app.mumchit.core.design.UiTopNav
 import app.mumchit.core.account.AccountRepository
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import app.mumchit.core.data.MumchitDatabase
 import app.mumchit.engine.AccessibilityStatus
+import app.mumchit.engine.EngineRuntime
 import io.github.jan.supabase.auth.status.SessionStatus
 import app.mumchit.engine.TypeToConfirm
 import kotlinx.coroutines.launch
@@ -56,7 +61,7 @@ private enum class Sheet { DAY_START, EMERGENCY }
 
 /** Settings. 계정, 친구, 멈칫 플러스, 백업 줄은 그 단계에서 더해요. */
 @Composable
-fun SettingsScreen(onBack: () -> Unit, versionName: String, onAccount: () -> Unit, onLogin: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, versionName: String, onAccount: () -> Unit, onLogin: () -> Unit, onBackup: () -> Unit) {
     val context = LocalContext.current
     val store = remember { SettingsStore(context) }
     val scope = rememberCoroutineScope()
@@ -66,6 +71,7 @@ fun SettingsScreen(onBack: () -> Unit, versionName: String, onAccount: () -> Uni
     val loggedIn = session is SessionStatus.Authenticated
     var sheet by remember { mutableStateOf<Sheet?>(null) }
     var confirmStrictOff by remember { mutableStateOf(false) }
+    var confirmReset by remember { mutableStateOf(false) }
     var accessibilityOn by remember { mutableStateOf(AccessibilityStatus.isEnabled(context)) }
     var batteryOk by remember { mutableStateOf(ignoresBattery(context)) }
     LifecycleResumeEffect(Unit) {
@@ -120,8 +126,29 @@ fun SettingsScreen(onBack: () -> Unit, versionName: String, onAccount: () -> Uni
             value = stringResource(if (accessibilityOn) R.string.permission_ok else R.string.permission_off),
             onClick = { context.startActivity(Intent(AndroidSettings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) },
         )
+        if (loggedIn) UiListRow(stringResource(R.string.backup), onClick = onBackup)
+        UiListRow(stringResource(R.string.reset), onClick = { confirmReset = true })
         UiListRow(stringResource(R.string.version), value = versionName)
         Gap(24)
+    }
+
+    if (confirmReset) {
+        AlertDialog(
+            onDismissRequest = { confirmReset = false },
+            title = { Text(stringResource(R.string.reset_q)) },
+            text = { Text(stringResource(R.string.reset_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmReset = false
+                    scope.launch {
+                        MumchitDatabase.get(context).attempts().deleteAll()
+                        EngineRuntime.get(context).invalidateCounts()
+                    }
+                }) { Text(stringResource(R.string.reset_confirm), color = MumchitColors.CriticalText) }
+            },
+            dismissButton = { TextButton(onClick = { confirmReset = false }) { Text(stringResource(R.string.cancel)) } },
+            containerColor = MumchitColors.White,
+        )
     }
 
     when (sheet) {

@@ -18,6 +18,9 @@ interface RestrictedAppDao {
     @Query("DELETE FROM restricted_app WHERE pkg = :pkg")
     suspend fun delete(pkg: String)
 
+    @Query("DELETE FROM restricted_app")
+    suspend fun deleteAll()
+
     @Query("SELECT * FROM restricted_app WHERE pkg = :pkg")
     fun observe(pkg: String): Flow<RestrictedAppEntity?>
 }
@@ -38,6 +41,9 @@ interface TimeWindowDao {
 
     @Query("DELETE FROM time_window WHERE pkg = :pkg")
     suspend fun deleteFor(pkg: String)
+
+    @Query("DELETE FROM time_window")
+    suspend fun deleteAll()
 }
 
 @Dao
@@ -50,6 +56,9 @@ interface SentenceDao {
 
     @Query("DELETE FROM sentence WHERE id = :id")
     suspend fun delete(id: String)
+
+    @Query("DELETE FROM sentence")
+    suspend fun deleteAll()
 }
 
 data class PkgCount(val pkg: String, val outcome: String, val n: Int)
@@ -77,4 +86,11 @@ interface AttemptDao {
 
     @Query("SELECT COUNT(*) FROM attempt")
     suspend fun total(): Int
+
+    @Query("SELECT * FROM attempt ORDER BY startedAt")
+    suspend fun all(): List<AttemptEntity>
+
+    /** 기록 초기화(ResetDialog)와 백업 불러오기에 써요. */
+    @Query("DELETE FROM attempt")
+    suspend fun deleteAll()
 }

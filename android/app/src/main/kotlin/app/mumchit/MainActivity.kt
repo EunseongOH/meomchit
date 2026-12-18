@@ -29,6 +29,9 @@ import app.mumchit.feature.apps.AppRuleScreen
 import app.mumchit.feature.apps.LoosenConfirmScreen
 import app.mumchit.feature.apps.TimeWindowsScreen
 import app.mumchit.feature.account.AccountInfoScreen
+import app.mumchit.feature.account.AccountWork
+import app.mumchit.feature.account.BackupScreen
+import app.mumchit.feature.account.DataExportScreen
 import app.mumchit.feature.account.DeleteAccountScreen
 import app.mumchit.feature.account.DeleteDoneScreen
 import app.mumchit.feature.account.FriendsTab
@@ -48,6 +51,7 @@ import app.mumchit.feature.onboarding.OnboardingFlow
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        AccountWork.schedule(this)
         setContent { MumchitTheme { MumchitRoot() } }
     }
 }
@@ -136,13 +140,16 @@ private fun MainTabs() {
                     onBack = { nav.popBackStack() }, versionName = version,
                     onAccount = { nav.navigate("AccountInfo") },
                     onLogin = { nav.navigate(Tab.Friends.route) { launchSingleTop = true } },
+                    onBackup = { nav.navigate("Backup") },
                 )
             }
             composable(Tab.Friends.route) { FriendsTab() }
             composable("AccountInfo") {
                 AccountInfoScreen(onBack = { nav.popBackStack() }, onDelete = { nav.navigate("DeleteAccount") },
-                    onLoggedOut = { nav.popBackStack() })
+                    onLoggedOut = { nav.popBackStack() }, onExport = { nav.navigate("DataExport") }, onBackup = { nav.navigate("Backup") })
             }
+            composable("Backup") { BackupScreen(onBack = { nav.popBackStack() }) }
+            composable("DataExport") { DataExportScreen(onBack = { nav.popBackStack() }) }
             composable("DeleteAccount") {
                 DeleteAccountScreen(onBack = { nav.popBackStack() }, onDone = {
                     nav.navigate("DeleteDone") { popUpTo(Tab.Home.route) }
