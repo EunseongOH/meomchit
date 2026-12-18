@@ -46,6 +46,7 @@ dependencies {
     implementation(project(":engine"))
     implementation(project(":core:data"))
     implementation(project(":feature:onboarding"))
+    implementation(project(":feature:home"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime)

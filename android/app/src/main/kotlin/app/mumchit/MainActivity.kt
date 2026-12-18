@@ -24,6 +24,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import app.mumchit.feature.home.HomeScreen
+import app.mumchit.feature.home.RecordsScreen
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import app.mumchit.core.data.Settings
@@ -78,8 +80,22 @@ private fun MainTabs() {
         },
     ) { padding ->
         NavHost(nav, startDestination = Tab.Home.route, modifier = Modifier.padding(padding)) {
-            composable(Tab.Home.route) { DevHome() }
-            Tab.entries.filter { it != Tab.Home }.forEach { tab ->
+            composable(Tab.Home.route) {
+                val context = LocalContext.current
+                HomeScreen(
+                    onOpenAccessibility = {
+                        context.startActivity(android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                    },
+                    // 앱 상세(AppRule)와 앱 편집(AppAdd)은 다음 PR에서 만들어요.
+                    onApp = { nav.navigate("AppRule") },
+                    onAddApp = { nav.navigate("AppAdd") },
+                )
+            }
+            composable(Tab.Records.route) { RecordsScreen() }
+            composable("AppRule") { Placeholder("AppRule") }
+            composable("AppAdd") { Placeholder("AppAdd") }
+            Tab.entries.filter { it != Tab.Home && it != Tab.Records }.forEach { tab ->
                 composable(tab.route) { Placeholder(stringResource(tab.label)) }
             }
         }

@@ -70,7 +70,7 @@ class EngineRuntime private constructor(context: Context) {
 
     suspend fun decideFor(pkg: String): Decision = mutex.withLock {
         ensureCounts()
-        decide(pkg, now(), SnapshotState(apps.value, counts.toMap(), session))
+        decide(pkg, now(), snapshot())
     }
 
     /** 결과가 바로 정해지는 시도(그냥 열기, 시간대 밖 등)를 기록해요. */
@@ -93,8 +93,33 @@ class EngineRuntime private constructor(context: Context) {
         counts[pkg to outcome] = (counts[pkg to outcome] ?: 0) + 1
     }
 
-    fun freeOpensLeftNow(pkg: String): Int =
-        SnapshotState(apps.value, counts.toMap(), session).freeOpensLeft(pkg, now())
+    private fun snapshot() = SnapshotState(apps.value, counts.toMap(), session, settings.value.pause)
+
+    suspend fun finishEmergency(id: String, pkg: String, reason: String?, durationMs: Long) {
+        finish(id, pkg, Outcome.EMERGENCY, durationMs)
+        if (reason != null) db.attempts().setEmergencyReason(id, reason)
+    }
+
+    fun freeOpensLeftNow(pkg: String): Int = snapshot().freeOpensLeft(pkg, now())
+
+    /** 멈칫 화면에 보여줄 오늘 숫자 */
+    data class Today(val attempts: Int, val gaveUp: Int, val opened: Int, val emergencyLeft: Int, val emergencyPerDay: Int)
+
+    suspend fun today(pkg: String): Today = mutex.withLock {
+        ensureCounts()
+        fun n(o: Outcome) = counts[pkg to o] ?: 0
+        val opened = listOf(Outcome.PASSED, Outcome.FREE_OPEN, Outcome.EMERGENCY, Outcome.PAUSED_OPEN, Outcome.UNLOCKED_OPEN, Outcome.OUTSIDE_WINDOW).sumOf { n(it) }
+        val perDay = settings.value.emergencyPerDay
+        // 급한 일 횟수는 앱마다가 아니라 하루 전체로 세요.
+        val usedEmergency = counts.filterKeys { it.second == Outcome.EMERGENCY }.values.sum()
+        Today(
+            attempts = Outcome.entries.sumOf { n(it) },
+            gaveUp = n(Outcome.GAVE_UP),
+            opened = opened,
+            emergencyLeft = (perDay - usedEmergency).coerceAtLeast(0),
+            emergencyPerDay = perDay,
+        )
+    }
 
     fun grantPass(pkg: String, minutes: Int) {
         session = session.copy(passUntil = session.passUntil + (pkg to now().elapsedMs + minutes * 60_000L))

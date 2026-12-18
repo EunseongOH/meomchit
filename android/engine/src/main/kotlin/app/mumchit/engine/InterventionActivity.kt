@@ -7,21 +7,18 @@ import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,20 +26,33 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.mumchit.core.design.ButtonVariant
+import app.mumchit.core.design.Gap
+import app.mumchit.core.design.Mascot
+import app.mumchit.core.design.Mood
 import app.mumchit.core.design.MumchitColors
+import app.mumchit.core.design.MumchitTheme
+import app.mumchit.core.design.SelectMode
+import app.mumchit.core.design.UiBubble
+import app.mumchit.core.design.UiButton
+import app.mumchit.core.design.UiSelectCard
+import app.mumchit.core.design.UiTextLink
 import app.mumchit.core.model.Josa
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
- * 멈칫 화면. 캔버스의 Entry, Typing, Wait, TimeSelect, Success, TimeUp 흐름을 한 액티비티에서 보여줘요.
- * 디자인을 그대로 옮기는 건 3단계에서 Ui* 컴포넌트를 만든 뒤에 해요.
+ * 멈칫 화면. 캔버스의 Entry, EmergencySheet, Typing, Wait, TimeSelect, Success, TimeUp을 한 액티비티에서 보여줘요.
  */
 class InterventionActivity : ComponentActivity() {
 
@@ -63,23 +73,29 @@ class InterventionActivity : ComponentActivity() {
         val timeUp = intent.getBooleanExtra(EXTRA_TIME_UP, false)
         preview = intent.getBooleanExtra(EXTRA_PREVIEW, false)
         val app = runtime.app(pkg)
+        val label = intent.getStringExtra(EXTRA_LABEL) ?: runtime.label(pkg)
 
         // 뒤로 가기는 그만두기와 같아요(개발 스펙 4.2).
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() = giveUp()
+            override fun handleOnBackPressed() = giveUpNow()
         })
 
         setContent {
-            MaterialTheme {
+            MumchitTheme {
                 Surface(Modifier.fillMaxSize()) {
+                    var today by remember { mutableStateOf<EngineRuntime.Today?>(null) }
+                    LaunchedEffect(Unit) { if (!preview) today = runtime.today(pkg) }
                     InterventionFlow(
-                        label = intent.getStringExtra(EXTRA_LABEL) ?: runtime.label(pkg),
+                        label = label,
                         method = method,
                         timeUp = timeUp,
+                        today = today,
                         meditationSec = app?.meditationSec ?: 60,
                         fixedPassMinutes = app?.passMinutes,
-                        onGiveUp = ::giveUp,
+                        onGiveUp = ::markGaveUp,
+                        onLeaveToHome = ::goHome,
                         onPass = ::pass,
+                        onEmergency = ::emergency,
                     )
                 }
             }
@@ -96,14 +112,32 @@ class InterventionActivity : ComponentActivity() {
         finish()
     }
 
-    private fun giveUp() {
+    /** 급한 일 바로 열기. 통과 시간 없이 열고, 나갔다 오면 다시 판정해요. */
+    private fun emergency(reason: String?) {
         if (resolved) return
         resolved = true
         if (preview) return finish()
-        attemptId?.let { id -> runtime.launch { runtime.finish(id, pkg, Outcome.GAVE_UP, elapsed()) } }
-        // 접근성의 performGlobalAction 대신 홈 화면 인텐트로 제한 앱을 가려요.
-        startActivity(MumchitAccessibilityService.homeIntent())
+        attemptId?.let { id -> runtime.launch { runtime.finishEmergency(id, pkg, reason, elapsed()) } }
+        MumchitAccessibilityService.instance?.onOpened(pkg)
         finish()
+    }
+
+    /** 그만두기를 기록하고 성공 화면을 잠시 보여줘요. 화면이 끝나면 goHome. */
+    private fun markGaveUp() {
+        if (resolved) return
+        resolved = true
+        if (!preview) attemptId?.let { id -> runtime.launch { runtime.finish(id, pkg, Outcome.GAVE_UP, elapsed()) } }
+    }
+
+    private fun goHome() {
+        // 접근성의 performGlobalAction 대신 홈 화면 인텐트로 제한 앱을 가려요.
+        if (!preview) startActivity(MumchitAccessibilityService.homeIntent())
+        finish()
+    }
+
+    private fun giveUpNow() {
+        markGaveUp()
+        goHome()
     }
 
     override fun onStop() {
@@ -111,9 +145,9 @@ class InterventionActivity : ComponentActivity() {
         // 아무것도 고르지 않고 홈이나 최근 앱으로 나갔으면 "나감"으로 끝내요.
         if (!resolved && !isChangingConfigurations) {
             resolved = true
-            attemptId?.let { id -> runtime.launch { runtime.finish(id, pkg, Outcome.LEFT, elapsed()) } }
-            finish()
+            if (!preview) attemptId?.let { id -> runtime.launch { runtime.finish(id, pkg, Outcome.LEFT, elapsed()) } }
         }
+        if (!isChangingConfigurations) finish()
     }
 
     private fun elapsed() = SystemClock.elapsedRealtime() - startedAt
@@ -141,76 +175,127 @@ class InterventionActivity : ComponentActivity() {
     }
 }
 
-private enum class Step { ENTRY, TASK, TIME }
+private enum class Step { ENTRY, EMERGENCY, TASK, TIME, SUCCESS }
+
+/** 통과 후 쓸 시간 선택지(분). 기능 명세 1장. */
+private val PASS_CHOICES = listOf(5, 15, 30)
+
+/** 급한 일 이유 키. 기록에만 남아요. */
+private val EMERGENCY_REASONS = listOf("route" to R.string.emergency_reason_route, "work" to R.string.emergency_reason_work,
+    "just" to R.string.emergency_reason_just)
+
+private val sky = Brush.verticalGradient(listOf(MumchitColors.GradientTop, MumchitColors.GradientMid, MumchitColors.White))
 
 @Composable
 private fun InterventionFlow(
     label: String,
     method: Method,
     timeUp: Boolean,
+    today: EngineRuntime.Today?,
     meditationSec: Int,
     fixedPassMinutes: Int?,
     onGiveUp: () -> Unit,
+    onLeaveToHome: () -> Unit,
     onPass: (Int) -> Unit,
+    onEmergency: (String?) -> Unit,
 ) {
     var step by remember { mutableStateOf(Step.ENTRY) }
     val sentences = stringArrayResource(R.array.default_sentences)
     val sentence = remember { sentences.random() }
+    val afterTask = { if (fixedPassMinutes != null) onPass(fixedPassMinutes) else step = Step.TIME }
+    val giveUp = { onGiveUp(); step = Step.SUCCESS }
 
     Column(
-        Modifier.fillMaxSize().padding(24.dp),
+        Modifier.fillMaxSize().background(if (step == Step.ENTRY || step == Step.SUCCESS) sky else Brush.verticalGradient(listOf(MumchitColors.White, MumchitColors.White)))
+            .verticalScroll(rememberScrollState()).padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
         when (step) {
             Step.ENTRY -> {
+                Gap(24)
+                val nth = today?.let { it.attempts }
+                UiBubble(when {
+                    timeUp -> stringResource(R.string.time_up_bubble)
+                    nth != null && nth > 1 -> stringResource(R.string.entry_bubble_nth, nth)
+                    else -> stringResource(R.string.entry_bubble)
+                })
+                Gap(12)
+                Mascot(Mood.STOP, 160)
+                Gap(20)
                 Text(
-                    if (timeUp) stringResource(R.string.time_up_title, label) else stringResource(R.string.entry_title, Josa.eulReul(label)),
-                    fontSize = 22.sp, fontWeight = FontWeight.Bold, color = MumchitColors.Fg,
+                    if (timeUp) stringResource(R.string.time_up_title) else stringResource(R.string.entry_title, Josa.eulReul(label)),
+                    fontSize = 24.sp, fontWeight = FontWeight.Bold, color = MumchitColors.Fg, textAlign = TextAlign.Center,
                 )
-                Spacer(Modifier.height(12.dp))
-                Text(stringResource(R.string.entry_body), color = MumchitColors.FgSecondary)
-                Spacer(Modifier.height(32.dp))
-                Button(onClick = onGiveUp, modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = MumchitColors.NeutralCta)) {
-                    Text(stringResource(R.string.give_up))
+                Gap(8)
+                Text(stringResource(R.string.entry_body), color = MumchitColors.FgSecondary, textAlign = TextAlign.Center)
+                if (today != null && !timeUp) {
+                    Gap(16)
+                    Text(stringResource(R.string.entry_today, today.gaveUp, today.opened), fontSize = 14.sp, color = MumchitColors.FgSecondary)
                 }
-                TextButton(onClick = { step = Step.TASK }, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.open_anyway), color = MumchitColors.FgSecondary)
-                }
-            }
-            Step.TASK -> if (method == Method.TYPING) {
-                TypingTask(sentence, onDone = { if (fixedPassMinutes != null) onPass(fixedPassMinutes) else step = Step.TIME })
-            } else {
-                MeditationTask(meditationSec, onDone = { if (fixedPassMinutes != null) onPass(fixedPassMinutes) else step = Step.TIME })
-            }
-            Step.TIME -> {
-                Text(stringResource(R.string.time_select_title), fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(24.dp))
-                PASS_CHOICES.forEach { m ->
-                    Button(onClick = { onPass(m) }, modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = MumchitColors.SelectedBg, contentColor = MumchitColors.SkyText)) {
-                        Text(stringResource(R.string.minutes, m))
+                Gap(28)
+                UiButton(stringResource(if (timeUp) R.string.time_up_stop else R.string.give_up), giveUp, variant = ButtonVariant.BRAND)
+                UiTextLink(stringResource(if (timeUp) R.string.time_up_more else R.string.open_anyway), { step = Step.TASK })
+                if (today != null && today.emergencyPerDay > 0 && !timeUp) {
+                    if (today.emergencyLeft > 0) {
+                        UiTextLink(stringResource(R.string.emergency_link, today.emergencyLeft), { step = Step.EMERGENCY })
+                    } else {
+                        Text(stringResource(R.string.emergency_used_up, today.emergencyPerDay), fontSize = 13.sp, color = MumchitColors.FgTertiary)
                     }
                 }
-                TextButton(onClick = onGiveUp, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.give_up), color = MumchitColors.FgSecondary)
+            }
+            Step.EMERGENCY -> {
+                var reason by remember { mutableStateOf<String?>(null) }
+                Text(stringResource(R.string.emergency_title), fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Gap(8)
+                Text(stringResource(R.string.emergency_body, today?.emergencyLeft ?: 0), color = MumchitColors.FgSecondary, textAlign = TextAlign.Center)
+                Gap(20)
+                EMERGENCY_REASONS.forEach { (key, res) ->
+                    UiSelectCard(stringResource(res), { reason = if (reason == key) null else key }, on = reason == key,
+                        mode = SelectMode.RADIO, modifier = Modifier.padding(vertical = 4.dp))
                 }
+                Gap(8)
+                Text(stringResource(R.string.emergency_note), fontSize = 12.sp, color = MumchitColors.FgTertiary, textAlign = TextAlign.Center)
+                Gap(20)
+                UiButton(stringResource(R.string.emergency_open), { onEmergency(reason) })
+                UiTextLink(stringResource(R.string.emergency_back), { step = Step.ENTRY })
+            }
+            Step.TASK -> if (method == Method.TYPING) TypingTask(sentence, onDone = afterTask) else MeditationTask(meditationSec, onDone = afterTask)
+            Step.TIME -> {
+                Text(stringResource(R.string.time_select_title), fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Gap(24)
+                PASS_CHOICES.forEach { m ->
+                    UiSelectCard(stringResource(R.string.minutes, m), { onPass(m) }, mode = SelectMode.NONE, modifier = Modifier.padding(vertical = 4.dp))
+                }
+                UiTextLink(stringResource(R.string.give_up), giveUp)
+            }
+            Step.SUCCESS -> {
+                LaunchedEffect(Unit) { delay(2_500); onLeaveToHome() }
+                Mascot(Mood.CHEER, 160)
+                Gap(16)
+                Text(stringResource(R.string.success_title), fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                Gap(8)
+                Text(stringResource(R.string.success_body, label),
+                    color = MumchitColors.FgSecondary, textAlign = TextAlign.Center)
+                if (today != null) {
+                    Gap(16)
+                    Text(stringResource(R.string.success_count, today.gaveUp + 1), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = MumchitColors.SkyText)
+                }
+                Gap(24)
+                Text(stringResource(R.string.success_home), fontSize = 13.sp, color = MumchitColors.FgTertiary)
             }
         }
     }
 }
 
-/** 통과 후 쓸 시간 선택지(분). 개발 스펙 기능 명세 1장. */
-private val PASS_CHOICES = listOf(5, 15, 30)
-
 @Composable
 private fun TypingTask(sentence: String, onDone: () -> Unit) {
     var typed by remember { mutableStateOf("") }
     Text(stringResource(R.string.typing_title), fontSize = 15.sp, color = MumchitColors.FgSecondary)
-    Spacer(Modifier.height(12.dp))
-    // 기능 명세 4.3: 40자까지 22sp, 넘으면 18sp
-    Text(sentence, fontSize = if (sentence.length <= 40) 22.sp else 18.sp, fontWeight = FontWeight.Bold, maxLines = 7)
-    Spacer(Modifier.height(20.dp))
+    Gap(12)
+    // 기능 명세 4.3: 40자까지 22sp, 넘으면 18sp, 최대 7줄
+    Text(sentence, fontSize = if (sentence.length <= 40) 22.sp else 18.sp, fontWeight = FontWeight.Bold, maxLines = 7, textAlign = TextAlign.Center)
+    Gap(20)
     OutlinedTextField(
         value = typed,
         onValueChange = { new -> if (Typing.acceptChange(typed, new)) typed = new },
@@ -218,11 +303,8 @@ private fun TypingTask(sentence: String, onDone: () -> Unit) {
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, autoCorrectEnabled = false),
         isError = Typing.matchedPrefix(sentence, typed) < typed.count { it.isLetterOrDigit() },
     )
-    Spacer(Modifier.height(16.dp))
-    Button(onClick = onDone, enabled = Typing.isDone(sentence, typed), modifier = Modifier.fillMaxWidth(),
-        colors = ButtonDefaults.buttonColors(containerColor = MumchitColors.NeutralCta)) {
-        Text(stringResource(R.string.typing_done))
-    }
+    Gap(16)
+    UiButton(stringResource(R.string.typing_done), onDone, enabled = Typing.isDone(sentence, typed))
 }
 
 @Composable
@@ -234,12 +316,11 @@ private fun MeditationTask(seconds: Int, onDone: () -> Unit) {
             left -= 1
         }
     }
+    Mascot(Mood.BREATHE, 160)
+    Gap(16)
     Text(stringResource(R.string.meditation_title), fontSize = 22.sp, fontWeight = FontWeight.Bold)
-    Spacer(Modifier.height(12.dp))
+    Gap(12)
     Text(stringResource(R.string.seconds_left, left), fontSize = 40.sp, color = MumchitColors.SkyText)
-    Spacer(Modifier.height(24.dp))
-    Button(onClick = onDone, enabled = left == 0, modifier = Modifier.fillMaxWidth(),
-        colors = ButtonDefaults.buttonColors(containerColor = MumchitColors.NeutralCta)) {
-        Text(stringResource(if (left == 0) R.string.meditation_done else R.string.meditation_wait))
-    }
+    Gap(24)
+    UiButton(stringResource(if (left == 0) R.string.meditation_done else R.string.meditation_wait), onDone, enabled = left == 0)
 }
