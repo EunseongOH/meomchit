@@ -1,6 +1,11 @@
 package app.mumchit.engine
 
 import app.mumchit.core.data.RestrictedAppEntity
+import app.mumchit.core.model.TimeWindow
+import kotlinx.datetime.Instant
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.isoDayNumber
+import kotlinx.datetime.toLocalDateTime
 
 /**
  * 판정 시점의 상태 묶음. Room에서 읽은 규칙, 오늘 시도 수, 메모리의 세션 값으로 만들어요.
@@ -12,6 +17,9 @@ data class SnapshotState(
     val todayCounts: Map<Pair<String, Outcome>, Int>,
     val session: Session,
     val pause: app.mumchit.core.data.PauseState? = null,
+    /** 앱별 적용 시간대 */
+    val windows: Map<String, List<TimeWindow>> = emptyMap(),
+    val zoneId: String = "UTC",
 ) : EngineState {
 
     /** 메모리에만 두는 값. 재부팅하면 elapsedRealtime이 0부터라 모두 끝난 것으로 봐요. */
@@ -25,9 +33,18 @@ data class SnapshotState(
 
     override fun isRestricted(pkg: String) = app(pkg) != null
 
-    // 도전, 시간대, 허락된 해제는 3단계 3/3과 5단계에서 채워요.
+    // 도전과 허락된 해제는 5단계에서 채워요.
     override fun isChallengeApp(pkg: String) = false
-    override fun outsideWindow(pkg: String, now: Now) = false
+
+    /** 정한 시간에만 멈칫하는 앱이 지금 시간대 밖인지. 시간대가 하나도 없으면 하루 종일로 봐요. */
+    override fun outsideWindow(pkg: String, now: Now): Boolean {
+        val a = app(pkg) ?: return false
+        if (a.windowMode != RestrictedAppEntity.WINDOW_WINDOWS) return false
+        val list = windows[pkg].orEmpty()
+        if (list.isEmpty()) return false
+        val local = Instant.fromEpochMilliseconds(now.wallMs).toLocalDateTime(TimeZone.of(zoneId))
+        return !TimeWindow.anyCovers(list, local.dayOfWeek.isoDayNumber, local.hour * 60 + local.minute)
+    }
     // 도전 앱은 허락받은 경우에만 쉬어요(5단계). 지금은 도전이 없어서 모든 제한 앱이 쉬어요.
     override fun pauseActive(pkg: String, now: Now) =
         !isChallengeApp(pkg) && pause?.isActive(now.wallMs, now.elapsedMs) == true
@@ -60,6 +77,9 @@ data class SnapshotState(
         }
         else -> Method.TYPING
     }
+
+    /** 오늘 이 앱에서 멈칫 화면을 본 횟수(지금 것 포함) */
+    fun interventionsToday(pkg: String): Int = INTERVENED.sumOf { todayCounts[pkg to it] ?: 0 }
 
     companion object {
         val INTERVENED = setOf(Outcome.PASSED, Outcome.GAVE_UP, Outcome.LEFT, Outcome.EMERGENCY, Outcome.PENDING)

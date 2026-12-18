@@ -50,4 +50,12 @@
     <string name="fri">금</string>
     <string name="sat">토</string>
     <string name="sun">일</string>
+    <string name="settings">설정</string>
+    <string name="pause_strict_note">엄격 모드라 쉬기 전에 문장을 한 번 따라 써요.</string>
+    <string name="strict_pause_title">%1$s 쉬기 전에 한 번 더</string>
+    <string name="strict_pause_body">엄격 모드라 문장을 따라 써야 쉴 수 있어요. %1$s 뒤에 다시 켜져요.</string>
+    <string name="strict_pause_body_today">엄격 모드라 문장을 따라 써야 쉴 수 있어요. 내일 하루가 시작되면 다시 켜져요.</string>
+    <string name="strict_pause_15m">15분만 쉬고 다시 돌아올게요.</string>
+    <string name="strict_pause_1h">한 시간만 쉬고 다시 돌아올게요.</string>
+    <string name="strict_pause_today">오늘 하루만 쉬고 내일 다시 돌아올게요.</string>
 </resources>

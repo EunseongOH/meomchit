@@ -17,6 +17,39 @@ interface RestrictedAppDao {
 
     @Query("DELETE FROM restricted_app WHERE pkg = :pkg")
     suspend fun delete(pkg: String)
+
+    @Query("SELECT * FROM restricted_app WHERE pkg = :pkg")
+    fun observe(pkg: String): Flow<RestrictedAppEntity?>
+}
+
+@Dao
+interface TimeWindowDao {
+    @Query("SELECT * FROM time_window ORDER BY id")
+    fun observeAll(): Flow<List<TimeWindowEntity>>
+
+    @Query("SELECT * FROM time_window WHERE pkg = :pkg ORDER BY id")
+    fun observeFor(pkg: String): Flow<List<TimeWindowEntity>>
+
+    @Upsert
+    suspend fun upsert(window: TimeWindowEntity)
+
+    @Query("DELETE FROM time_window WHERE id = :id")
+    suspend fun delete(id: Long)
+
+    @Query("DELETE FROM time_window WHERE pkg = :pkg")
+    suspend fun deleteFor(pkg: String)
+}
+
+@Dao
+interface SentenceDao {
+    @Query("SELECT * FROM sentence ORDER BY createdAt")
+    fun observeAll(): Flow<List<SentenceEntity>>
+
+    @Upsert
+    suspend fun upsert(sentence: SentenceEntity)
+
+    @Query("DELETE FROM sentence WHERE id = :id")
+    suspend fun delete(id: String)
 }
 
 data class PkgCount(val pkg: String, val outcome: String, val n: Int)

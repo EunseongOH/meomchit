@@ -64,7 +64,7 @@ class MumchitAccessibilityService : AccessibilityService() {
                 currentOpen = true
                 runtime.clearLeft(pkg)
                 decision.outcome?.let { runtime.record(pkg, it) }
-                if (decision.toast) {
+                if (decision.toast && runtime.app(pkg)?.notifyFree != false) {
                     val left = runtime.freeOpensLeftNow(pkg)
                     Toast.makeText(this, getString(R.string.free_open_left, left), Toast.LENGTH_SHORT).show()
                 }

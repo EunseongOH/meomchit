@@ -14,10 +14,30 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
     }
 }
 
-@Database(entities = [RestrictedAppEntity::class, AttemptEntity::class], version = 2, exportSchema = false)
+/** 2 → 3: 앱 옵션 열, 시간대, 내 문장 */
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE restricted_app ADD COLUMN notifyFree INTEGER NOT NULL DEFAULT 1")
+        db.execSQL("ALTER TABLE restricted_app ADD COLUMN escalate INTEGER NOT NULL DEFAULT 1")
+        db.execSQL("ALTER TABLE restricted_app ADD COLUMN windowMode TEXT NOT NULL DEFAULT 'ALWAYS'")
+        db.execSQL("ALTER TABLE restricted_app ADD COLUMN sourceMine INTEGER NOT NULL DEFAULT 1")
+        db.execSQL("ALTER TABLE restricted_app ADD COLUMN sourceDefault INTEGER NOT NULL DEFAULT 1")
+        db.execSQL("CREATE TABLE IF NOT EXISTS time_window (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, pkg TEXT NOT NULL, days INTEGER NOT NULL, startMin INTEGER NOT NULL, endMin INTEGER NOT NULL)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_time_window_pkg ON time_window (pkg)")
+        db.execSQL("CREATE TABLE IF NOT EXISTS sentence (id TEXT PRIMARY KEY NOT NULL, text TEXT NOT NULL, pkgs TEXT, enabled INTEGER NOT NULL, createdAt INTEGER NOT NULL)")
+    }
+}
+
+@Database(
+    entities = [RestrictedAppEntity::class, AttemptEntity::class, TimeWindowEntity::class, SentenceEntity::class],
+    version = 3,
+    exportSchema = false,
+)
 abstract class MumchitDatabase : RoomDatabase() {
     abstract fun restrictedApps(): RestrictedAppDao
     abstract fun attempts(): AttemptDao
+    abstract fun timeWindows(): TimeWindowDao
+    abstract fun sentences(): SentenceDao
 
     companion object {
         @Volatile private var instance: MumchitDatabase? = null
@@ -25,7 +45,7 @@ abstract class MumchitDatabase : RoomDatabase() {
         fun get(context: Context): MumchitDatabase =
             instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(context.applicationContext, MumchitDatabase::class.java, "mumchit.db")
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build().also { instance = it }
             }
     }

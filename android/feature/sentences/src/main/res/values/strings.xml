@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sentences_title">문장</string>
+    <string name="sentences_head">멈칫 화면에서 내가 보여줄 문장들</string>
+    <string name="sentences_head_detail">켜둔 내 문장 %1$d개와 기본 문장 모음에서 골라요</string>
+    <string name="mine">내 문장</string>
+    <string name="all_n">전체 %1$d개 ›</string>
+    <string name="mine_empty">아직 쓴 문장이 없어요. 나한테 해주고 싶은 말을 적어 보세요.</string>
+    <string name="write">내 문장 쓰기</string>
+    <string name="edit_title">문장 고치기</string>
+    <string name="packs">문장 모음</string>
+    <string name="packs_detail">앱 상세의 문장 출처에서 켜고 꺼요</string>
+    <string name="pack_default">기본 문장 모음</string>
+    <string name="pack_default_detail">멈칫이 준비한 문장 %1$d개</string>
+    <string name="all_apps">모든 앱</string>
+    <string name="mine_all_detail">켜둔 문장 중에서 멈칫 화면에 하나씩 나와요. 눌러서 고치고, 더보기에서 지울 수 있어요.</string>
+    <string name="off">꺼둠</string>
+    <string name="edit">고치기</string>
+    <string name="turn_off">멈칫 화면에서 끄기</string>
+    <string name="turn_on">멈칫 화면에서 켜기</string>
+    <string name="delete">지우기</string>
+    <string name="deleted">문장을 지웠어요</string>
+    <string name="undo">되돌리기</string>
+    <string name="limit_note">내 문장은 %1$d개까지 켜둘 수 있어요</string>
+    <string name="write_bubble">나한테 해주고 싶은 말을 적어줘</string>
+    <string name="write_placeholder">예) 지금 이걸 열면 30분이 사라져</string>
+    <string name="write_hint">길수록 따라 쓰는 시간도 길어져요</string>
+    <string name="write_apps">어떤 앱 앞에서 보여줄까요</string>
+    <string name="write_stuck">막히면 골라서 고쳐 써요</string>
+    <string name="save">저장</string>
+    <string-array name="sentence_suggestions">
+        <item>지금 이게 제일 중요해?</item>
+        <item>지금 이걸 열면 30분이 사라져</item>
+        <item>내일 아침의 나는 고마워할까?</item>
+        <item>하려던 일부터 끝내자</item>
+    </string-array>
+</resources>

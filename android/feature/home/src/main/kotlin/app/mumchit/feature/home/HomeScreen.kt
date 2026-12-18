@@ -14,6 +14,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -45,6 +49,7 @@ import app.mumchit.core.design.UiBubble
 import app.mumchit.core.design.UiButton
 import app.mumchit.engine.AccessibilityStatus
 import app.mumchit.engine.EngineRuntime
+import app.mumchit.engine.TypeToConfirm
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -53,7 +58,7 @@ private val sky = Brush.verticalGradient(listOf(MumchitColors.GradientTop, Mumch
 
 /** 홈. 캔버스의 Main, MainFirstDay, MainPermOff, MainPaused 상태를 한 화면에서 보여줘요. */
 @Composable
-fun HomeScreen(onOpenAccessibility: () -> Unit, onApp: (String) -> Unit, onAddApp: () -> Unit) {
+fun HomeScreen(onOpenAccessibility: () -> Unit, onApp: (String) -> Unit, onAddApp: () -> Unit, onSettings: () -> Unit) {
     val context = LocalContext.current
     val db = remember { MumchitDatabase.get(context) }
     val runtime = remember { EngineRuntime.get(context) }
@@ -68,6 +73,23 @@ fun HomeScreen(onOpenAccessibility: () -> Unit, onApp: (String) -> Unit, onAddAp
         onPauseOrDispose { }
     }
     var showPause by remember { mutableStateOf(false) }
+    var strictPause by remember { mutableStateOf<Int?>(null) }
+
+    strictPause?.let { option ->
+        val labels = listOf(R.string.pause_15m, R.string.pause_1h, R.string.pause_today)
+        TypeToConfirm(
+            title = stringResource(R.string.strict_pause_title, stringResource(labels[option])),
+            body = stringResource(if (option == PauseOptions.TODAY) R.string.strict_pause_body_today else R.string.strict_pause_body, stringResource(labels[option])),
+            target = stringResource(PauseOptions.strictSentence(option)),
+            confirmLabel = stringResource(R.string.pause_confirm, stringResource(labels[option])),
+            onBack = { strictPause = null },
+            onConfirm = {
+                runtime.launch { store.setPause(pauseNow(option, settings)) }
+                strictPause = null
+            },
+        )
+        return
+    }
 
     val now = runtime.now()
     val pause = settings.pause?.takeIf { it.isActive(now.wallMs, now.elapsedMs) }
@@ -81,6 +103,7 @@ fun HomeScreen(onOpenAccessibility: () -> Unit, onApp: (String) -> Unit, onAddAp
                 TextButton(onClick = {
                     if (pause != null) runtime.launch { store.setPause(null) } else showPause = true
                 }) { Text(stringResource(if (pause != null) R.string.resume else R.string.pause), color = MumchitColors.Fg) }
+                IconButton(onClick = onSettings) { Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.settings)) }
             }
             if (!accessibilityOn) {
                 Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(MumchitColors.White).padding(16.dp)) {
@@ -157,9 +180,9 @@ fun HomeScreen(onOpenAccessibility: () -> Unit, onApp: (String) -> Unit, onAddAp
     }
 
     if (showPause) {
-        PauseSheet(settings, onDismiss = { showPause = false }) { state ->
-            runtime.launch { store.setPause(state) }
+        PauseSheet(settings, onDismiss = { showPause = false }) { option ->
             showPause = false
+            if (settings.strictMode) strictPause = option else runtime.launch { store.setPause(pauseNow(option, settings)) }
         }
     }
 }

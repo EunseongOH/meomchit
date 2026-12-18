@@ -84,13 +84,18 @@ class InterventionActivity : ComponentActivity() {
             MumchitTheme {
                 Surface(Modifier.fillMaxSize()) {
                     var today by remember { mutableStateOf<EngineRuntime.Today?>(null) }
-                    LaunchedEffect(Unit) { if (!preview) today = runtime.today(pkg) }
+                    val defaults = stringArrayResource(R.array.default_sentences).toList()
+                    var task by remember { mutableStateOf<EngineRuntime.Task?>(null) }
+                    LaunchedEffect(Unit) {
+                        task = if (preview) EngineRuntime.Task(defaults.random(), app?.meditationSec ?: 60) else runtime.taskFor(pkg, defaults)
+                        if (!preview) today = runtime.today(pkg)
+                    }
                     InterventionFlow(
                         label = label,
                         method = method,
                         timeUp = timeUp,
                         today = today,
-                        meditationSec = app?.meditationSec ?: 60,
+                        task = task,
                         fixedPassMinutes = app?.passMinutes,
                         onGiveUp = ::markGaveUp,
                         onLeaveToHome = ::goHome,
@@ -192,7 +197,7 @@ private fun InterventionFlow(
     method: Method,
     timeUp: Boolean,
     today: EngineRuntime.Today?,
-    meditationSec: Int,
+    task: EngineRuntime.Task?,
     fixedPassMinutes: Int?,
     onGiveUp: () -> Unit,
     onLeaveToHome: () -> Unit,
@@ -200,8 +205,6 @@ private fun InterventionFlow(
     onEmergency: (String?) -> Unit,
 ) {
     var step by remember { mutableStateOf(Step.ENTRY) }
-    val sentences = stringArrayResource(R.array.default_sentences)
-    val sentence = remember { sentences.random() }
     val afterTask = { if (fixedPassMinutes != null) onPass(fixedPassMinutes) else step = Step.TIME }
     val giveUp = { onGiveUp(); step = Step.SUCCESS }
 
@@ -260,7 +263,11 @@ private fun InterventionFlow(
                 UiButton(stringResource(R.string.emergency_open), { onEmergency(reason) })
                 UiTextLink(stringResource(R.string.emergency_back), { step = Step.ENTRY })
             }
-            Step.TASK -> if (method == Method.TYPING) TypingTask(sentence, onDone = afterTask) else MeditationTask(meditationSec, onDone = afterTask)
+            Step.TASK -> when {
+                task == null -> Unit
+                method == Method.TYPING -> TypingTask(task.sentence, onDone = afterTask)
+                else -> MeditationTask(task.meditationSec, onDone = afterTask)
+            }
             Step.TIME -> {
                 Text(stringResource(R.string.time_select_title), fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 Gap(24)

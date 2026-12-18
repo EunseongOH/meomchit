@@ -20,6 +20,8 @@ data class Settings(
     /** 급한 일 바로 열기 하루 횟수. 0이면 쓰지 않기 */
     val emergencyPerDay: Int = 2,
     val pause: PauseState? = null,
+    /** 엄격 모드: 규칙을 풀거나 쉬거나 앱을 뺄 때 문장을 따라 써요 */
+    val strictMode: Boolean = false,
 )
 
 /**
@@ -64,12 +66,14 @@ class SettingsStore(private val context: Context) {
     private val draftKey = stringPreferencesKey("onboarding_draft")
     private val emergencyKey = intPreferencesKey("emergency_per_day")
     private val pauseKey = stringPreferencesKey("pause")
+    private val strictKey = booleanPreferencesKey("strict_mode")
 
     val settings: Flow<Settings> = context.dataStore.data.map { p ->
         Settings(
             dayStartMin = p[dayStartKey] ?: Settings().dayStartMin,
             onboardingDone = p[onboardingDoneKey] ?: false,
             emergencyPerDay = p[emergencyKey] ?: Settings().emergencyPerDay,
+            strictMode = p[strictKey] ?: false,
             pause = p[pauseKey]?.let { runCatching { json.decodeFromString<PauseState>(it) }.getOrNull() },
         )
     }
@@ -80,6 +84,10 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setEmergencyPerDay(n: Int) {
         context.dataStore.edit { it[emergencyKey] = n }
+    }
+
+    suspend fun setStrictMode(on: Boolean) {
+        context.dataStore.edit { it[strictKey] = on }
     }
 
     suspend fun setPause(pause: PauseState?) {

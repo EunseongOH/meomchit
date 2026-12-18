@@ -1,0 +1,149 @@
+package app.mumchit.feature.settings
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.PowerManager
+import android.provider.Settings as AndroidSettings
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import app.mumchit.core.data.Settings
+import app.mumchit.core.data.SettingsStore
+import app.mumchit.core.design.ButtonVariant
+import app.mumchit.core.design.Gap
+import app.mumchit.core.design.MumchitColors
+import app.mumchit.core.design.UiButton
+import app.mumchit.core.design.UiCallout
+import app.mumchit.core.design.UiListRow
+import app.mumchit.core.design.UiOptionSheet
+import app.mumchit.core.design.UiSectionLabel
+import app.mumchit.core.design.UiSwitchRow
+import app.mumchit.core.design.UiTopNav
+import app.mumchit.engine.AccessibilityStatus
+import app.mumchit.engine.TypeToConfirm
+import kotlinx.coroutines.launch
+
+/** 설정 선택지. 기능 명세 1장. */
+object SettingsOptions {
+    /** 하루 시작 시간(분): 자정, 오전 3시, 4시, 5시 */
+    val dayStart = listOf(0, 180, 240, 300)
+    /** 급한 일 하루 횟수: 쓰지 않기, 1, 2, 3 */
+    val emergency = listOf(0, 1, 2, 3)
+}
+
+private enum class Sheet { DAY_START, EMERGENCY }
+
+/** Settings. 계정, 친구, 멈칫 플러스, 백업 줄은 그 단계에서 더해요. */
+@Composable
+fun SettingsScreen(onBack: () -> Unit, versionName: String) {
+    val context = LocalContext.current
+    val store = remember { SettingsStore(context) }
+    val scope = rememberCoroutineScope()
+    val settings by store.settings.collectAsState(initial = Settings())
+    var sheet by remember { mutableStateOf<Sheet?>(null) }
+    var confirmStrictOff by remember { mutableStateOf(false) }
+    var accessibilityOn by remember { mutableStateOf(AccessibilityStatus.isEnabled(context)) }
+    var batteryOk by remember { mutableStateOf(ignoresBattery(context)) }
+    LifecycleResumeEffect(Unit) {
+        accessibilityOn = AccessibilityStatus.isEnabled(context)
+        batteryOk = ignoresBattery(context)
+        onPauseOrDispose { }
+    }
+
+    if (confirmStrictOff) {
+        TypeToConfirm(
+            title = stringResource(R.string.strict_off_title),
+            body = stringResource(R.string.strict_off_body),
+            target = stringResource(R.string.strict_off_sentence),
+            confirmLabel = stringResource(R.string.strict_off_confirm),
+            onBack = { confirmStrictOff = false },
+            onConfirm = { scope.launch { store.setStrictMode(false) }; confirmStrictOff = false },
+        )
+        return
+    }
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        UiTopNav(onBack = onBack, title = stringResource(R.string.settings_title))
+        if (!batteryOk) {
+            Column(Modifier.padding(horizontal = 16.dp)) {
+                UiCallout(stringResource(R.string.battery_title), stringResource(R.string.battery_body))
+                Gap(8)
+                UiButton(stringResource(R.string.battery_fix), { openBattery(context) }, variant = ButtonVariant.WEAK, large = false)
+            }
+        }
+        Gap(16)
+        UiSectionLabel(stringResource(R.string.section_limit), Modifier.padding(horizontal = 16.dp))
+        UiSwitchRow(stringResource(R.string.strict), stringResource(R.string.strict_detail), settings.strictMode) { on ->
+            // 엄격 모드를 켜는 건 바로, 끄는 건 문장을 따라 써야 해요.
+            if (on) scope.launch { store.setStrictMode(true) } else confirmStrictOff = true
+        }
+        UiListRow(stringResource(R.string.day_start), stringResource(R.string.day_start_detail), dayStartText(settings.dayStartMin), { sheet = Sheet.DAY_START })
+        UiListRow(stringResource(R.string.emergency), stringResource(R.string.emergency_detail, settings.emergencyPerDay),
+            emergencyText(settings.emergencyPerDay), { sheet = Sheet.EMERGENCY })
+        Gap(8)
+        Box(Modifier.fillMaxWidth().height(1.dp).padding(horizontal = 16.dp).background(MumchitColors.Line))
+        Gap(16)
+        UiSectionLabel(stringResource(R.string.section_etc), Modifier.padding(horizontal = 16.dp))
+        UiListRow(
+            stringResource(R.string.permission),
+            value = stringResource(if (accessibilityOn) R.string.permission_ok else R.string.permission_off),
+            onClick = { context.startActivity(Intent(AndroidSettings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) },
+        )
+        UiListRow(stringResource(R.string.version), value = versionName)
+        Gap(24)
+    }
+
+    when (sheet) {
+        Sheet.DAY_START -> UiOptionSheet(
+            stringResource(R.string.day_start), stringResource(R.string.day_start_desc),
+            SettingsOptions.dayStart.map { dayStartText(it) }, selected = SettingsOptions.dayStart.indexOf(settings.dayStartMin),
+            saveLabel = stringResource(R.string.save), onDismiss = { sheet = null },
+        ) { i -> scope.launch { store.setDayStart(SettingsOptions.dayStart[i]) }; sheet = null }
+        Sheet.EMERGENCY -> UiOptionSheet(
+            stringResource(R.string.emergency), stringResource(R.string.emergency_desc),
+            SettingsOptions.emergency.map { emergencyText(it) }, selected = SettingsOptions.emergency.indexOf(settings.emergencyPerDay),
+            saveLabel = stringResource(R.string.save), onDismiss = { sheet = null },
+        ) { i -> scope.launch { store.setEmergencyPerDay(SettingsOptions.emergency[i]) }; sheet = null }
+        null -> Unit
+    }
+}
+
+@Composable
+private fun dayStartText(min: Int): String =
+    if (min == 0) stringResource(R.string.midnight) else stringResource(R.string.am_hour, min / 60)
+
+@Composable
+private fun emergencyText(n: Int): String =
+    if (n == 0) stringResource(R.string.emergency_none) else stringResource(R.string.emergency_n, n)
+
+private fun ignoresBattery(context: Context): Boolean =
+    context.getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(context.packageName) ?: true
+
+private fun openBattery(context: Context) {
+    // 바로 묻는 화면은 정책상 제한이 있어서 목록 화면을 열어요.
+    runCatching {
+        context.startActivity(Intent(AndroidSettings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }.onFailure {
+        context.startActivity(Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+}

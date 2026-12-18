@@ -5,6 +5,8 @@ import android.os.SystemClock
 import app.mumchit.core.data.AttemptEntity
 import app.mumchit.core.data.MumchitDatabase
 import app.mumchit.core.data.RestrictedAppEntity
+import app.mumchit.core.data.SentenceEntity
+import app.mumchit.core.model.TimeWindow
 import app.mumchit.core.data.Settings
 import app.mumchit.core.data.SettingsStore
 import app.mumchit.core.model.dayKey
@@ -32,6 +34,8 @@ class EngineRuntime private constructor(context: Context) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     private val apps = MutableStateFlow<Map<String, RestrictedAppEntity>>(emptyMap())
+    private val windows = MutableStateFlow<Map<String, List<TimeWindow>>>(emptyMap())
+    private val sentences = MutableStateFlow<List<SentenceEntity>>(emptyList())
     private val settings = MutableStateFlow(Settings())
     private val mutex = Mutex()
 
@@ -42,6 +46,8 @@ class EngineRuntime private constructor(context: Context) {
     init {
         db.restrictedApps().observeAll().onEach { list -> apps.value = list.associateBy { it.pkg } }.launchIn(scope)
         settingsStore.settings.onEach { settings.value = it }.launchIn(scope)
+        db.timeWindows().observeAll().onEach { list -> windows.value = list.groupBy({ it.pkg }, { it.toModel() }) }.launchIn(scope)
+        db.sentences().observeAll().onEach { sentences.value = it }.launchIn(scope)
     }
 
     fun now() = Now(wallMs = System.currentTimeMillis(), elapsedMs = SystemClock.elapsedRealtime())
@@ -93,7 +99,21 @@ class EngineRuntime private constructor(context: Context) {
         counts[pkg to outcome] = (counts[pkg to outcome] ?: 0) + 1
     }
 
-    private fun snapshot() = SnapshotState(apps.value, counts.toMap(), session, settings.value.pause)
+    private fun snapshot() = SnapshotState(apps.value, counts.toMap(), session, settings.value.pause, windows.value, settings.value.zoneId)
+
+    /** 멈칫 화면에 쓸 문장과 명상 길이. 많이 열수록 길어지는 단계를 반영해요. */
+    data class Task(val sentence: String, val meditationSec: Int)
+
+    suspend fun taskFor(pkg: String, defaults: List<String>): Task = mutex.withLock {
+        ensureCounts()
+        val a = apps.value[pkg]
+        val step = Escalation.step(snapshot().interventionsToday(pkg), a?.escalate ?: false)
+        val candidates = SentencePick.candidates(pkg, a?.sourceMine ?: true, a?.sourceDefault ?: true, sentences.value, defaults)
+        Task(
+            sentence = SentencePick.pick(candidates, Escalation.sentenceCount(step)),
+            meditationSec = Escalation.meditationSec(a?.meditationSec ?: 60, step),
+        )
+    }
 
     suspend fun finishEmergency(id: String, pkg: String, reason: String?, durationMs: Long) {
         finish(id, pkg, Outcome.EMERGENCY, durationMs)
