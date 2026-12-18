@@ -69,8 +69,14 @@ fun FriendsTab() {
         )
         return
     }
+    val pendingInvite by repo.pendingInvite.collectAsState(initial = null)
     if (loggedIn && nickname != null && step == Step.Start) {
-        FriendsComingSoon(nickname!!)
+        val code = pendingInvite
+        if (code != null) {
+            InviteReceivedScreen(code) { scope.launch { repo.setPendingInvite(null) } }
+        } else {
+            FriendsHomeScreen()
+        }
         return
     }
     when (val s = step) {
@@ -99,13 +105,3 @@ fun FriendsTab() {
     }
 }
 
-@Composable
-private fun FriendsComingSoon(nickname: String) {
-    Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Mascot(Mood.CHEER, 120)
-        Gap(12)
-        Text(stringResource(R.string.soon_title, nickname), fontSize = 20.sp, textAlign = TextAlign.Center)
-        Gap(6)
-        Text(stringResource(R.string.soon_body), fontSize = 14.sp, color = MumchitColors.FgSecondary, textAlign = TextAlign.Center)
-    }
-}

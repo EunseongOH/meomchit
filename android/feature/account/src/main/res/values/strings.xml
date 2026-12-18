@@ -76,8 +76,6 @@
     <string name="done_home">홈으로</string>
     <string name="done_subs">Play 스토어 구독 관리</string>
     <string name="done_legal">법에 따라 보관해야 하는 정보만 정해진 기간 동안 따로 보관돼요</string>
-    <string name="soon_title">%1$s님, 준비가 끝났어요</string>
-    <string name="soon_body">친구 초대와 도전은 곧 열려요.</string>
     <string name="backup_title">기록 백업</string>
     <string name="backup_head">휴대폰을 바꿔도
 기록을 이어가요</string>
@@ -121,4 +119,54 @@
     <string name="other_body2">도전 횟수는 이제 새 휴대폰에서 세요</string>
     <string name="other_relogin">이 휴대폰에서 다시 로그인</string>
     <string name="other_ok">확인</string>
+    <string name="friends_title">친구</string>
+    <string name="invite_card_title">친구를 초대해요</string>
+    <string name="invite_card_body">링크를 받은 친구가 앱을 깔면 바로 연결돼요</string>
+    <string name="invite_send">초대 링크 보내기</string>
+    <string name="invite_share_title">친구 초대</string>
+    <string name="invite_share_text">멈칫에서 같이 줄여요. 링크를 누르면 친구가 돼요.</string>
+    <string name="my_friends">내 친구 %1$d명</string>
+    <string name="no_friends">아직 친구가 없어요. 초대 링크를 보내 보세요.</string>
+    <string name="cheer">응원</string>
+    <string name="manage">관리</string>
+    <string name="offline">인터넷에 연결되면 다시 해주세요</string>
+    <string name="unfriend">친구 끊기</string>
+    <string name="unfriend_detail">진행 중인 1:1 도전은 결과 없이 끝나요</string>
+    <string name="block">차단하기</string>
+    <string name="block_detail">서로 찾거나 초대할 수 없어요</string>
+    <string name="report">신고하기</string>
+    <string name="report_detail">불쾌한 응원이나 이름을 알려주세요</string>
+    <string name="close">닫기</string>
+    <string name="unfriend_q">%1$s 친구를 끊을까요?</string>
+    <string name="unfriend_body">%1$s님께 알리지 않아요. 함께한 도전 기록은 남고, 다시 친구가 되려면 초대 링크가 필요해요.</string>
+    <string name="block_q">%1$s 차단할까요?</string>
+    <string name="block_body">서로 도전과 응원을 보낼 수 없고, 진행 중인 1:1 도전은 결과 없이 끝나요. %1$s님께 알리지 않아요.</string>
+    <string name="report_q">%1$s님을 신고할까요?</string>
+    <string name="reason_abuse">욕설이나 괴롭힘</string>
+    <string name="reason_offensive">불쾌한 내용</string>
+    <string name="reason_spam">스팸이나 광고</string>
+    <string name="reason_other">기타</string>
+    <string name="report_also_block">%1$s 차단하기</string>
+    <string name="report_note">신고는 %1$s님에게 알려지지 않아요. 내용을 확인하고 24시간 안에 조치해요.</string>
+    <string name="cheer_title">%1$s에게 응원 보내기</string>
+    <string name="cheer_where">%1$s님이 앱을 열려고 할 때 멈칫 화면에 나와요</string>
+    <string name="cheer_custom">직접 쓰기 (%1$d자)</string>
+    <string name="cheer_once">친구마다 하루 1번 보낼 수 있어요</string>
+    <string name="send">보내기</string>
+    <string name="cheer_sent">%1$s님에게 응원을 보냈어요</string>
+    <string name="cheer_limit">오늘은 이미 응원을 보냈어요. 내일 다시 보낼 수 있어요.</string>
+    <string name="invite_from">%1$s님이 친구 초대를 보냈어요</string>
+    <string name="invite_from_body">친구가 되면 같은 앱으로 누가 덜 여는지 겨룰 수 있어요</string>
+    <string name="invite_accept">%1$s 친구 하기</string>
+    <string name="invite_later">나중에 할게요</string>
+    <string name="invite_taken">이미 다른 친구가 받은 초대예요</string>
+    <string name="invite_self">내가 보낸 초대예요</string>
+    <string name="invite_expired">기간이 지난 초대예요</string>
+    <string name="invite_canceled">취소된 초대예요</string>
+    <string name="invite_unavailable">열 수 없는 초대예요</string>
+    <string-array name="cheer_presets">
+        <item>오늘도 같이 참자</item>
+        <item>지금 폰 내려놓기!</item>
+        <item>잘하고 있어</item>
+    </string-array>
 </resources>

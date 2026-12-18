@@ -15,6 +15,7 @@ import io.github.jan.supabase.auth.providers.builtin.IDToken
 import io.github.jan.supabase.auth.status.SessionStatus
 import io.github.jan.supabase.auth.user.UserSession
 import io.github.jan.supabase.createSupabaseClient
+import io.github.jan.supabase.postgrest.Postgrest
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.request.get
@@ -76,12 +77,16 @@ class AccountRepository private constructor(private val context: Context) {
     private val lastBackupSizeKey = longPreferencesKey("last_backup_size")
     private val autoBackupKey = booleanPreferencesKey("auto_backup")
     private val otherDeviceKey = booleanPreferencesKey("other_device")
+    private val inviteKey = stringPreferencesKey("pending_invite")
     private val json = Json { ignoreUnknownKeys = true }
     private val http by lazy { HttpClient(OkHttp) }
 
     /** 설정값이 없으면 null. 화면은 "준비 중"을 보여줘요. */
     val client: SupabaseClient? = if (AccountConfig.serverReady) {
-        createSupabaseClient(AccountConfig.supabaseUrl, AccountConfig.supabaseAnonKey) { install(Auth) }
+        createSupabaseClient(AccountConfig.supabaseUrl, AccountConfig.supabaseAnonKey) {
+            install(Auth)
+            install(Postgrest)
+        }
     } else null
 
     private val notReady = MutableStateFlow<SessionStatus>(SessionStatus.NotAuthenticated(isSignOut = false))
@@ -240,6 +245,18 @@ class AccountRepository private constructor(private val context: Context) {
 
     private fun appVersion(): String =
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty()
+
+    /** 내가 보낼 수 있는 함수 호출. 친구 기능(SocialRepository)이 써요. */
+    internal suspend fun invoke(fn: String, body: JsonObject): JsonObject = call(fn, body)
+    internal suspend fun invokePublic(fn: String, body: JsonObject): JsonObject = call(fn, body, authorized = false)
+    internal fun requireSupabase(): SupabaseClient = requireClient()
+    internal fun userId(): String? = client?.auth?.currentUserOrNull()?.id
+
+    /** 초대 링크로 앱이 열렸을 때 받은 코드. 로그인과 닉네임을 마친 뒤 보여줘요. */
+    val pendingInvite: Flow<String?> = context.accountStore.data.map { it[inviteKey] }
+    suspend fun setPendingInvite(code: String?) {
+        context.accountStore.edit { if (code == null) it.remove(inviteKey) else it[inviteKey] = code }
+    }
 
     /** Edge Function 호출. 오류는 ApiException(code)으로 바꿔요. */
     private suspend fun call(fn: String, body: JsonObject, authorized: Boolean = true): JsonObject {

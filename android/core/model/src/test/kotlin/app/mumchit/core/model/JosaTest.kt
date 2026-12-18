@@ -14,4 +14,9 @@ class JosaTest {
         assertEquals("민지가", Josa.iGa("민지"))
         assertEquals("지훈이", Josa.iGa("지훈"))
     }
+
+    @Test fun `과와`() {
+        org.junit.Assert.assertEquals("민지와", Josa.gwaWa("민지"))
+        org.junit.Assert.assertEquals("지훈과", Josa.gwaWa("지훈"))
+    }
 }
