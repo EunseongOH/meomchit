@@ -15,6 +15,13 @@ export type ErrorCode =
   | "EXPORT_COOLDOWN"
   | "CONFIRM_MISMATCH"
   | "NAVER_TOKEN_INVALID"
+  | "INVITE_EXPIRED"
+  | "INVITE_TAKEN"
+  | "INVITE_SELF"
+  | "INVITE_BLOCKED"
+  | "INVITE_CANCELED"
+  | "FRIEND_REQUIRED"
+  | "CHEER_LIMIT"
   | "INTERNAL";
 
 export class ApiError extends Error {
