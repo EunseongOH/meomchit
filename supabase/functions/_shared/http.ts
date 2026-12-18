@@ -22,6 +22,14 @@ export type ErrorCode =
   | "INVITE_CANCELED"
   | "FRIEND_REQUIRED"
   | "CHEER_LIMIT"
+  | "GOAL_REQUIRED"
+  | "APP_IN_OTHER_CHALLENGE"
+  | "TOO_MANY_CHALLENGES"
+  | "CHALLENGE_EXPIRED"
+  | "ALREADY_STARTED"
+  | "NOT_ENOUGH_MEMBERS"
+  | "DAY_OUT_OF_RANGE"
+  | "GROUP_FULL"
   | "INTERNAL";
 
 export class ApiError extends Error {
