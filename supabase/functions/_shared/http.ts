@@ -30,6 +30,9 @@ export type ErrorCode =
   | "NOT_ENOUGH_MEMBERS"
   | "DAY_OUT_OF_RANGE"
   | "GROUP_FULL"
+  | "REQUEST_PENDING"
+  | "REQUEST_COOLDOWN"
+  | "REQUEST_CLOSED"
   | "INTERNAL";
 
 export class ApiError extends Error {

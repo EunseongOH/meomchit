@@ -13,6 +13,9 @@ export const CHALLENGE_ERRORS: Record<string, number> = {
   NOT_RECORD_DEVICE: 409,
   GROUP_FULL: 409,
   BAD_REQUEST: 400,
+  REQUEST_PENDING: 409,
+  REQUEST_COOLDOWN: 429,
+  REQUEST_CLOSED: 410,
 };
 
 /** 도전 기간과 기준. 기능 명세 8장. */
