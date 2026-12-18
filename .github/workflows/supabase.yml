@@ -1,0 +1,20 @@
+name: supabase
+on:
+  push:
+    branches: [main]
+    paths: ["supabase/**", ".github/workflows/supabase.yml"]
+  pull_request:
+    paths: ["supabase/**", ".github/workflows/supabase.yml"]
+jobs:
+  db:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      # config.toml이 없으면 만들어요(처음 한 번은 로컬에서 supabase init 후 커밋하는 걸 권해요).
+      - run: test -f supabase/config.toml || supabase init --force
+      - run: supabase db start
+      - run: supabase db lint --level error
+      - run: supabase test db

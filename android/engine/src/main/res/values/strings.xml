@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="accessibility_service_label">멈칫</string>
+    <string name="accessibility_service_description">제한한 앱이 열릴 때 멈칫 화면을 띄우려고 지금 열린 앱의 이름만 확인해요. 화면의 내용은 읽지 않아요.</string>
+</resources>
