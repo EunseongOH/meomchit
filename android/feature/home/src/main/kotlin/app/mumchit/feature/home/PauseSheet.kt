@@ -47,6 +47,13 @@ object PauseOptions {
         return c.timeInMillis
     }
 
+    /** StrictPause: 엄격 모드에서 쉬기 전에 따라 쓰는 문장 */
+    fun strictSentence(option: Int) = when (option) {
+        MIN_15 -> R.string.strict_pause_15m
+        HOUR_1 -> R.string.strict_pause_1h
+        else -> R.string.strict_pause_today
+    }
+
     fun state(option: Int, nowWall: Long, nowElapsed: Long, dayStartMin: Int, zone: TimeZone): PauseState {
         val until = when (option) {
             MIN_15 -> nowWall + 15 * 60_000L
@@ -57,9 +64,13 @@ object PauseOptions {
     }
 }
 
+/** 지금 시각으로 쉬기 상태를 만들어요. */
+fun pauseNow(option: Int, settings: Settings): PauseState =
+    PauseOptions.state(option, System.currentTimeMillis(), SystemClock.elapsedRealtime(), settings.dayStartMin, TimeZone.getTimeZone(settings.zoneId))
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PauseSheet(settings: Settings, onDismiss: () -> Unit, onConfirm: (PauseState) -> Unit) {
+fun PauseSheet(settings: Settings, onDismiss: () -> Unit, onConfirm: (option: Int) -> Unit) {
     var option by remember { mutableIntStateOf(PauseOptions.HOUR_1) }
     val labels = listOf(R.string.pause_15m, R.string.pause_1h, R.string.pause_today)
     ModalBottomSheet(onDismissRequest = onDismiss) {
@@ -71,10 +82,8 @@ fun PauseSheet(settings: Settings, onDismiss: () -> Unit, onConfirm: (PauseState
                 UiSelectCard(stringResource(res), { option = i }, on = option == i, mode = SelectMode.RADIO)
             }
             Gap(8)
-            UiButton(stringResource(R.string.pause_confirm, stringResource(labels[option])), {
-                onConfirm(PauseOptions.state(option, System.currentTimeMillis(), SystemClock.elapsedRealtime(),
-                    settings.dayStartMin, TimeZone.getTimeZone(settings.zoneId)))
-            })
+            if (settings.strictMode) Text(stringResource(R.string.pause_strict_note), fontSize = 13.sp, color = MumchitColors.FgTertiary)
+            UiButton(stringResource(R.string.pause_confirm, stringResource(labels[option])), { onConfirm(option) })
             UiButton(stringResource(R.string.cancel), onDismiss, variant = ButtonVariant.GHOST, large = false)
         }
     }

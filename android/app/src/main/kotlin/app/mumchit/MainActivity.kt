@@ -24,7 +24,15 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import app.mumchit.feature.apps.AppAddScreen
+import app.mumchit.feature.apps.AppRuleScreen
+import app.mumchit.feature.apps.LoosenConfirmScreen
+import app.mumchit.feature.apps.TimeWindowsScreen
 import app.mumchit.feature.home.HomeScreen
+import app.mumchit.feature.sentences.MySentencesScreen
+import app.mumchit.feature.sentences.SentenceWriteScreen
+import app.mumchit.feature.sentences.SentencesScreen
+import app.mumchit.feature.settings.SettingsScreen
 import app.mumchit.feature.home.RecordsScreen
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
@@ -87,15 +95,42 @@ private fun MainTabs() {
                         context.startActivity(android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)
                             .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
                     },
-                    // 앱 상세(AppRule)와 앱 편집(AppAdd)은 다음 PR에서 만들어요.
-                    onApp = { nav.navigate("AppRule") },
+                    onApp = { pkg -> nav.navigate("AppRule/$pkg") },
                     onAddApp = { nav.navigate("AppAdd") },
+                    onSettings = { nav.navigate("Settings") },
                 )
             }
             composable(Tab.Records.route) { RecordsScreen() }
-            composable("AppRule") { Placeholder("AppRule") }
-            composable("AppAdd") { Placeholder("AppAdd") }
-            Tab.entries.filter { it != Tab.Home && it != Tab.Records }.forEach { tab ->
+            composable(Tab.Sentences.route) {
+                SentencesScreen(
+                    onAll = { nav.navigate("MySentences") },
+                    onWrite = { nav.navigate("SentenceWrite") },
+                    onEdit = { id -> nav.navigate("SentenceEdit/$id") },
+                )
+            }
+            composable("MySentences") {
+                MySentencesScreen(onBack = { nav.popBackStack() }, onWrite = { nav.navigate("SentenceWrite") },
+                    onEdit = { id -> nav.navigate("SentenceEdit/$id") })
+            }
+            composable("SentenceWrite") { SentenceWriteScreen(id = null, onBack = { nav.popBackStack() }) }
+            composable("SentenceEdit/{id}") { e -> SentenceWriteScreen(id = e.arguments?.getString("id"), onBack = { nav.popBackStack() }) }
+            composable("AppRule/{pkg}") { e ->
+                val pkg = e.arguments?.getString("pkg").orEmpty()
+                AppRuleScreen(pkg, onBack = { nav.popBackStack() }, onWindows = { nav.navigate("TimeWindows/$pkg") },
+                    onRemove = { nav.navigate("LoosenConfirm/$pkg") })
+            }
+            composable("TimeWindows/{pkg}") { e -> TimeWindowsScreen(e.arguments?.getString("pkg").orEmpty(), onBack = { nav.popBackStack() }) }
+            composable("LoosenConfirm/{pkg}") { e ->
+                LoosenConfirmScreen(e.arguments?.getString("pkg").orEmpty(), onBack = { nav.popBackStack() },
+                    onDone = { nav.popBackStack(Tab.Home.route, inclusive = false) })
+            }
+            composable("AppAdd") { AppAddScreen(onBack = { nav.popBackStack() }, onRemove = { pkg -> nav.navigate("LoosenConfirm/$pkg") }) }
+            composable("Settings") {
+                val context = LocalContext.current
+                val version = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty() }
+                SettingsScreen(onBack = { nav.popBackStack() }, versionName = version)
+            }
+            Tab.entries.filter { it == Tab.Friends }.forEach { tab ->
                 composable(tab.route) { Placeholder(stringResource(tab.label)) }
             }
         }

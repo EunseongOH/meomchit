@@ -15,6 +15,9 @@ object Typing {
         return i
     }
 
+    /** 비교에 쓰는 글자 수(띄어쓰기와 문장부호 빼고) */
+    fun length(s: String) = normalize(s).length
+
     fun isDone(target: String, typed: String): Boolean {
         val t = normalize(target)
         return t.isNotEmpty() && normalize(typed) == t

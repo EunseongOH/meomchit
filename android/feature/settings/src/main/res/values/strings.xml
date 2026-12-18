@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">설정</string>
+    <string name="battery_title">쉼이가 잠들 수 있어요</string>
+    <string name="battery_body">배터리 최적화를 꺼 주세요. 켜져 있으면 휴대폰이 멈칫을 멈출 수 있어요.</string>
+    <string name="battery_fix">해결하기</string>
+    <string name="section_limit">제한</string>
+    <string name="strict">엄격 모드</string>
+    <string name="strict_detail">규칙을 풀거나 쉬거나 앱을 뺄 때도 문장을 따라 써요</string>
+    <string name="day_start">하루 시작 시간</string>
+    <string name="day_start_detail">횟수가 이 시간에 다시 0이 돼요</string>
+    <string name="day_start_desc">오늘 횟수와 도전 기록이 이 시각에 새로 시작돼요</string>
+    <string name="emergency">급한 일 바로 열기</string>
+    <string name="emergency_detail">모든 앱 합쳐 하루 %1$d번</string>
+    <string name="emergency_desc">문장이나 명상 없이 바로 여는 횟수예요. 도전 중인 앱은 열면 횟수에 들어가요</string>
+    <string name="emergency_none">쓰지 않기</string>
+    <string name="emergency_n">하루 %1$d번</string>
+    <string name="midnight">자정</string>
+    <string name="am_hour">오전 %1$d시</string>
+    <string name="section_etc">기타</string>
+    <string name="permission">권한 상태</string>
+    <string name="permission_ok">켜짐</string>
+    <string name="permission_off">접근성 꺼짐</string>
+    <string name="version">버전 정보</string>
+    <string name="save">저장</string>
+    <string name="strict_off_title">엄격 모드 끄기</string>
+    <string name="strict_off_body">아래 문장을 똑같이 쓰면 엄격 모드가 꺼져요.</string>
+    <string name="strict_off_sentence">나는 엄격 모드를 끄고 규칙을 스스로 지키기로 했다.</string>
+    <string name="strict_off_confirm">엄격 모드 끄기</string>
+</resources>

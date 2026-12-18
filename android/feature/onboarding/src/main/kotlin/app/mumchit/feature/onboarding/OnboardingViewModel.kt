@@ -65,7 +65,7 @@ class OnboardingViewModel(app: Application) : AndroidViewModel(app) {
             }
             d.apps.forEach { a ->
                 db.restrictedApps().upsert(
-                    RestrictedAppEntity(pkg = a.pkg, label = a.label, rule = d.rule, freeN = d.freeN, method = method),
+                    RestrictedAppEntity(pkg = a.pkg, label = a.label, rule = d.rule, freeN = d.freeN, method = method, escalate = d.escalate),
                 )
             }
             settings.finishOnboarding()

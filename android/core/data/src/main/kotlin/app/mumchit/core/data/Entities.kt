@@ -20,6 +20,15 @@ data class RestrictedAppEntity(
     val reentrySec: Int = 60,
     val enabled: Boolean = true,
     val addedAt: Long = System.currentTimeMillis(),
+    /** 그냥 열 때 남은 횟수 알림 */
+    val notifyFree: Boolean = true,
+    /** 많이 열수록 조금씩 길게 */
+    val escalate: Boolean = true,
+    /** ALWAYS(하루 종일) 또는 WINDOWS(정한 시간에만) */
+    val windowMode: String = WINDOW_ALWAYS,
+    /** 문장 출처: 내 문장, 기본 문장 모음. 하나 이상 켜져 있어요 */
+    val sourceMine: Boolean = true,
+    val sourceDefault: Boolean = true,
 ) {
     companion object {
         const val RULE_EVERY = "EVERY"
@@ -27,6 +36,8 @@ data class RestrictedAppEntity(
         const val METHOD_TYPING = "TYPING"
         const val METHOD_MEDITATION = "MEDITATION"
         const val METHOD_BOTH = "BOTH"
+        const val WINDOW_ALWAYS = "ALWAYS"
+        const val WINDOW_WINDOWS = "WINDOWS"
     }
 }
 
@@ -45,3 +56,28 @@ data class AttemptEntity(
     val emergencyReason: String? = null,
     val synced: Boolean = false,
 )
+
+/** 앱별 적용 시간대. days 비트는 core.model.TimeWindow와 같아요. */
+@Entity(tableName = "time_window", indices = [Index("pkg")])
+data class TimeWindowEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val pkg: String,
+    val days: Int,
+    val startMin: Int,
+    val endMin: Int,
+) {
+    fun toModel() = app.mumchit.core.model.TimeWindow(days, startMin, endMin)
+}
+
+/** 내 문장. pkgs가 null이면 모든 앱에서 나와요. 쉼표로 패키지 이름을 이어 붙여요. */
+@Entity(tableName = "sentence")
+data class SentenceEntity(
+    @PrimaryKey val id: String,
+    val text: String,
+    val pkgs: String? = null,
+    val enabled: Boolean = true,
+    val createdAt: Long = System.currentTimeMillis(),
+) {
+    fun appliesTo(pkg: String) = pkgs == null || pkg in pkgs.split(',')
+    val pkgList: List<String> get() = pkgs?.split(',')?.filter { it.isNotEmpty() }.orEmpty()
+}
