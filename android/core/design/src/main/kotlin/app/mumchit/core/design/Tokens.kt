@@ -16,4 +16,11 @@ object MumchitColors {
     val Critical = Color(0xFFFA342C)
     val CriticalText = Color(0xFFE0281F)
     val Kakao = Color(0xFFFEE500)
+    val White = Color(0xFFFFFFFF)
+    val Gray50 = Color(0xFFF7F8F9)
+    val Gray100 = Color(0xFFF3F4F5)
+    val Line = Color(0xFFEEEFF1)
+    val Disabled = Color(0xFFD1D3D8)
+    val GradientTop = Color(0xFFC6F2FF)
+    val GradientMid = Color(0xFFE8FAFF)
 }

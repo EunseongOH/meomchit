@@ -2,7 +2,7 @@
 <resources>
     <string name="accessibility_service_label">멈칫</string>
     <string name="accessibility_service_description">제한한 앱이 열릴 때 멈칫 화면을 띄우려고 지금 열린 앱의 이름만 확인해요. 화면의 내용은 읽지 않아요.</string>
-    <string name="entry_title">%1$s을 열려고 해요</string>
+    <string name="entry_title">%1$s 열려고 해요</string>
     <string name="time_up_title">%1$s 쓸 시간이 끝났어요</string>
     <string name="entry_body">잠시 숨 고르고, 정말 지금 열어야 하는지 생각해 봐요.</string>
     <string name="give_up">그만둘래요</string>

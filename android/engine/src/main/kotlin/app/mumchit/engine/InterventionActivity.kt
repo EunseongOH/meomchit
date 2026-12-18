@@ -37,6 +37,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.mumchit.core.design.MumchitColors
+import app.mumchit.core.model.Josa
 import kotlinx.coroutines.delay
 
 /**
@@ -49,6 +50,8 @@ class InterventionActivity : ComponentActivity() {
     private lateinit var pkg: String
     private var attemptId: String? = null
     private var resolved = false
+    /** 온보딩의 미리 해보기. 기록하지 않고, 홈으로 보내지 않아요. */
+    private var preview = false
     private val startedAt = SystemClock.elapsedRealtime()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -58,6 +61,7 @@ class InterventionActivity : ComponentActivity() {
         attemptId = intent.getStringExtra(EXTRA_ATTEMPT)
         val method = Method.valueOf(intent.getStringExtra(EXTRA_METHOD) ?: Method.TYPING.name)
         val timeUp = intent.getBooleanExtra(EXTRA_TIME_UP, false)
+        preview = intent.getBooleanExtra(EXTRA_PREVIEW, false)
         val app = runtime.app(pkg)
 
         // 뒤로 가기는 그만두기와 같아요(개발 스펙 4.2).
@@ -69,7 +73,7 @@ class InterventionActivity : ComponentActivity() {
             MaterialTheme {
                 Surface(Modifier.fillMaxSize()) {
                     InterventionFlow(
-                        label = runtime.label(pkg),
+                        label = intent.getStringExtra(EXTRA_LABEL) ?: runtime.label(pkg),
                         method = method,
                         timeUp = timeUp,
                         meditationSec = app?.meditationSec ?: 60,
@@ -85,6 +89,7 @@ class InterventionActivity : ComponentActivity() {
     private fun pass(minutes: Int) {
         if (resolved) return
         resolved = true
+        if (preview) return finish()
         attemptId?.let { id -> runtime.launch { runtime.finish(id, pkg, Outcome.PASSED, elapsed()) } }
         runtime.grantPass(pkg, minutes)
         MumchitAccessibilityService.instance?.onPassed(pkg)
@@ -94,6 +99,7 @@ class InterventionActivity : ComponentActivity() {
     private fun giveUp() {
         if (resolved) return
         resolved = true
+        if (preview) return finish()
         attemptId?.let { id -> runtime.launch { runtime.finish(id, pkg, Outcome.GAVE_UP, elapsed()) } }
         // 접근성의 performGlobalAction 대신 홈 화면 인텐트로 제한 앱을 가려요.
         startActivity(MumchitAccessibilityService.homeIntent())
@@ -117,6 +123,8 @@ class InterventionActivity : ComponentActivity() {
         private const val EXTRA_ATTEMPT = "attempt"
         private const val EXTRA_METHOD = "method"
         private const val EXTRA_TIME_UP = "time_up"
+        private const val EXTRA_PREVIEW = "preview"
+        private const val EXTRA_LABEL = "label"
 
         fun intent(context: Context, pkg: String, attemptId: String?, method: Method, timeUp: Boolean) =
             Intent(context, InterventionActivity::class.java)
@@ -125,6 +133,11 @@ class InterventionActivity : ComponentActivity() {
                 .putExtra(EXTRA_METHOD, method.name)
                 .putExtra(EXTRA_TIME_UP, timeUp)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+
+        /** 온보딩 미리 해보기. 실제 앱을 열지 않고 멈칫 화면만 한 번 보여줘요. */
+        fun preview(context: Context, pkg: String, label: String, method: Method) =
+            intent(context, pkg, attemptId = null, method = method, timeUp = false)
+                .putExtra(EXTRA_PREVIEW, true).putExtra(EXTRA_LABEL, label)
     }
 }
 
@@ -151,7 +164,7 @@ private fun InterventionFlow(
         when (step) {
             Step.ENTRY -> {
                 Text(
-                    if (timeUp) stringResource(R.string.time_up_title, label) else stringResource(R.string.entry_title, label),
+                    if (timeUp) stringResource(R.string.time_up_title, label) else stringResource(R.string.entry_title, Josa.eulReul(label)),
                     fontSize = 22.sp, fontWeight = FontWeight.Bold, color = MumchitColors.Fg,
                 )
                 Spacer(Modifier.height(12.dp))
