@@ -1,0 +1,38 @@
+package app.mumchit.feature.home
+
+import app.mumchit.core.data.AttemptEntity
+import app.mumchit.core.data.RestrictedAppEntity
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.util.TimeZone
+
+class HomeModelTest {
+    private fun a(pkg: String, outcome: String) = AttemptEntity(id = "$pkg$outcome${Math.random()}", pkg = pkg, startedAt = 0, dayKey = "2026-12-19", outcome = outcome)
+    private val insta = RestrictedAppEntity(pkg = "insta", label = "인스타그램", freeN = 3)
+
+    @Test fun `PENDING은 시도로 세지 않아요`() {
+        val t = HomeModel.totals(listOf(a("insta", "PENDING"), a("insta", "GAVE_UP"), a("insta", "FREE_OPEN")))
+        assertEquals(2, t.attempts)
+        assertEquals(1, t.gaveUp)
+        assertEquals(1, t.opened)
+    }
+
+    @Test fun `그냥 열기 남은 횟수`() {
+        val rows = HomeModel.rows(listOf(insta), listOf(a("insta", "FREE_OPEN"), a("insta", "FREE_OPEN")))
+        assertEquals(1, rows.single().freeLeft)
+    }
+
+    @Test fun `오늘 하루 쉬기는 다음 하루 시작까지`() {
+        val seoul = TimeZone.getTimeZone("Asia/Seoul")
+        val now = 1_797_627_600_000L // 2026-12-19 06:00 서울
+        val until = PauseOptions.nextDayStart(now, 240, seoul)
+        assertEquals(1_797_706_800_000L, until) // 2026-12-20 04:00 서울
+    }
+
+    @Test fun `쉬기는 경과 시간이 되돌아가면 끝나요`() {
+        val p = PauseOptions.state(PauseOptions.HOUR_1, nowWall = 0, nowElapsed = 100_000, dayStartMin = 240, zone = TimeZone.getTimeZone("UTC"))
+        assertTrue(p.isActive(wallMs = 10, elapsedMs = 200_000))
+        assertTrue(!p.isActive(wallMs = 10, elapsedMs = 5_000))
+    }
+}

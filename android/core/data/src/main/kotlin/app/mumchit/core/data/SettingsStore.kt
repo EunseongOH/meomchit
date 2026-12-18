@@ -17,7 +17,24 @@ data class Settings(
     val dayStartMin: Int = 240,
     val zoneId: String = java.util.TimeZone.getDefault().id,
     val onboardingDone: Boolean = false,
+    /** 급한 일 바로 열기 하루 횟수. 0이면 쓰지 않기 */
+    val emergencyPerDay: Int = 2,
+    val pause: PauseState? = null,
 )
+
+/**
+ * 잠시 쉬기. 벽시계와 부팅 후 경과 시간을 함께 저장해서, 시계를 바꿔도 늘어나지 않게 해요(개발 스펙 4.4).
+ * 재부팅하면 경과 시간이 0부터라 끝난 것으로 봐요.
+ */
+@Serializable
+data class PauseState(
+    val untilWall: Long,
+    val startedElapsed: Long,
+    val durationMs: Long,
+) {
+    fun isActive(wallMs: Long, elapsedMs: Long): Boolean =
+        wallMs < untilWall && elapsedMs >= startedElapsed && elapsedMs - startedElapsed < durationMs
+}
 
 /**
  * 온보딩 중에 고른 값. 앱을 닫았다 열어도 이어서 하도록 저장해요(기능 명세 3.3).
@@ -45,16 +62,30 @@ class SettingsStore(private val context: Context) {
     private val dayStartKey = intPreferencesKey("day_start_min")
     private val onboardingDoneKey = booleanPreferencesKey("onboarding_done")
     private val draftKey = stringPreferencesKey("onboarding_draft")
+    private val emergencyKey = intPreferencesKey("emergency_per_day")
+    private val pauseKey = stringPreferencesKey("pause")
 
     val settings: Flow<Settings> = context.dataStore.data.map { p ->
         Settings(
             dayStartMin = p[dayStartKey] ?: Settings().dayStartMin,
             onboardingDone = p[onboardingDoneKey] ?: false,
+            emergencyPerDay = p[emergencyKey] ?: Settings().emergencyPerDay,
+            pause = p[pauseKey]?.let { runCatching { json.decodeFromString<PauseState>(it) }.getOrNull() },
         )
     }
 
     suspend fun setDayStart(minutes: Int) {
         context.dataStore.edit { it[dayStartKey] = minutes }
+    }
+
+    suspend fun setEmergencyPerDay(n: Int) {
+        context.dataStore.edit { it[emergencyKey] = n }
+    }
+
+    suspend fun setPause(pause: PauseState?) {
+        context.dataStore.edit {
+            if (pause == null) it.remove(pauseKey) else it[pauseKey] = json.encodeToString(PauseState.serializer(), pause)
+        }
     }
 
     suspend fun draft(): OnboardingDraft =

@@ -11,6 +11,7 @@ data class SnapshotState(
     /** 오늘 날짜 키의 (패키지, outcome) 별 시도 수 */
     val todayCounts: Map<Pair<String, Outcome>, Int>,
     val session: Session,
+    val pause: app.mumchit.core.data.PauseState? = null,
 ) : EngineState {
 
     /** 메모리에만 두는 값. 재부팅하면 elapsedRealtime이 0부터라 모두 끝난 것으로 봐요. */
@@ -24,10 +25,12 @@ data class SnapshotState(
 
     override fun isRestricted(pkg: String) = app(pkg) != null
 
-    // 도전, 시간대, 잠시 쉬기, 허락된 해제는 3단계와 5단계에서 채워요.
+    // 도전, 시간대, 허락된 해제는 3단계 3/3과 5단계에서 채워요.
     override fun isChallengeApp(pkg: String) = false
     override fun outsideWindow(pkg: String, now: Now) = false
-    override fun pauseActive(pkg: String, now: Now) = false
+    // 도전 앱은 허락받은 경우에만 쉬어요(5단계). 지금은 도전이 없어서 모든 제한 앱이 쉬어요.
+    override fun pauseActive(pkg: String, now: Now) =
+        !isChallengeApp(pkg) && pause?.isActive(now.wallMs, now.elapsedMs) == true
     override fun unlockActive(pkg: String, now: Now) = false
 
     override fun withinReentryGrace(pkg: String, now: Now): Boolean {

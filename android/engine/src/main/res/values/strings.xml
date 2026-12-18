@@ -3,7 +3,7 @@
     <string name="accessibility_service_label">멈칫</string>
     <string name="accessibility_service_description">제한한 앱이 열릴 때 멈칫 화면을 띄우려고 지금 열린 앱의 이름만 확인해요. 화면의 내용은 읽지 않아요.</string>
     <string name="entry_title">%1$s 열려고 해요</string>
-    <string name="time_up_title">%1$s 쓸 시간이 끝났어요</string>
+    <string name="time_up_title">여기까지 할까?</string>
     <string name="entry_body">잠시 숨 고르고, 정말 지금 열어야 하는지 생각해 봐요.</string>
     <string name="give_up">그만둘래요</string>
     <string name="open_anyway">그래도 열기</string>
@@ -16,6 +16,26 @@
     <string name="time_select_title">얼마나 쓸까요?</string>
     <string name="minutes">%1$d분</string>
     <string name="free_open_left">오늘 그냥 열기 %1$d번 남았어요</string>
+    <string name="entry_bubble">잠깐!</string>
+    <string name="entry_bubble_nth">잠깐! 오늘 벌써 %1$d번째야</string>
+    <string name="entry_today">오늘 참음 %1$d번, 열림 %2$d번</string>
+    <string name="time_up_bubble">약속한 시간이 다 됐어</string>
+    <string name="time_up_stop">여기까지 할게요</string>
+    <string name="time_up_more">조금 더 (멈칫 화면부터 다시)</string>
+    <string name="emergency_link">급한 일이면 바로 열기 (오늘 %1$d번 남음)</string>
+    <string name="emergency_used_up">오늘 급한 일 %1$d번을 다 썼어요</string>
+    <string name="emergency_title">급한 일로 바로 열까요?</string>
+    <string name="emergency_body">문장 없이 바로 열려요. 오늘은 이번까지 %1$d번 쓸 수 있어요.</string>
+    <string name="emergency_reason_route">길 찾기, 연락처 확인</string>
+    <string name="emergency_reason_work">일이나 공부 때문에</string>
+    <string name="emergency_reason_just">그냥 쓸래요</string>
+    <string name="emergency_note">고른 이유는 기록에만 남아요.</string>
+    <string name="emergency_open">바로 열기</string>
+    <string name="emergency_back">멈칫 화면으로 돌아가기</string>
+    <string name="success_title">잘 참았어!</string>
+    <string name="success_body">%1$s 대신 나랑 쉬어줘서 고마워</string>
+    <string name="success_count">오늘 %1$d번째로 참았어요</string>
+    <string name="success_home">잠시 뒤 홈 화면으로 돌아가요</string>
     <string-array name="default_sentences">
         <item>지금 이 앱을 여는 건 내가 정한 일이에요</item>
         <item>잠시 멈추면 하고 싶은 일이 보여요</item>

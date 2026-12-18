@@ -101,6 +101,12 @@ class MumchitAccessibilityService : AccessibilityService() {
         schedulePassCheck(pkg)
     }
 
+    /** 급한 일처럼 통과 시간 없이 열었을 때 불러요. 나갔다 오면 봐주기 시간이 적용돼요. */
+    fun onOpened(pkg: String) {
+        current = pkg
+        currentOpen = true
+    }
+
     override fun onInterrupt() = Unit
 
     companion object {

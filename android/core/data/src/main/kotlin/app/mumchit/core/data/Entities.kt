@@ -41,5 +41,7 @@ data class AttemptEntity(
     val outcome: String,
     val method: String? = null,
     val durationMs: Long? = null,
+    /** 급한 일로 열 때 고른 이유(선택). 기록에만 남아요 */
+    val emergencyReason: String? = null,
     val synced: Boolean = false,
 )
