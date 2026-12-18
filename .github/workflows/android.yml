@@ -20,7 +20,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       # Gradle 배포판 내려받기가 가끔 연결 거부로 실패해서 세 번까지 다시 해요.
       - run: for i in 1 2 3; do ./gradlew --version && break; sleep 20; done
-      - run: ./gradlew test assembleDebug --no-daemon
+      - run: ./gradlew test assembleDebug :app:bundleRelease --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: mumchit-debug-apk
