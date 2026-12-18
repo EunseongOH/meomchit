@@ -36,8 +36,10 @@ data class SnapshotState(
         return now.elapsedMs >= left && now.elapsedMs - left <= grace
     }
 
-    override fun passActive(pkg: String, now: Now): Boolean =
-        (session.passUntil[pkg] ?: return false) > now.elapsedMs
+    override fun passActive(pkg: String, now: Now): Boolean {
+        val until = session.passUntil[pkg] ?: return false
+        return until > now.elapsedMs
+    }
 
     override fun freeOpensLeft(pkg: String, now: Now): Int {
         val a = app(pkg) ?: return 0
