@@ -1,0 +1,14 @@
+{
+  "plan": "free",
+  "config_version": 0,
+  "valid_until": null,
+  "features": {
+    "restricted_apps.max": {"enabled": true, "limit": 3, "overflow": "choose"},
+    "sentences.max": {"enabled": true, "limit": 5, "overflow": "disable_oldest"},
+    "history.days": {"enabled": true, "limit": 28, "overflow": "lock_old"},
+    "group_challenge.create": {"enabled": false, "limit": null, "overflow": "none"},
+    "challenge.concurrent.max": {"enabled": true, "limit": 3, "overflow": "block_new"},
+    "sentence_packs.premium": {"enabled": false, "limit": null, "overflow": "disable_oldest"},
+    "time_windows.max": {"enabled": true, "limit": null, "overflow": "disable_oldest"}
+  }
+}

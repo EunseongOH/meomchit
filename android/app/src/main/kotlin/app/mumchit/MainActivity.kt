@@ -7,28 +7,48 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Home
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import app.mumchit.core.data.Settings
+import app.mumchit.core.data.SettingsStore
+import app.mumchit.core.design.MumchitTheme
+import app.mumchit.feature.onboarding.OnboardingFlow
 
-/** 1단계: 하단 탭 네 개만 있는 뼈대. 라우트 이름은 docs/screens.md의 이름을 써요. */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { MaterialTheme { MumchitRoot() } }
+        setContent { MumchitTheme { MumchitRoot() } }
+    }
+}
+
+@Composable
+private fun MumchitRoot() {
+    val context = LocalContext.current
+    val store = remember { SettingsStore(context) }
+    val settings by store.settings.collectAsState(initial = null as Settings?)
+    val s = settings ?: return Box(Modifier.fillMaxSize())
+    if (!s.onboardingDone) {
+        // 멈칫 플러스 안내 화면은 결제 단계에서 만들어요. 지금은 아무것도 하지 않아요.
+        OnboardingFlow(onFinished = {}, onPaywall = {})
+    } else {
+        MainTabs()
     }
 }
 
@@ -40,7 +60,7 @@ private enum class Tab(val route: String, @StringRes val label: Int) {
 }
 
 @Composable
-private fun MumchitRoot() {
+private fun MainTabs() {
     val nav = rememberNavController()
     val current = nav.currentBackStackEntryAsState().value?.destination?.route
     Scaffold(
