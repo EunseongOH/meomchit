@@ -38,7 +38,9 @@ import app.mumchit.core.design.UiOptionSheet
 import app.mumchit.core.design.UiSectionLabel
 import app.mumchit.core.design.UiSwitchRow
 import app.mumchit.core.design.UiTopNav
+import app.mumchit.core.account.AccountRepository
 import app.mumchit.engine.AccessibilityStatus
+import io.github.jan.supabase.auth.status.SessionStatus
 import app.mumchit.engine.TypeToConfirm
 import kotlinx.coroutines.launch
 
@@ -54,11 +56,14 @@ private enum class Sheet { DAY_START, EMERGENCY }
 
 /** Settings. 계정, 친구, 멈칫 플러스, 백업 줄은 그 단계에서 더해요. */
 @Composable
-fun SettingsScreen(onBack: () -> Unit, versionName: String) {
+fun SettingsScreen(onBack: () -> Unit, versionName: String, onAccount: () -> Unit, onLogin: () -> Unit) {
     val context = LocalContext.current
     val store = remember { SettingsStore(context) }
     val scope = rememberCoroutineScope()
     val settings by store.settings.collectAsState(initial = Settings())
+    val account = remember { AccountRepository.get(context) }
+    val session by account.sessionStatus.collectAsState()
+    val loggedIn = session is SessionStatus.Authenticated
     var sheet by remember { mutableStateOf<Sheet?>(null) }
     var confirmStrictOff by remember { mutableStateOf(false) }
     var accessibilityOn by remember { mutableStateOf(AccessibilityStatus.isEnabled(context)) }
@@ -102,6 +107,13 @@ fun SettingsScreen(onBack: () -> Unit, versionName: String) {
         Gap(8)
         Box(Modifier.fillMaxWidth().height(1.dp).padding(horizontal = 16.dp).background(MumchitColors.Line))
         Gap(16)
+        UiSectionLabel(stringResource(R.string.section_account), Modifier.padding(horizontal = 16.dp))
+        if (loggedIn) {
+            UiListRow(stringResource(R.string.account_row), onClick = onAccount)
+        } else {
+            UiListRow(stringResource(R.string.login_row), stringResource(R.string.login_row_detail), stringResource(R.string.login_none), onLogin)
+        }
+        Gap(8)
         UiSectionLabel(stringResource(R.string.section_etc), Modifier.padding(horizontal = 16.dp))
         UiListRow(
             stringResource(R.string.permission),

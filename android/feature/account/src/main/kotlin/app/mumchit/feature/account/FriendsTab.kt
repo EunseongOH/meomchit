@@ -1,0 +1,94 @@
+package app.mumchit.feature.account
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.mumchit.core.account.AccountRepository
+import app.mumchit.core.account.AfterLogin
+import app.mumchit.core.account.ApiException
+import app.mumchit.core.design.Gap
+import app.mumchit.core.design.Mascot
+import app.mumchit.core.design.Mood
+import app.mumchit.core.design.MumchitColors
+import io.github.jan.supabase.auth.status.SessionStatus
+
+private sealed interface Step {
+    data object Start : Step
+    data class Terms(val name: String) : Step
+    data class Nickname(val name: String, val consents: List<app.mumchit.core.account.Consent>) : Step
+}
+
+/** 친구 탭. 로그인 전이면 FriendStart부터 약관, 닉네임까지 이어서 보여줘요. 친구 화면은 5단계에서 채워요. */
+@Composable
+fun FriendsTab() {
+    val context = LocalContext.current
+    val repo = remember { AccountRepository.get(context) }
+    val status by repo.sessionStatus.collectAsState()
+    val nickname by repo.nickname.collectAsState(initial = null)
+    val provider by repo.provider.collectAsState(initial = null)
+    var step by remember { mutableStateOf<Step>(Step.Start) }
+    val taken = stringResource(R.string.nick_taken)
+    val invalid = stringResource(R.string.nick_chars)
+    val failed = stringResource(R.string.login_failed)
+
+    val loggedIn = status is SessionStatus.Authenticated
+    if (loggedIn && nickname != null && step == Step.Start) {
+        FriendsComingSoon(nickname!!)
+        return
+    }
+    when (val s = step) {
+        Step.Start -> if (loggedIn && nickname == null) {
+            // 로그인은 했는데 프로필을 아직 만들지 않았어요(앱을 닫았다 연 경우).
+            step = Step.Terms("")
+        } else {
+            FriendStartScreen { result ->
+                step = when (result) {
+                    is AfterLogin.NeedsProfile -> Step.Terms(result.suggestedName)
+                    is AfterLogin.Ready -> Step.Start
+                }
+            }
+        }
+        is Step.Terms -> TermsAgreeScreen(onBack = { step = Step.Start }) { consents -> step = Step.Nickname(s.name, consents) }
+        is Step.Nickname -> NicknameSetupScreen(s.name, provider, onBack = { step = Step.Terms(s.name) }) { name ->
+            try {
+                repo.setupProfile(name, s.consents)
+                step = Step.Start
+                null
+            } catch (e: ApiException) {
+                when (e.code) {
+                    "NICKNAME_TAKEN" -> taken
+                    "NICKNAME_INVALID" -> invalid
+                    else -> failed
+                }
+            } catch (_: Exception) {
+                failed
+            }
+        }
+    }
+}
+
+@Composable
+private fun FriendsComingSoon(nickname: String) {
+    Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        Mascot(Mood.CHEER, 120)
+        Gap(12)
+        Text(stringResource(R.string.soon_title, nickname), fontSize = 20.sp, textAlign = TextAlign.Center)
+        Gap(6)
+        Text(stringResource(R.string.soon_body), fontSize = 14.sp, color = MumchitColors.FgSecondary, textAlign = TextAlign.Center)
+    }
+}

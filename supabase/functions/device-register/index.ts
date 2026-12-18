@@ -15,7 +15,8 @@ Deno.serve(handler("device-register", async ({ userId, admin, body }) => {
   });
   sqlError(error, { PROFILE_REQUIRED: 409 });
 
+  const { data: profile } = await admin.from("profiles").select("nickname").eq("id", userId).maybeSingle();
   const { data: backup } = await admin.from("backups").select("created_at, days, apps").eq("user_id", userId).maybeSingle();
   const { data: entitlements } = await admin.rpc("entitlements_for", { p_user: userId });
-  return { previous_device_id: data ?? null, backup: backup ?? null, entitlements };
+  return { previous_device_id: data ?? null, nickname: profile?.nickname ?? null, backup: backup ?? null, entitlements };
 }));
