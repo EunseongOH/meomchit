@@ -78,4 +78,47 @@
     <string name="done_legal">법에 따라 보관해야 하는 정보만 정해진 기간 동안 따로 보관돼요</string>
     <string name="soon_title">%1$s님, 준비가 끝났어요</string>
     <string name="soon_body">친구 초대와 도전은 곧 열려요.</string>
+    <string name="backup_title">기록 백업</string>
+    <string name="backup_head">휴대폰을 바꿔도
+기록을 이어가요</string>
+    <string name="backup_sub">기록은 이 휴대폰에 저장돼요. 백업하면 계정에도 한 벌 둬요</string>
+    <string name="backup_last">마지막 백업</string>
+    <string name="backup_never">아직 없어요</string>
+    <string name="backup_size">백업 크기</string>
+    <string name="backup_auto">매일 자동으로 백업</string>
+    <string name="backup_auto_detail">하루에 한 번, 와이파이에서만</string>
+    <string name="backup_now">지금 백업하기</string>
+    <string name="restore">백업에서 불러오기</string>
+    <string name="restore_note">불러오면 이 휴대폰의 기록이 백업 내용으로 바뀌어요. 불러오기 전에 한 번 더 물어볼게요.</string>
+    <string name="backup_done">백업했어요</string>
+    <string name="restore_done">백업을 불러왔어요</string>
+    <string name="backup_failed">잘 안 됐어요. 잠시 뒤 다시 해 주세요.</string>
+    <string name="no_backup">계정에 저장된 백업이 없어요</string>
+    <string name="restore_q">백업을 불러올까요?</string>
+    <string name="restore_q_body">이 휴대폰의 기록과 규칙이 백업 내용으로 바뀌어요. 되돌릴 수 없어요.</string>
+    <string name="restore_confirm">불러오기</string>
+    <string name="offer_title">백업을 찾았어요</string>
+    <string name="offer_sub">이전 휴대폰의 기록을 이어서 쓸 수 있어요</string>
+    <string name="offer_records">기록</string>
+    <string name="offer_records_value">%1$d일, 앱 %2$d개</string>
+    <string name="offer_restore">불러오기</string>
+    <string name="offer_fresh">새로 시작하기</string>
+    <string name="offer_note">나중에 설정의 기록 백업에서도 불러올 수 있어요</string>
+    <string name="export_title">내 정보 내려받기</string>
+    <string name="export_row_detail">계정에 저장된 정보를 파일로 받아요</string>
+    <string name="export_head">내 정보를
+파일로 받을 수 있어요</string>
+    <string name="export_sub">준비되면 알림으로 알려드려요. 보통 몇 분이면 돼요</string>
+    <string name="export_item1">계정 정보</string>
+    <string name="export_item2">친구와 도전</string>
+    <string name="export_item3">이 휴대폰에만 있는 기록은 파일에 함께 담아요</string>
+    <string name="export_note">파일은 7일 동안만 받을 수 있어요. 지난 요청은 30일에 한 번 다시 할 수 있어요.</string>
+    <string name="export_request">내려받기 요청하기</string>
+    <string name="export_ok">요청했어요. 준비되면 알려드릴게요.</string>
+    <string name="export_cooldown">최근 30일 안에 요청했어요. 30일이 지나면 다시 할 수 있어요.</string>
+    <string name="other_title">다른 휴대폰에서 로그인했어요</string>
+    <string name="other_body1">이 휴대폰의 기록은 남아 있어요.</string>
+    <string name="other_body2">도전 횟수는 이제 새 휴대폰에서 세요</string>
+    <string name="other_relogin">이 휴대폰에서 다시 로그인</string>
+    <string name="other_ok">확인</string>
 </resources>

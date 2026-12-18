@@ -1,7 +1,9 @@
 package app.mumchit.core.account
 
 import android.content.Context
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import io.github.jan.supabase.SupabaseClient
@@ -15,8 +17,11 @@ import io.github.jan.supabase.auth.user.UserSession
 import io.github.jan.supabase.createSupabaseClient
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.post
+import io.ktor.client.request.put
+import io.ktor.client.statement.readRawBytes
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
@@ -67,6 +72,10 @@ class AccountRepository private constructor(private val context: Context) {
     private val providerKey = stringPreferencesKey("provider")
     private val deviceKey = stringPreferencesKey("device_id")
     private val nicknameKey = stringPreferencesKey("nickname")
+    private val lastBackupKey = longPreferencesKey("last_backup_at")
+    private val lastBackupSizeKey = longPreferencesKey("last_backup_size")
+    private val autoBackupKey = booleanPreferencesKey("auto_backup")
+    private val otherDeviceKey = booleanPreferencesKey("other_device")
     private val json = Json { ignoreUnknownKeys = true }
     private val http by lazy { HttpClient(OkHttp) }
 
@@ -84,6 +93,61 @@ class AccountRepository private constructor(private val context: Context) {
 
     /** 마지막으로 서버에서 받은 닉네임. 계정 화면에 보여줘요. */
     val nickname: Flow<String?> = context.accountStore.data.map { it[nicknameKey] }
+
+    /** 이 기기에서 마지막으로 올린 백업(시각, 크기) */
+    val lastBackup: Flow<Pair<Long, Long>?> = context.accountStore.data.map { p ->
+        p[lastBackupKey]?.let { it to (p[lastBackupSizeKey] ?: 0L) }
+    }
+    val autoBackup: Flow<Boolean> = context.accountStore.data.map { it[autoBackupKey] ?: true }
+
+    /** 다른 휴대폰에서 로그인해서 이 기기가 기록 기기가 아니게 됐어요(OtherDeviceLogin). */
+    val otherDevice: Flow<Boolean> = context.accountStore.data.map { it[otherDeviceKey] ?: false }
+
+    suspend fun setAutoBackup(on: Boolean) { context.accountStore.edit { it[autoBackupKey] = on } }
+    suspend fun clearOtherDevice() { context.accountStore.edit { it.remove(otherDeviceKey) } }
+
+    val isLoggedIn: Boolean get() = client?.auth?.currentSessionOrNull() != null
+
+    /** 백업 올리기: 서명 URL을 받아 gzip 파일을 PUT해요. */
+    suspend fun uploadBackup(bytes: ByteArray, days: Int, apps: Int) {
+        val res = call("backup-upload-url", buildJsonObject {
+            put("size_bytes", bytes.size); put("days", days); put("apps", apps)
+        })
+        val url = res.string("signed_url") ?: throw ApiException("INTERNAL", 500)
+        val put = http.put(url) {
+            header("x-upsert", "true")
+            contentType(ContentType("application", "gzip"))
+            setBody(bytes)
+        }
+        if (!put.status.isSuccess()) throw ApiException("UPLOAD_FAILED", put.status.value)
+        context.accountStore.edit {
+            it[lastBackupKey] = System.currentTimeMillis()
+            it[lastBackupSizeKey] = bytes.size.toLong()
+        }
+    }
+
+    /** 백업 내려받기. 없으면 ApiException(NO_BACKUP) */
+    suspend fun downloadBackup(): ByteArray {
+        val res = call("backup-download-url", buildJsonObject { })
+        val url = res.string("signed_url") ?: throw ApiException("NO_BACKUP", 404)
+        val get = http.get(url)
+        if (!get.status.isSuccess()) throw ApiException("NO_BACKUP", get.status.value)
+        return get.readRawBytes()
+    }
+
+    /** 내 정보 내려받기 예약. 30일 안에 다시 하면 ApiException(EXPORT_COOLDOWN) */
+    suspend fun requestExport() {
+        call("export-request", buildJsonObject { })
+    }
+
+    /** 살아 있음 신호. 기록 기기가 아니면 다른 휴대폰 로그인으로 표시해요. */
+    suspend fun heartbeat(accessibilityOn: Boolean) {
+        try {
+            call("heartbeat", buildJsonObject { put("device_id", deviceId()); put("accessibility_on", accessibilityOn) })
+        } catch (e: ApiException) {
+            if (e.code == "NOT_RECORD_DEVICE") context.accountStore.edit { it[otherDeviceKey] = true } else throw e
+        }
+    }
 
     private fun requireClient() = client ?: throw ApiException("NOT_CONFIGURED", 0)
 
@@ -156,6 +220,7 @@ class AccountRepository private constructor(private val context: Context) {
             )
         }
         res.string("nickname")?.let { n -> context.accountStore.edit { it[nicknameKey] = n } }
+        context.accountStore.edit { it.remove(otherDeviceKey) }
         return AfterLogin.Ready(backup)
     }
 

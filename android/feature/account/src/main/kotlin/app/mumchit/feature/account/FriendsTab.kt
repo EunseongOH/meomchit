@@ -10,6 +10,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,7 +22,9 @@ import androidx.compose.ui.unit.sp
 import app.mumchit.core.account.AccountRepository
 import app.mumchit.core.account.AfterLogin
 import app.mumchit.core.account.ApiException
+import app.mumchit.core.data.MumchitDatabase
 import app.mumchit.core.design.Gap
+import kotlinx.coroutines.launch
 import app.mumchit.core.design.Mascot
 import app.mumchit.core.design.Mood
 import app.mumchit.core.design.MumchitColors
@@ -31,6 +34,7 @@ private sealed interface Step {
     data object Start : Step
     data class Terms(val name: String) : Step
     data class Nickname(val name: String, val consents: List<app.mumchit.core.account.Consent>) : Step
+    data class Offer(val info: app.mumchit.core.account.BackupInfo) : Step
 }
 
 /** 친구 탭. 로그인 전이면 FriendStart부터 약관, 닉네임까지 이어서 보여줘요. 친구 화면은 5단계에서 채워요. */
@@ -42,11 +46,29 @@ fun FriendsTab() {
     val nickname by repo.nickname.collectAsState(initial = null)
     val provider by repo.provider.collectAsState(initial = null)
     var step by remember { mutableStateOf<Step>(Step.Start) }
+    val otherDevice by repo.otherDevice.collectAsState(initial = false)
+    val scope = rememberCoroutineScope()
+
+    /** 백업이 있고 이 기기에 기록이 하나도 없을 때만 백업 제안을 보여줘요(개발 스펙 8.1). */
+    suspend fun next(result: AfterLogin): Step = when (result) {
+        is AfterLogin.NeedsProfile -> Step.Terms(result.suggestedName)
+        is AfterLogin.Ready -> {
+            val empty = MumchitDatabase.get(context).attempts().total() == 0
+            if (result.backup != null && empty) Step.Offer(result.backup!!) else Step.Start
+        }
+    }
     val taken = stringResource(R.string.nick_taken)
     val invalid = stringResource(R.string.nick_chars)
     val failed = stringResource(R.string.login_failed)
 
     val loggedIn = status is SessionStatus.Authenticated
+    if (loggedIn && otherDevice && step == Step.Start) {
+        OtherDeviceLoginScreen(
+            onRelogin = { scope.launch { runCatching { step = next(repo.registerDevice()) } } },
+            onOk = { scope.launch { repo.signOut(); repo.clearOtherDevice() } },
+        )
+        return
+    }
     if (loggedIn && nickname != null && step == Step.Start) {
         FriendsComingSoon(nickname!!)
         return
@@ -56,18 +78,13 @@ fun FriendsTab() {
             // 로그인은 했는데 프로필을 아직 만들지 않았어요(앱을 닫았다 연 경우).
             step = Step.Terms("")
         } else {
-            FriendStartScreen { result ->
-                step = when (result) {
-                    is AfterLogin.NeedsProfile -> Step.Terms(result.suggestedName)
-                    is AfterLogin.Ready -> Step.Start
-                }
-            }
+            FriendStartScreen { result -> scope.launch { step = next(result) } }
         }
+        is Step.Offer -> BackupOfferScreen(s.info) { step = Step.Start }
         is Step.Terms -> TermsAgreeScreen(onBack = { step = Step.Start }) { consents -> step = Step.Nickname(s.name, consents) }
         is Step.Nickname -> NicknameSetupScreen(s.name, provider, onBack = { step = Step.Terms(s.name) }) { name ->
             try {
-                repo.setupProfile(name, s.consents)
-                step = Step.Start
+                step = next(repo.setupProfile(name, s.consents))
                 null
             } catch (e: ApiException) {
                 when (e.code) {

@@ -74,6 +74,9 @@ class EngineRuntime private constructor(context: Context) {
         return key
     }
 
+    /** 기록을 바꾼 뒤(백업 불러오기, 초기화) 오늘 숫자를 다시 읽게 해요. */
+    suspend fun invalidateCounts() = mutex.withLock { countsDay = null }
+
     suspend fun decideFor(pkg: String): Decision = mutex.withLock {
         ensureCounts()
         decide(pkg, now(), snapshot())

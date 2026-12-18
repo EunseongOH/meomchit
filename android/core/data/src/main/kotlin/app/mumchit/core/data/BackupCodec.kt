@@ -1,0 +1,106 @@
+package app.mumchit.core.data
+
+import androidx.room.withTransaction
+import kotlinx.coroutines.flow.first
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.util.zip.GZIPInputStream
+import java.util.zip.GZIPOutputStream
+
+/** 백업 파일 내용. Room 표와 설정 몇 개를 JSON으로 담아 gzip해요(개발 스펙 8.2). */
+@Serializable
+data class BackupFile(
+    val version: Int = VERSION,
+    val createdAt: Long,
+    val apps: List<App>,
+    val attempts: List<Attempt>,
+    val windows: List<Window>,
+    val sentences: List<Sentence>,
+    val dayStartMin: Int,
+    val emergencyPerDay: Int,
+    val strictMode: Boolean,
+) {
+    @Serializable data class App(
+        val pkg: String, val label: String, val rule: String, val freeN: Int, val method: String, val meditationSec: Int,
+        val passMinutes: Int?, val reentrySec: Int, val enabled: Boolean, val addedAt: Long, val notifyFree: Boolean,
+        val escalate: Boolean, val windowMode: String, val sourceMine: Boolean, val sourceDefault: Boolean,
+    )
+    @Serializable data class Attempt(
+        val id: String, val pkg: String, val startedAt: Long, val dayKey: String, val outcome: String,
+        val method: String?, val durationMs: Long?, val emergencyReason: String?,
+    )
+    @Serializable data class Window(val pkg: String, val days: Int, val startMin: Int, val endMin: Int)
+    @Serializable data class Sentence(val id: String, val text: String, val pkgs: String?, val enabled: Boolean, val createdAt: Long)
+
+    /** 백업 제안 화면에 보여줄 요약 */
+    val dayCount: Int get() = attempts.map { it.dayKey }.distinct().size
+
+    companion object {
+        const val VERSION = 1
+    }
+}
+
+object BackupCodec {
+    private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+
+    fun encode(file: BackupFile): ByteArray {
+        val out = ByteArrayOutputStream()
+        GZIPOutputStream(out).use { it.write(json.encodeToString(BackupFile.serializer(), file).toByteArray()) }
+        return out.toByteArray()
+    }
+
+    fun decode(bytes: ByteArray): BackupFile {
+        val text = GZIPInputStream(ByteArrayInputStream(bytes)).use { it.readBytes() }.decodeToString()
+        val file = json.decodeFromString(BackupFile.serializer(), text)
+        require(file.version <= BackupFile.VERSION) { "newer backup" }
+        return file
+    }
+
+    fun fromEntities(
+        apps: List<RestrictedAppEntity>, attempts: List<AttemptEntity>, windows: List<TimeWindowEntity>,
+        sentences: List<SentenceEntity>, settings: Settings, now: Long,
+    ) = BackupFile(
+        createdAt = now,
+        apps = apps.map { BackupFile.App(it.pkg, it.label, it.rule, it.freeN, it.method, it.meditationSec, it.passMinutes, it.reentrySec,
+            it.enabled, it.addedAt, it.notifyFree, it.escalate, it.windowMode, it.sourceMine, it.sourceDefault) },
+        // 끝나지 않은 시도(PENDING)는 담지 않아요.
+        attempts = attempts.filter { it.outcome != "PENDING" }.map {
+            BackupFile.Attempt(it.id, it.pkg, it.startedAt, it.dayKey, it.outcome, it.method, it.durationMs, it.emergencyReason)
+        },
+        windows = windows.map { BackupFile.Window(it.pkg, it.days, it.startMin, it.endMin) },
+        sentences = sentences.map { BackupFile.Sentence(it.id, it.text, it.pkgs, it.enabled, it.createdAt) },
+        dayStartMin = settings.dayStartMin,
+        emergencyPerDay = settings.emergencyPerDay,
+        strictMode = settings.strictMode,
+    )
+
+    /** 지금 기기의 내용을 백업 파일로 */
+    suspend fun export(db: MumchitDatabase, store: SettingsStore): BackupFile = fromEntities(
+        db.restrictedApps().observeAll().first(), db.attempts().all(), db.timeWindows().observeAll().first(),
+        db.sentences().observeAll().first(), store.settings.first(), System.currentTimeMillis(),
+    )
+
+    /** 이 기기의 기록을 백업 내용으로 바꿔요. 한 트랜잭션이라 중간에 실패하면 그대로예요. */
+    suspend fun restore(db: MumchitDatabase, store: SettingsStore, file: BackupFile) {
+        db.withTransaction {
+            db.attempts().deleteAll()
+            db.timeWindows().deleteAll()
+            db.sentences().deleteAll()
+            db.restrictedApps().deleteAll()
+            file.apps.forEach { a ->
+                db.restrictedApps().upsert(RestrictedAppEntity(a.pkg, a.label, a.rule, a.freeN, a.method, a.meditationSec, a.passMinutes,
+                    a.reentrySec, a.enabled, a.addedAt, a.notifyFree, a.escalate, a.windowMode, a.sourceMine, a.sourceDefault))
+            }
+            file.attempts.forEach { t ->
+                db.attempts().insert(AttemptEntity(t.id, t.pkg, t.startedAt, t.dayKey, t.outcome, t.method, t.durationMs, t.emergencyReason))
+            }
+            file.windows.forEach { w -> db.timeWindows().upsert(TimeWindowEntity(pkg = w.pkg, days = w.days, startMin = w.startMin, endMin = w.endMin)) }
+            file.sentences.forEach { s -> db.sentences().upsert(SentenceEntity(s.id, s.text, s.pkgs, s.enabled, s.createdAt)) }
+        }
+        store.setDayStart(file.dayStartMin)
+        store.setEmergencyPerDay(file.emergencyPerDay)
+        store.setStrictMode(file.strictMode)
+    }
+}

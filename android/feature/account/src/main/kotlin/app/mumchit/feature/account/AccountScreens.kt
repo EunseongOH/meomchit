@@ -267,7 +267,7 @@ internal fun providerName(p: LoginProvider) = when (p) {
 
 /** AccountInfo: 계정 */
 @Composable
-fun AccountInfoScreen(onBack: () -> Unit, onDelete: () -> Unit, onLoggedOut: () -> Unit) {
+fun AccountInfoScreen(onBack: () -> Unit, onDelete: () -> Unit, onLoggedOut: () -> Unit, onExport: () -> Unit, onBackup: () -> Unit) {
     val context = LocalContext.current
     val repo = remember { AccountRepository.get(context) }
     val scope = rememberCoroutineScope()
@@ -281,6 +281,8 @@ fun AccountInfoScreen(onBack: () -> Unit, onDelete: () -> Unit, onLoggedOut: () 
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
         }
         UiListRow(stringResource(R.string.visible_name), value = nickname ?: "")
+        UiListRow(stringResource(R.string.backup_title), onClick = onBackup)
+        UiListRow(stringResource(R.string.export_title), stringResource(R.string.export_row_detail), onClick = onExport)
         UiListRow(stringResource(R.string.logout), stringResource(R.string.logout_detail), onClick = { confirmLogout = true })
         UiListRow(stringResource(R.string.delete_account), onClick = onDelete)
         Text(stringResource(R.string.account_note), fontSize = 13.sp, color = MumchitColors.FgTertiary, modifier = Modifier.padding(16.dp))
