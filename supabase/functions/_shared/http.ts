@@ -9,6 +9,12 @@ export type ErrorCode =
   | "NICKNAME_TAKEN"
   | "NICKNAME_INVALID"
   | "CONSENT_REQUIRED"
+  | "PROFILE_REQUIRED"
+  | "NOT_RECORD_DEVICE"
+  | "NO_BACKUP"
+  | "EXPORT_COOLDOWN"
+  | "CONFIRM_MISMATCH"
+  | "NAVER_TOKEN_INVALID"
   | "INTERNAL";
 
 export class ApiError extends Error {
@@ -33,15 +39,42 @@ export type Ctx = {
   body: Record<string, unknown>;
 };
 
+export function adminClient(): SupabaseClient {
+  return createClient(
+    Deno.env.get("SUPABASE_URL")!,
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+    { auth: { persistSession: false } },
+  );
+}
+
+function errorResponse(fn: string, e: unknown): Response {
+  if (e instanceof ApiError) {
+    return json({ error: { code: e.code, ...e.extra } }, e.status);
+  }
+  console.error(fn, e instanceof Error ? e.message : "unknown");
+  return json({ error: { code: "INTERNAL" } }, 500);
+}
+
+/**
+ * 로그인 전에 부르는 함수(auth-naver)용. 사용자 인증은 없고 오류 형식만 같아요.
+ * 세션을 새로 만드는 일이라 요청 id로 저장한 응답을 되돌려주지 않아요(토큰이 저장되면 안 돼서).
+ */
+export function publicHandler(fn: string, run: (admin: SupabaseClient, body: Record<string, unknown>) => Promise<unknown>) {
+  return async (req: Request): Promise<Response> => {
+    try {
+      const body = await req.json().catch(() => ({}));
+      return json((await run(adminClient(), body)) ?? {});
+    } catch (e) {
+      return errorResponse(fn, e);
+    }
+  };
+}
+
 /** 인증된 요청만 받고, 같은 x-request-id는 저장된 응답을 그대로 돌려줘요. */
 export function handler(fn: string, run: (ctx: Ctx) => Promise<unknown>) {
   return async (req: Request): Promise<Response> => {
     try {
-      const admin = createClient(
-        Deno.env.get("SUPABASE_URL")!,
-        Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
-        { auth: { persistSession: false } },
-      );
+      const admin = adminClient();
       const token = req.headers.get("authorization")?.replace(/^Bearer /, "");
       if (!token) throw new ApiError("UNAUTHENTICATED", 401);
       const { data: auth, error: authError } = await admin.auth.getUser(token);
@@ -71,13 +104,17 @@ export function handler(fn: string, run: (ctx: Ctx) => Promise<unknown>) {
       }
       return json(result);
     } catch (e) {
-      if (e instanceof ApiError) {
-        return json({ error: { code: e.code, ...e.extra } }, e.status);
-      }
-      console.error(fn, e instanceof Error ? e.message : "unknown");
-      return json({ error: { code: "INTERNAL" } }, 500);
+      return errorResponse(fn, e);
     }
   };
+}
+
+/** SQL 함수가 raise exception 'CODE'로 던진 오류를 ApiError로 바꿔요. */
+export function sqlError(error: { message?: string } | null, map: Record<string, number>) {
+  if (!error) return;
+  const code = Object.keys(map).find((k) => error.message?.includes(k));
+  if (code) throw new ApiError(code, map[code]);
+  throw error;
 }
 
 type Entitlements = {

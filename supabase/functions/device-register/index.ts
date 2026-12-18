@@ -1,0 +1,21 @@
+// 기기 등록. 이 기기를 기록 기기로 정하고, 이전 기록 기기에는 "다른 휴대폰에서 로그인" 푸시를 보내요. 개발 스펙 7.1.
+import { ApiError, handler, sqlError } from "../_shared/http.ts";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+Deno.serve(handler("device-register", async ({ userId, admin, body }) => {
+  const deviceId = String(body.device_id ?? "");
+  if (!UUID.test(deviceId)) throw new ApiError("BAD_REQUEST", 400, { field: "device_id" });
+  const { data, error } = await admin.rpc("register_device", {
+    p_user: userId,
+    p_device: deviceId,
+    p_fcm_token: body.fcm_token ?? null,
+    p_platform: body.platform ?? "android",
+    p_app_version: body.app_version ?? null,
+  });
+  sqlError(error, { PROFILE_REQUIRED: 409 });
+
+  const { data: backup } = await admin.from("backups").select("created_at, days, apps").eq("user_id", userId).maybeSingle();
+  const { data: entitlements } = await admin.rpc("entitlements_for", { p_user: userId });
+  return { previous_device_id: data ?? null, backup: backup ?? null, entitlements };
+}));
