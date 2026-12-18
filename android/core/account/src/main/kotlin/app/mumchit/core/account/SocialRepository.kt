@@ -1,0 +1,88 @@
+package app.mumchit.core.account
+
+import android.content.Context
+import io.github.jan.supabase.postgrest.from
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+
+data class Friend(val id: String, val nickname: String)
+
+data class InvitePreview(val kind: String, val inviterNickname: String?, val valid: Boolean, val challengeId: String?)
+
+data class Invite(val code: String, val url: String)
+
+/**
+ * 친구 기능. 읽기는 Postgrest(RLS), 쓰기는 Edge Function이에요(개발 스펙 6장, 7장).
+ * 서버가 안 돼도 멈칫 기능에는 영향이 없어요.
+ */
+class SocialRepository private constructor(private val account: AccountRepository) {
+
+    @Serializable private data class FriendshipRow(@SerialName("user_a") val a: String, @SerialName("user_b") val b: String)
+    @Serializable private data class ProfileRow(val id: String, val nickname: String? = null)
+
+    suspend fun friends(): List<Friend> {
+        val me = account.userId() ?: return emptyList()
+        val db = account.requireSupabase()
+        val ids = db.from("friendships").select().decodeList<FriendshipRow>().map { if (it.a == me) it.b else it.a }
+        if (ids.isEmpty()) return emptyList()
+        // 차단했거나 탈퇴한 사람은 public_profiles에서 빠지거나 이름이 없어요.
+        return db.from("public_profiles").select { filter { isIn("id", ids) } }.decodeList<ProfileRow>()
+            .filter { it.nickname != null }
+            .map { Friend(it.id, it.nickname!!) }
+            .sortedBy { it.nickname }
+    }
+
+    suspend fun createInvite(): Invite {
+        val res = account.invoke("invite-create", buildJsonObject { put("kind", "friend") })
+        return Invite(res.str("code").orEmpty(), res.str("url").orEmpty())
+    }
+
+    suspend fun preview(code: String): InvitePreview {
+        val res = account.invokePublic("invite-preview", buildJsonObject { put("code", code) })
+        return InvitePreview(
+            kind = res.str("kind") ?: "friend",
+            inviterNickname = res.str("inviter_nickname"),
+            valid = res["valid"]?.jsonPrimitive?.contentOrNull == "true",
+            challengeId = res.str("challenge_id"),
+        )
+    }
+
+    /** 친구 초대 수락. 도전 링크는 도전 화면 단계에서 앱 고르기와 함께 불러요. */
+    suspend fun accept(code: String): Friend? {
+        val res = account.invoke("invite-accept", buildJsonObject { put("code", code) })
+        val f = (res["friend"] as? JsonObject) ?: return null
+        return Friend(f.str("id").orEmpty(), f.str("nickname").orEmpty())
+    }
+
+    suspend fun remove(id: String) { account.invoke("friend-remove", buildJsonObject { put("user_id", id) }) }
+    suspend fun block(id: String) { account.invoke("friend-block", buildJsonObject { put("user_id", id) }) }
+
+    /** 응원. 하루 1번을 넘기면 ApiException(CHEER_LIMIT) */
+    suspend fun cheer(to: String, text: String) {
+        account.invoke("cheer-send", buildJsonObject { put("to_user", to); put("text", text) })
+    }
+
+    suspend fun report(target: String, reason: String, cheerId: String? = null) {
+        account.invoke("report", buildJsonObject {
+            put("target_user", target); put("reason", reason); if (cheerId != null) put("cheer_id", cheerId)
+        })
+    }
+
+    private fun JsonObject.str(k: String): String? = this[k]?.let { runCatching { it.jsonPrimitive.contentOrNull }.getOrNull() }
+
+    companion object {
+        @Volatile private var instance: SocialRepository? = null
+        fun get(context: Context): SocialRepository =
+            instance ?: synchronized(this) { instance ?: SocialRepository(AccountRepository.get(context)).also { instance = it } }
+
+        /** 초대 링크에서 코드 꺼내기: https://도메인/i/{code} */
+        fun codeFromLink(path: String?): String? =
+            path?.trimEnd('/')?.substringAfterLast("/i/", "")?.takeIf { it.matches(Regex("[A-Za-z0-9]{8}")) }?.uppercase()
+    }
+}

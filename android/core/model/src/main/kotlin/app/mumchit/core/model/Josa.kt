@@ -14,4 +14,5 @@ object Josa {
     fun eulReul(word: String) = word + if (hasBatchim(word)) "을" else "를"
     fun iGa(word: String) = word + if (hasBatchim(word)) "이" else "가"
     fun eunNeun(word: String) = word + if (hasBatchim(word)) "은" else "는"
+    fun gwaWa(word: String) = word + if (hasBatchim(word)) "과" else "와"
 }

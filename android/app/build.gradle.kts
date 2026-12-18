@@ -16,6 +16,7 @@ android {
         // 카카오 계정 로그인에서 돌아올 스킴(kakao{앱 키}). 키가 없으면 쓰이지 않는 값이에요.
         val kakaoKey = System.getenv("MUMCHIT_KAKAO_APP_KEY") ?: (findProperty("MUMCHIT_KAKAO_APP_KEY") as String?) ?: ""
         manifestPlaceholders["kakaoScheme"] = "kakao" + kakaoKey.ifBlank { "none" }
+        manifestPlaceholders["inviteHost"] = System.getenv("MUMCHIT_INVITE_HOST") ?: (findProperty("MUMCHIT_INVITE_HOST") as String?) ?: "mumchit.app"
     }
     // 업로드 키는 저장소에 넣지 않고 CI 비밀 값(환경 변수)에서만 읽어요. 개발 스펙 12장.
     val keystorePath = System.getenv("MUMCHIT_KEYSTORE_PATH")

@@ -1,7 +1,7 @@
 // 신고 저장. 운영자는 reports 표에서 확인해요. 개발 스펙 7.1.
 import { ApiError, handler } from "../_shared/http.ts";
 
-const REASONS = ["spam", "abuse", "impersonation", "other"];
+const REASONS = ["spam", "abuse", "offensive", "impersonation", "other"];
 
 Deno.serve(handler("report", async ({ userId, admin, body }) => {
   const target = body.target_user ? String(body.target_user) : null;

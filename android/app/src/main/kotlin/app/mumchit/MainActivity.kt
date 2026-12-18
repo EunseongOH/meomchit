@@ -1,6 +1,13 @@
 package app.mumchit
 
+import android.content.Intent
 import android.os.Bundle
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.lifecycle.lifecycleScope
+import app.mumchit.core.account.AccountRepository
+import app.mumchit.core.account.SocialRepository
+import kotlinx.coroutines.launch
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.annotation.StringRes
@@ -49,15 +56,32 @@ import app.mumchit.core.design.MumchitTheme
 import app.mumchit.feature.onboarding.OnboardingFlow
 
 class MainActivity : ComponentActivity() {
+    /** 초대 링크로 열리면 올라가요. 친구 탭으로 옮겨요. */
+    private val inviteSignal = mutableIntStateOf(0)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         AccountWork.schedule(this)
-        setContent { MumchitTheme { MumchitRoot() } }
+        handleInvite(intent)
+        setContent { MumchitTheme { MumchitRoot(inviteSignal.intValue) } }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleInvite(intent)
+    }
+
+    private fun handleInvite(intent: Intent?) {
+        val code = SocialRepository.codeFromLink(intent?.data?.path) ?: return
+        lifecycleScope.launch {
+            AccountRepository.get(this@MainActivity).setPendingInvite(code)
+            inviteSignal.intValue++
+        }
     }
 }
 
 @Composable
-private fun MumchitRoot() {
+private fun MumchitRoot(inviteSignal: Int) {
     val context = LocalContext.current
     val store = remember { SettingsStore(context) }
     val settings by store.settings.collectAsState(initial = null as Settings?)
@@ -66,7 +90,7 @@ private fun MumchitRoot() {
         // 멈칫 플러스 안내 화면은 결제 단계에서 만들어요. 지금은 아무것도 하지 않아요.
         OnboardingFlow(onFinished = {}, onPaywall = {})
     } else {
-        MainTabs()
+        MainTabs(inviteSignal)
     }
 }
 
@@ -78,8 +102,11 @@ private enum class Tab(val route: String, @StringRes val label: Int) {
 }
 
 @Composable
-private fun MainTabs() {
+private fun MainTabs(inviteSignal: Int) {
     val nav = rememberNavController()
+    LaunchedEffect(inviteSignal) {
+        if (inviteSignal > 0) nav.navigate(Tab.Friends.route) { launchSingleTop = true }
+    }
     val current = nav.currentBackStackEntryAsState().value?.destination?.route
     Scaffold(
         bottomBar = {
