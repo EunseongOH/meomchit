@@ -1,0 +1,122 @@
+package app.mumchit.engine
+
+import android.content.Context
+import android.os.SystemClock
+import app.mumchit.core.data.AttemptEntity
+import app.mumchit.core.data.MumchitDatabase
+import app.mumchit.core.data.RestrictedAppEntity
+import app.mumchit.core.data.Settings
+import app.mumchit.core.data.SettingsStore
+import app.mumchit.core.model.dayKey
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.datetime.Clock
+import kotlinx.datetime.TimeZone
+import java.util.UUID
+
+/**
+ * 엔진의 상태를 들고 있는 곳. 네트워크를 부르지 않아요.
+ * 접근성 서비스와 멈칫 화면이 같은 인스턴스를 써요.
+ */
+class EngineRuntime private constructor(context: Context) {
+
+    private val db = MumchitDatabase.get(context)
+    private val settingsStore = SettingsStore(context)
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    private val apps = MutableStateFlow<Map<String, RestrictedAppEntity>>(emptyMap())
+    private val settings = MutableStateFlow(Settings())
+    private val mutex = Mutex()
+
+    private var countsDay: String? = null
+    private val counts = HashMap<Pair<String, Outcome>, Int>()
+    private var session = SnapshotState.Session()
+
+    init {
+        db.restrictedApps().observeAll().onEach { list -> apps.value = list.associateBy { it.pkg } }.launchIn(scope)
+        settingsStore.settings.onEach { settings.value = it }.launchIn(scope)
+    }
+
+    fun now() = Now(wallMs = System.currentTimeMillis(), elapsedMs = SystemClock.elapsedRealtime())
+
+    fun todayKey(): String {
+        val s = settings.value
+        return dayKey(Clock.System.now(), TimeZone.of(s.zoneId), s.dayStartMin).toString()
+    }
+
+    fun label(pkg: String): String = apps.value[pkg]?.label ?: pkg
+    fun app(pkg: String): RestrictedAppEntity? = apps.value[pkg]
+
+    /** 오늘 날짜 키가 바뀌었으면 시도 수를 DB에서 다시 읽어요. 하루 경계에서 되돌리는 작업이 따로 필요 없어요. */
+    private suspend fun ensureCounts(): String {
+        val key = todayKey()
+        if (countsDay != key) {
+            counts.clear()
+            db.attempts().countsForDay(key).forEach { c ->
+                val outcome = runCatching { Outcome.valueOf(c.outcome) }.getOrNull() ?: return@forEach
+                counts[c.pkg to outcome] = c.n
+            }
+            countsDay = key
+        }
+        return key
+    }
+
+    suspend fun decideFor(pkg: String): Decision = mutex.withLock {
+        ensureCounts()
+        decide(pkg, now(), SnapshotState(apps.value, counts.toMap(), session))
+    }
+
+    /** 결과가 바로 정해지는 시도(그냥 열기, 시간대 밖 등)를 기록해요. */
+    suspend fun record(pkg: String, outcome: Outcome, method: Method? = null): String = mutex.withLock {
+        val key = ensureCounts()
+        val id = UUID.randomUUID().toString()
+        db.attempts().insert(
+            AttemptEntity(id = id, pkg = pkg, startedAt = System.currentTimeMillis(), dayKey = key,
+                outcome = outcome.name, method = method?.name),
+        )
+        counts[pkg to outcome] = (counts[pkg to outcome] ?: 0) + 1
+        id
+    }
+
+    /** 멈칫 화면의 결과로 PENDING 시도를 고쳐요. */
+    suspend fun finish(id: String, pkg: String, outcome: Outcome, durationMs: Long) = mutex.withLock {
+        ensureCounts()
+        db.attempts().finish(id, outcome.name, durationMs)
+        counts[pkg to Outcome.PENDING] = ((counts[pkg to Outcome.PENDING] ?: 1) - 1).coerceAtLeast(0)
+        counts[pkg to outcome] = (counts[pkg to outcome] ?: 0) + 1
+    }
+
+    fun freeOpensLeftNow(pkg: String): Int =
+        SnapshotState(apps.value, counts.toMap(), session).freeOpensLeft(pkg, now())
+
+    fun grantPass(pkg: String, minutes: Int) {
+        session = session.copy(passUntil = session.passUntil + (pkg to now().elapsedMs + minutes * 60_000L))
+    }
+
+    fun passUntil(pkg: String): Long? = session.passUntil[pkg]
+
+    fun markLeft(pkg: String) {
+        session = session.copy(leftAt = session.leftAt + (pkg to now().elapsedMs))
+    }
+
+    fun clearLeft(pkg: String) {
+        session = session.copy(leftAt = session.leftAt - pkg)
+    }
+
+    fun launch(block: suspend CoroutineScope.() -> Unit) = scope.launch(block = block)
+
+    companion object {
+        @Volatile private var instance: EngineRuntime? = null
+        fun get(context: Context): EngineRuntime =
+            instance ?: synchronized(this) {
+                instance ?: EngineRuntime(context.applicationContext).also { instance = it }
+            }
+    }
+}

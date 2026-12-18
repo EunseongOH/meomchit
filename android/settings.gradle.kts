@@ -18,4 +18,5 @@ rootProject.name = "meomchit"
 include(":app")
 include(":core:model")
 include(":core:design")
+include(":core:data")
 include(":engine")

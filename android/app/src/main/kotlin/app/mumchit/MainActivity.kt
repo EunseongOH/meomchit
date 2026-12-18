@@ -58,7 +58,8 @@ private fun MumchitRoot() {
         },
     ) { padding ->
         NavHost(nav, startDestination = Tab.Home.route, modifier = Modifier.padding(padding)) {
-            Tab.entries.forEach { tab ->
+            composable(Tab.Home.route) { DevHome() }
+            Tab.entries.filter { it != Tab.Home }.forEach { tab ->
                 composable(tab.route) { Placeholder(stringResource(tab.label)) }
             }
         }
