@@ -4,7 +4,10 @@ plugins {
 }
 android {
     namespace = "app.mumchit.feature.settings"
-    compileSdk = 37
+    // Compose 1.13은 Android 37.1 API로 빌드해야 해요.
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
     defaultConfig { minSdk = 26 }
     buildFeatures { compose = true }
     compileOptions {
