@@ -49,7 +49,7 @@ import kotlinx.coroutines.withContext
  * 새로 더한 앱은 처음 고른 앱의 규칙과 방식을 따라가요.
  */
 @Composable
-fun AppAddScreen(onBack: () -> Unit, onRemove: (String) -> Unit) {
+fun AppAddScreen(onBack: () -> Unit, onRemove: (String) -> Unit, onPlus: () -> Unit = {}) {
     val context = LocalContext.current
     val db = remember { MumchitDatabase.get(context) }
     val gate = remember { EntitlementRepository.get(context).gate() }
@@ -60,8 +60,12 @@ fun AppAddScreen(onBack: () -> Unit, onRemove: (String) -> Unit) {
     LaunchedEffect(Unit) { installed = withContext(Dispatchers.IO) { InstalledApps.list(context) } }
 
     val restrictedPkgs = restricted.map { it.pkg }.toSet()
+    val challengeApps = remember { app.mumchit.core.data.SettingsStore(context) }.settings
+        .collectAsState(initial = app.mumchit.core.data.Settings()).value.challengeApps
+    // 도전으로 더해진 앱은 한도에 세지 않아요(기능 명세 8장).
+    val counted = restricted.count { it.enabled && it.pkg !in challengeApps }
     val limit = gate.limitOf(Feature.RESTRICTED_APPS)
-    val atLimit = gate.check(Feature.RESTRICTED_APPS, restricted.size) is GateResult.AtLimit
+    val atLimit = gate.check(Feature.RESTRICTED_APPS, counted) is GateResult.AtLimit
     val shown = installed.filter { query.isBlank() || it.label.contains(query.trim(), ignoreCase = true) }
         .sortedWith(compareByDescending<InstalledApp> { it.pkg in restrictedPkgs }.thenByDescending { it.dailyAvgMinutes ?: -1 })
 
@@ -71,7 +75,7 @@ fun AppAddScreen(onBack: () -> Unit, onRemove: (String) -> Unit) {
             placeholder = { Text(stringResource(R.string.add_search)) }, singleLine = true)
         Row(Modifier.fillMaxWidth().padding(16.dp, 16.dp, 16.dp, 4.dp)) {
             Text(stringResource(R.string.add_sort), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MumchitColors.FgTertiary, modifier = Modifier.weight(1f))
-            if (limit != null) Text(stringResource(R.string.add_count, restricted.size, limit), fontSize = 13.sp, color = MumchitColors.FgSecondary)
+            if (limit != null) Text(stringResource(R.string.add_count, counted, limit), fontSize = 13.sp, color = MumchitColors.FgSecondary)
         }
         LazyColumn(Modifier.weight(1f)) {
             items(shown, key = { it.pkg }) { app ->
@@ -104,7 +108,9 @@ fun AppAddScreen(onBack: () -> Unit, onRemove: (String) -> Unit) {
             }
             item {
                 if (atLimit && limit != null) {
-                    Column(Modifier.padding(16.dp)) { UiCallout(stringResource(R.string.add_more_title), stringResource(R.string.add_more_body, limit), brand = true) }
+                    Column(Modifier.padding(16.dp).clickable(onClick = onPlus)) {
+                        UiCallout(stringResource(R.string.add_more_title), stringResource(R.string.add_more_body, limit), brand = true)
+                    }
                 }
                 Text(stringResource(R.string.add_note), fontSize = 13.sp, color = MumchitColors.FgTertiary, modifier = Modifier.padding(16.dp))
                 Gap(16)
