@@ -201,10 +201,10 @@ class ChallengeRepository private constructor(private val context: Context) {
     /** "더 줄인 사람" 기준은 기록이 2주 이상 쌓여야 고를 수 있어요. */
     suspend fun hasTwoWeeks(pkg: String) = baseline(pkg) != null
 
-    suspend fun create(friendId: String?, kind: String, app: String, label: String, days: Int, criterion: String, goal: Int?, bet: String?): String {
+    suspend fun create(friendIds: List<String>, kind: String, app: String, label: String, days: Int, criterion: String, goal: Int?, bet: String?): String {
         val res = account.invoke("challenge-create", buildJsonObject {
             put("kind", kind)
-            put("members", JsonArray(listOfNotNull(friendId).map { JsonPrimitive(it) }))
+            put("members", JsonArray(friendIds.map { JsonPrimitive(it) }))
             put("days", days); put("criterion", criterion); put("app", app); put("app_label", label)
             goal?.let { put("goal", it) }
             bet?.let { put("bet", it) }
@@ -220,6 +220,9 @@ class ChallengeRepository private constructor(private val context: Context) {
             goal?.let { put("goal", it) }
         })
     }
+
+    /** 여럿이 도전을 만든 사람이 먼저 시작(수락 3명 이상) */
+    suspend fun start(id: String) { account.invoke("challenge-start", buildJsonObject { put("challenge_id", id) }) }
 
     suspend fun cancel(id: String) { account.invoke("challenge-cancel", buildJsonObject { put("challenge_id", id) }) }
     suspend fun forfeit(id: String) { account.invoke("challenge-forfeit", buildJsonObject { put("challenge_id", id) }) }
