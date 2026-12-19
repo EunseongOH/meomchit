@@ -13,7 +13,8 @@ import com.kakao.sdk.common.KakaoSdk
 import com.kakao.sdk.common.model.ClientError
 import com.kakao.sdk.common.model.ClientErrorCause
 import com.kakao.sdk.user.UserApiClient
-import com.navercorp.nid.NaverIdLoginSDK
+import com.navercorp.nid.NidOAuth
+import com.navercorp.nid.core.data.datastore.NidOAuthInitializingCallback
 import com.navercorp.nid.oauth.util.NidOAuthCallback
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
@@ -60,20 +61,27 @@ internal object LoginSdks {
             }
         }
 
-    /** 네이버 access token */
+    /** 네이버 access token. 5.11부터 초기화가 비동기라서 끝날 때까지 기다린 뒤 로그인해요. */
     suspend fun naverAccessToken(activity: Activity): String {
         if (!naverInit) {
-            NaverIdLoginSDK.initialize(activity.applicationContext, AccountConfig.naverClientId, AccountConfig.naverClientSecret,
-                activity.getString(R.string.app_name_for_naver))
+            suspendCancellableCoroutine { cont ->
+                NidOAuth.initialize(activity.applicationContext, AccountConfig.naverClientId, AccountConfig.naverClientSecret,
+                    activity.getString(R.string.app_name_for_naver), object : NidOAuthInitializingCallback {
+                        override fun onSuccess() { if (cont.isActive) cont.resume(Unit) }
+                        override fun onFailure(e: Exception) { if (cont.isActive) cont.resumeWithException(e) }
+                    })
+            }
             naverInit = true
         }
         return suspendCancellableCoroutine { cont ->
-            NaverIdLoginSDK.authenticate(activity, object : NidOAuthCallback {
+            NidOAuth.requestLogin(activity, object : NidOAuthCallback {
                 override fun onSuccess() {
-                    val t = NaverIdLoginSDK.getAccessToken()
+                    val t = NidOAuth.getAccessToken()
+                    if (!cont.isActive) return
                     if (t != null) cont.resume(t) else cont.resumeWithException(IllegalStateException("no token"))
                 }
                 override fun onFailure(errorCode: String, errorDesc: String) {
+                    if (!cont.isActive) return
                     // 사용자가 닫으면 user_cancel이에요. 그 밖은 오류예요.
                     cont.resumeWithException(if (errorCode == "user_cancel") LoginCanceled() else IllegalStateException("naver $errorCode"))
                 }

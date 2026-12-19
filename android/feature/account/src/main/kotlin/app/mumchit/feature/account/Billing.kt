@@ -15,9 +15,6 @@ import com.android.billingclient.api.ProductDetails
 import com.android.billingclient.api.Purchase
 import com.android.billingclient.api.QueryProductDetailsParams
 import com.android.billingclient.api.QueryPurchasesParams
-import com.android.billingclient.api.acknowledgePurchase
-import com.android.billingclient.api.queryProductDetails
-import com.android.billingclient.api.queryPurchasesAsync
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -39,6 +36,7 @@ sealed interface PurchaseEvent {
 /**
  * Play Billing(개발 스펙 8.4). 로그인했으면 서버가 확인한 뒤에야 acknowledge하고 플러스를 켜요.
  * 로그인 없이 산 경우에는 기기에서 acknowledge하고, 로그인하면 계정에 연결해요.
+ * Play Billing Library 9. 결과 형식이 바뀌어도 흔들리지 않게 ktx 대신 콜백 API를 직접 감싸요.
  */
 class Billing private constructor(private val context: Context) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -56,6 +54,8 @@ class Billing private constructor(private val context: Context) {
             }
         }
         .enablePendingPurchases(PendingPurchasesParams.newBuilder().enableOneTimeProducts().build())
+        // 연결이 끊기면 다음 호출 때 Play가 다시 연결해요(8.0부터).
+        .enableAutoServiceReconnection()
         .build()
 
     private suspend fun connect(): Boolean {
@@ -79,7 +79,7 @@ class Billing private constructor(private val context: Context) {
         val params = QueryProductDetailsParams.newBuilder().setProductList(products.map {
             QueryProductDetailsParams.Product.newBuilder().setProductId(it.productId).setProductType(BillingClient.ProductType.SUBS).build()
         }).build()
-        val details = client.queryProductDetails(params).productDetailsList.orEmpty()
+        val details = queryDetails(params)
         return products.mapNotNull { p ->
             val d = details.firstOrNull { it.productId == p.productId } ?: return@mapNotNull null
             val offer = d.subscriptionOfferDetails?.maxByOrNull { o -> o.pricingPhases.pricingPhaseList.size } ?: return@mapNotNull null
@@ -99,10 +99,13 @@ class Billing private constructor(private val context: Context) {
     /** 앱을 열 때: 기기의 구독을 확인하고, 로그인했으면 계정에 연결해요. 그다음 권한을 새로 받아요. */
     fun restore() = scope.launch {
         if (connect()) {
-            val result = client.queryPurchasesAsync(QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.SUBS).build())
-            val active = result.purchasesList.filter { it.purchaseState == Purchase.PurchaseState.PURCHASED }
-            active.forEach { handle(it, fromFlow = false) }
-            if (active.isEmpty()) sync.setLocalProduct(null)
+            // 조회에 실패하면(null) 기기에 기억한 상품을 지우지 않아요. 일시적인 오류로 플러스가 꺼지면 안 돼요.
+            val purchases = queryPurchases()
+            if (purchases != null) {
+                val active = purchases.filter { it.purchaseState == Purchase.PurchaseState.PURCHASED }
+                active.forEach { handle(it, fromFlow = false) }
+                if (active.isEmpty()) sync.setLocalProduct(null)
+            }
         }
         runCatching { sync.refresh() }
     }
@@ -120,11 +123,30 @@ class Billing private constructor(private val context: Context) {
             if (fromFlow) _events.tryEmit(PurchaseEvent.Failed)
             return
         }
-        if (!purchase.isAcknowledged) {
-            client.acknowledgePurchase(AcknowledgePurchaseParams.newBuilder().setPurchaseToken(purchase.purchaseToken).build())
-        }
+        if (!purchase.isAcknowledged) acknowledge(purchase.purchaseToken)
         if (!account.isLoggedIn) runCatching { sync.refresh() }
         if (fromFlow) _events.tryEmit(PurchaseEvent.Done)
+    }
+
+    private suspend fun queryDetails(params: QueryProductDetailsParams): List<ProductDetails> = suspendCancellableCoroutine { cont ->
+        client.queryProductDetailsAsync(params) { result, details ->
+            val list = if (result.responseCode == BillingClient.BillingResponseCode.OK) details.productDetailsList else emptyList()
+            if (cont.isActive) cont.resume(list)
+        }
+    }
+
+    /** 구독 목록. 실패하면 null이에요. */
+    private suspend fun queryPurchases(): List<Purchase>? = suspendCancellableCoroutine { cont ->
+        val params = QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.SUBS).build()
+        client.queryPurchasesAsync(params) { result, purchases ->
+            if (cont.isActive) cont.resume(if (result.responseCode == BillingClient.BillingResponseCode.OK) purchases else null)
+        }
+    }
+
+    private suspend fun acknowledge(token: String): Boolean = suspendCancellableCoroutine { cont ->
+        client.acknowledgePurchase(AcknowledgePurchaseParams.newBuilder().setPurchaseToken(token).build()) { result ->
+            if (cont.isActive) cont.resume(result.responseCode == BillingClient.BillingResponseCode.OK)
+        }
     }
 
     companion object {

@@ -62,7 +62,8 @@ import app.mumchit.core.design.UiTextLink
 import app.mumchit.core.design.UiTopNav
 import app.mumchit.core.model.Josa
 import kotlinx.coroutines.launch
-import kotlinx.datetime.Clock
+import kotlin.time.Clock
+import kotlinx.datetime.number
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
@@ -98,8 +99,8 @@ internal fun rangeText(first: LocalDate?, days: Int): String {
     if (first == null) return stringResource(R.string.range_after_accept, days)
     val last = first.plus(DatePeriod(days = days - 1))
     val names = stringArrayResource(R.array.weekday_short)
-    return stringResource(R.string.range, first.monthNumber, first.dayOfMonth, names[first.dayOfWeek.ordinal],
-        last.dayOfMonth, names[last.dayOfWeek.ordinal])
+    return stringResource(R.string.range, first.month.number, first.day, names[first.dayOfWeek.ordinal],
+        last.day, names[last.dayOfWeek.ordinal])
 }
 
 /** ChallengeCreate: 1:1 도전 만들기 */
@@ -349,7 +350,7 @@ private fun LiveView(c: Challenge, myId: String, label: String, onBack: () -> Un
                 val k = d.toString()
                 val a = me.days[k]
                 val b = other?.days?.get(k)
-                if (a != null || b != null) UiListRow(names[d.dayOfWeek.ordinal] + " " + d.dayOfMonth, value = stringResource(R.string.vs, a ?: 0, b ?: 0))
+                if (a != null || b != null) UiListRow(names[d.dayOfWeek.ordinal] + " " + d.day, value = stringResource(R.string.vs, a ?: 0, b ?: 0))
             }
         }
         if (c.status == "active") {

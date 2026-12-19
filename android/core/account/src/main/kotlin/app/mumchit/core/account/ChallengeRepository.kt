@@ -8,9 +8,9 @@ import app.mumchit.core.data.SettingsStore
 import app.mumchit.core.model.dayKey
 import io.github.jan.supabase.postgrest.from
 import kotlinx.coroutines.flow.first
-import kotlinx.datetime.Clock
+import kotlin.time.Clock
 import kotlinx.datetime.DatePeriod
-import kotlinx.datetime.Instant
+import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.minus
