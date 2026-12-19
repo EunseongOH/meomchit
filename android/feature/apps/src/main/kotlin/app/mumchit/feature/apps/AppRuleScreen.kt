@@ -40,6 +40,7 @@ import app.mumchit.core.design.MumchitColors
 import app.mumchit.core.design.SelectMode
 import app.mumchit.core.design.UiAppInitial
 import app.mumchit.core.design.UiButton
+import app.mumchit.core.design.UiCallout
 import app.mumchit.core.design.UiListRow
 import app.mumchit.core.design.UiOptionSheet
 import app.mumchit.core.design.UiSectionLabel
@@ -67,7 +68,7 @@ private enum class Sheet { SOURCE, MEDITATION, PASS, REENTRY }
 
 /** AppRule: 앱 상세의 규칙. 바꾼 값은 저장을 눌러야 적용돼요. */
 @Composable
-fun AppRuleScreen(pkg: String, onBack: () -> Unit, onWindows: () -> Unit, onRemove: () -> Unit) {
+fun AppRuleScreen(pkg: String, onBack: () -> Unit, onWindows: () -> Unit, onRemove: () -> Unit, onUnlockRequest: () -> Unit = {}) {
     val context = LocalContext.current
     val db = remember { MumchitDatabase.get(context) }
     val runtime = remember { EngineRuntime.get(context) }
@@ -86,6 +87,7 @@ fun AppRuleScreen(pkg: String, onBack: () -> Unit, onWindows: () -> Unit, onRemo
     val attempts by remember { db.attempts().observeDay(runtime.todayKey()) }.collectAsState(initial = emptyList())
     var sheet by remember { mutableStateOf<Sheet?>(null) }
     var confirmLoosen by remember { mutableStateOf(false) }
+    var lockedNotice by remember { mutableStateOf(false) }
 
     val d = draft ?: return Box(Modifier.fillMaxSize())
     // 시간대 화면에서 바꾼 값은 바로 저장되니 draft에도 반영해요.
@@ -124,6 +126,12 @@ fun AppRuleScreen(pkg: String, onBack: () -> Unit, onWindows: () -> Unit, onRemo
                     Text(stringResource(R.string.rule_today, todayAttempts.size, todayAttempts.count { it.outcome == "GAVE_UP" }),
                         fontSize = 14.sp, color = MumchitColors.FgSecondary)
                 }
+            }
+            // AppRuleChallenge: 도전 중인 앱은 더 엄하게만 바로 바꿀 수 있어요(기능 명세 5장).
+            val inChallenge = pkg in settings.challengeApps
+            if (inChallenge) {
+                Gap(12)
+                Box(Modifier.padding(horizontal = 16.dp)) { UiCallout(stringResource(R.string.challenge_lock_title), stringResource(R.string.challenge_lock_body), brand = true) }
             }
             Gap(20)
             UiSectionLabel(stringResource(R.string.rule_when), Modifier.padding(horizontal = 16.dp))
@@ -173,13 +181,23 @@ fun AppRuleScreen(pkg: String, onBack: () -> Unit, onWindows: () -> Unit, onRemo
                 onClick = onWindows,
             )
             Divider()
-            UiListRow(stringResource(R.string.remove_title), stringResource(R.string.remove_detail), onClick = onRemove)
+            if (pkg in settings.challengeApps) {
+                UiListRow(stringResource(R.string.unlock_request_row), stringResource(R.string.unlock_request_detail), onClick = onUnlockRequest)
+            } else {
+                UiListRow(stringResource(R.string.remove_title), stringResource(R.string.remove_detail), onClick = onRemove)
+            }
+            if (lockedNotice) Text(stringResource(R.string.challenge_looser_blocked), fontSize = 13.sp, color = MumchitColors.CriticalText, modifier = Modifier.padding(16.dp))
             Gap(16)
         }
         Box(Modifier.padding(16.dp)) {
             UiButton(stringResource(R.string.save), {
                 val o = original
-                if (settings.strictMode && o != null && RuleDiff.isLooser(o, d.copy(windowMode = windowMode))) confirmLoosen = true else save()
+                val looser = o != null && RuleDiff.isLooser(o, d.copy(windowMode = windowMode))
+                when {
+                    looser && pkg in settings.challengeApps -> lockedNotice = true
+                    looser && settings.strictMode -> confirmLoosen = true
+                    else -> save()
+                }
             })
         }
     }

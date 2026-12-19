@@ -53,4 +53,12 @@ class EscalationTest {
         assertTrue(decide("a", noonSat, s) is Decision.Intervene || decide("a", noonSat, s) is Decision.Allow)
         assertFalse(decide("a", noonSat, s) == Decision.Allow(Outcome.OUTSIDE_WINDOW))
     }
+
+    @Test fun `허락받은 해제 기간에는 열리고 횟수에 들어가요`() {
+        val app = RestrictedAppEntity(pkg = "a", label = "A", rule = RestrictedAppEntity.RULE_EVERY, addedAt = 0)
+        val now = Now(wallMs = 1_000_000, elapsedMs = 1)
+        val s = SnapshotState(mapOf("a" to app), emptyMap(), SnapshotState.Session(), challengeApps = setOf("a"), unlockGrants = mapOf("a" to 2_000_000))
+        assertEquals(Decision.Allow(Outcome.UNLOCKED_OPEN), decide("a", now, s))
+        assertTrue(decide("a", now.copy(wallMs = 3_000_000), s) is Decision.Intervene)
+    }
 }

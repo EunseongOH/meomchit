@@ -25,6 +25,8 @@ data class Settings(
     val strictMode: Boolean = false,
     /** 시작을 기다리거나 진행 중인 도전에 건 내 앱. 서버에서 받아 두고 엔진이 오프라인에서도 써요. */
     val challengeApps: Set<String> = emptySet(),
+    /** 허락받은 해제: 앱 → 끝나는 시각(서버 시각, ms) */
+    val unlockGrants: Map<String, Long> = emptyMap(),
 )
 
 /**
@@ -71,6 +73,7 @@ class SettingsStore(private val context: Context) {
     private val pauseKey = stringPreferencesKey("pause")
     private val strictKey = booleanPreferencesKey("strict_mode")
     private val challengeAppsKey = stringSetPreferencesKey("challenge_apps")
+    private val grantsKey = stringSetPreferencesKey("unlock_grants")
 
     val settings: Flow<Settings> = context.dataStore.data.map { p ->
         Settings(
@@ -79,6 +82,10 @@ class SettingsStore(private val context: Context) {
             emergencyPerDay = p[emergencyKey] ?: Settings().emergencyPerDay,
             strictMode = p[strictKey] ?: false,
             challengeApps = p[challengeAppsKey] ?: emptySet(),
+            unlockGrants = p[grantsKey].orEmpty().mapNotNull { e ->
+                val i = e.lastIndexOf('|')
+                if (i <= 0) null else e.substring(0, i) to (e.substring(i + 1).toLongOrNull() ?: return@mapNotNull null)
+            }.toMap(),
             pause = p[pauseKey]?.let { runCatching { json.decodeFromString<PauseState>(it) }.getOrNull() },
         )
     }
@@ -89,6 +96,10 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setEmergencyPerDay(n: Int) {
         context.dataStore.edit { it[emergencyKey] = n }
+    }
+
+    suspend fun setUnlockGrants(grants: Map<String, Long>) {
+        context.dataStore.edit { it[grantsKey] = grants.map { (k, v) -> "$k|$v" }.toSet() }
     }
 
     suspend fun setChallengeApps(pkgs: Set<String>) {

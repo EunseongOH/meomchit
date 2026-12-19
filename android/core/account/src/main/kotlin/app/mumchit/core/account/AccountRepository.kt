@@ -78,6 +78,7 @@ class AccountRepository private constructor(private val context: Context) {
     private val autoBackupKey = booleanPreferencesKey("auto_backup")
     private val otherDeviceKey = booleanPreferencesKey("other_device")
     private val inviteKey = stringPreferencesKey("pending_invite")
+    private val fcmKey = stringPreferencesKey("fcm_token")
     private val json = Json { ignoreUnknownKeys = true }
     private val http by lazy { HttpClient(OkHttp) }
 
@@ -214,6 +215,7 @@ class AccountRepository private constructor(private val context: Context) {
     suspend fun registerDevice(): AfterLogin.Ready {
         val res = call("device-register", buildJsonObject {
             put("device_id", deviceId())
+            context.accountStore.data.first()[fcmKey]?.let { put("fcm_token", it) }
             put("platform", "android")
             put("app_version", appVersion())
         })
@@ -251,6 +253,14 @@ class AccountRepository private constructor(private val context: Context) {
     internal suspend fun invokePublic(fn: String, body: JsonObject): JsonObject = call(fn, body, authorized = false)
     internal fun requireSupabase(): SupabaseClient = requireClient()
     internal fun userId(): String? = client?.auth?.currentUserOrNull()?.id
+
+    /** FCM 토큰이 바뀌면 저장하고, 로그인 중이면 서버에도 알려요. */
+    suspend fun updateFcmToken(token: String) {
+        context.accountStore.edit { it[fcmKey] = token }
+        if (isLoggedIn) runCatching { registerDevice() }
+    }
+
+    suspend fun markOtherDevice() { context.accountStore.edit { it[otherDeviceKey] = true } }
 
     /** 초대 링크로 앱이 열렸을 때 받은 코드. 로그인과 닉네임을 마친 뒤 보여줘요. */
     val pendingInvite: Flow<String?> = context.accountStore.data.map { it[inviteKey] }

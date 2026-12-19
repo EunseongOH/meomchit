@@ -40,6 +40,11 @@ data class Member(
     val total: Int get() = days.values.sum()
 }
 
+data class UnlockRequest(
+    val id: String, val challengeId: String, val requester: String, val app: String, val kind: String, val duration: String,
+    val reason: String?, val status: String, val grantUntil: Instant?, val expiresAt: Instant, val votes: Map<String, Boolean>,
+)
+
 data class Challenge(
     val id: String,
     val kind: String,
@@ -85,6 +90,45 @@ class ChallengeRepository private constructor(private val context: Context) {
         @SerialName("day_key") val dayKey: String, val opens: Int,
     )
     @Serializable private data class ProfileRow(val id: String, val nickname: String? = null)
+    @Serializable private data class UnlockRow(
+        val id: String, @SerialName("challenge_id") val challengeId: String, val requester: String,
+        @SerialName("app_package") val app: String, val kind: String, val duration: String, val reason: String? = null,
+        val status: String, @SerialName("grant_until") val grantUntil: String? = null, @SerialName("expires_at") val expiresAt: String,
+    )
+    @Serializable private data class VoteRow(@SerialName("request_id") val requestId: String, val voter: String, val approve: Boolean)
+
+    /** 최근 허락 요청(내 도전들). 허락받은 해제를 기기에 맞춰요. */
+    suspend fun unlockRequests(): List<UnlockRequest> {
+        val sb = account.requireSupabase()
+        val rows = sb.from("unlock_requests").select().decodeList<UnlockRow>()
+        val votes = if (rows.isEmpty()) emptyList() else
+            sb.from("unlock_votes").select { filter { isIn("request_id", rows.map { it.id }) } }.decodeList<VoteRow>()
+        val list = rows.map { r ->
+            UnlockRequest(r.id, r.challengeId, r.requester, r.app, r.kind, r.duration, r.reason, r.status,
+                r.grantUntil?.let(Instant::parse), Instant.parse(r.expiresAt),
+                votes.filter { it.requestId == r.id }.associate { it.voter to it.approve })
+        }
+        val me = myId()
+        val now = Clock.System.now()
+        store.setUnlockGrants(list.filter { it.requester == me && it.status == "approved" && (it.grantUntil ?: now) > now }
+            .associate { it.app to it.grantUntil!!.toEpochMilliseconds() })
+        return list
+    }
+
+    suspend fun requestUnlock(challengeId: String, app: String, duration: String, reason: String?) {
+        account.invoke("unlock-request", buildJsonObject {
+            put("challenge_id", challengeId); put("app", app); put("kind", "unlock"); put("duration", duration)
+            reason?.let { put("reason", it) }
+        })
+    }
+
+    suspend fun vote(requestId: String, approve: Boolean) {
+        account.invoke("unlock-vote", buildJsonObject { put("request_id", requestId); put("approve", approve) })
+    }
+
+    suspend fun cancelUnlock(requestId: String) {
+        account.invoke("unlock-cancel", buildJsonObject { put("request_id", requestId) })
+    }
 
     fun myId(): String? = account.userId()
 
@@ -188,6 +232,8 @@ class ChallengeRepository private constructor(private val context: Context) {
         val me = myId() ?: return
         val device = account.deviceId()
         val today = today()
+        // 허락받은 해제도 같이 맞춰요(푸시를 못 받은 경우).
+        runCatching { unlockRequests() }
         list().filter { it.status == "active" }.forEach { c ->
             val m = c.me(me) ?: return@forEach
             val app = m.app ?: return@forEach

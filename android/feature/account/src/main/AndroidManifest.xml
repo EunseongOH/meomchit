@@ -1,7 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <application>
+        <service
+            android:name="app.mumchit.feature.account.PushService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
         <!-- 카카오 계정으로 로그인(카카오톡이 없을 때)에서 돌아오는 곳. 스킴은 앱 모듈의 kakaoScheme 값이에요. -->
         <activity
             android:name="com.kakao.sdk.auth.AuthCodeHandlerActivity"

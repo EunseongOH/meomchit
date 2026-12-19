@@ -21,6 +21,7 @@ data class SnapshotState(
     val windows: Map<String, List<TimeWindow>> = emptyMap(),
     val zoneId: String = "UTC",
     val challengeApps: Set<String> = emptySet(),
+    val unlockGrants: Map<String, Long> = emptyMap(),
 ) : EngineState {
 
     /** 메모리에만 두는 값. 재부팅하면 elapsedRealtime이 0부터라 모두 끝난 것으로 봐요. */
@@ -49,7 +50,8 @@ data class SnapshotState(
     // 도전 앱은 허락받은 경우에만 쉬어요(5단계). 지금은 도전이 없어서 모든 제한 앱이 쉬어요.
     override fun pauseActive(pkg: String, now: Now) =
         !isChallengeApp(pkg) && pause?.isActive(now.wallMs, now.elapsedMs) == true
-    override fun unlockActive(pkg: String, now: Now) = false
+    /** 도전 앱의 허락받은 해제 기간. 서버가 정한 끝 시각이라 벽시계로 비교해요(개발 스펙 4.4). */
+    override fun unlockActive(pkg: String, now: Now) = (unlockGrants[pkg] ?: 0L) > now.wallMs
 
     override fun withinReentryGrace(pkg: String, now: Now): Boolean {
         val left = session.leftAt[pkg] ?: return false

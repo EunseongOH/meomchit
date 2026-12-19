@@ -258,4 +258,45 @@
         <item>소원 들어주기</item>
         <item>밥 사기</item>
     </string-array>
+    <string name="unlock_title">제한 해제 요청</string>
+    <string name="unlock_head">%1$s 제한을 잠시 풀까요?</string>
+    <string name="unlock_who_one">%1$s님이 허락하면 풀려요</string>
+    <string name="unlock_who_many">%1$d명 중 %2$d명이 허락하면 풀려요</string>
+    <string name="dur_1h">1시간</string>
+    <string name="dur_today">오늘 하루</string>
+    <string name="dur_end">도전 끝까지</string>
+    <string name="unlock_reason">이유 (선택, %1$d자)</string>
+    <string name="unlock_counts">허락받아 푼 동안에도 연 횟수는 도전에 들어가요</string>
+    <string name="unlock_send">허락 요청 보내기</string>
+    <string name="err_request_pending">이미 기다리는 요청이 있어요</string>
+    <string name="err_request_cooldown">1시간 뒤에 다시 요청할 수 있어요</string>
+    <string name="approve_head">%1$s님이 %2$s 제한을 풀어 달래요</string>
+    <string name="approve">허락하기</string>
+    <string name="deny">거절하기</string>
+    <string name="granted_until">%1$s까지 풀려 있어요</string>
+    <string name="waiting_head">허락을 기다리는 중이에요</string>
+    <string name="waiting_until">%1$s까지 답이 없으면 취소돼요</string>
+    <string name="cancel_request">요청 취소</string>
+    <string name="unlock_open">제한 잠시 풀기</string>
+    <string name="unlock_no_challenge">이 앱이 걸린 진행 중 도전을 찾지 못했어요. 인터넷에 연결되면 다시 해주세요.</string>
+    <string name="ch_challenge">도전과 허락</string>
+    <string name="ch_cheer">응원</string>
+    <string name="ch_system">안내</string>
+    <string name="push_someone">친구</string>
+    <string name="push_challenge_received">%1$s님이 %2$s일 도전을 보냈어요</string>
+    <string name="push_challenge_accepted">%1$s님이 도전을 받았어요</string>
+    <string name="push_challenge_declined">%1$s님이 이번 도전은 넘겼어요</string>
+    <string name="push_challenge_scheduled">도전이 정해졌어요. 다음 하루 시작 때 시작해요</string>
+    <string name="push_challenge_started">오늘부터 도전이에요</string>
+    <string name="push_challenge_result">%1$s일 도전이 끝났어요. 결과를 확인해 보세요</string>
+    <string name="push_challenge_ended">도전이 끝났어요</string>
+    <string name="push_member_left">%1$s님이 도전을 그만뒀어요</string>
+    <string name="push_unlock_request">%1$s님이 제한을 잠시 풀어 달래요</string>
+    <string name="push_unlock_approved">제한 해제가 허락됐어요</string>
+    <string name="push_unlock_denied">이번 해제 요청은 거절됐어요</string>
+    <string name="push_unlock_expired">답이 없어서 해제 요청이 취소됐어요</string>
+    <string name="push_opponent_off">%1$s님의 멈칫이 꺼져 있어요</string>
+    <string name="push_cheer">%1$s님이 응원을 보냈어요</string>
+    <string name="push_friend_joined">%1$s님과 친구가 됐어요</string>
+    <string name="push_other_device">다른 휴대폰에서 로그인했어요</string>
 </resources>
