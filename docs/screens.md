@@ -143,8 +143,9 @@
 
 | 이름 | 화면 |
 |---|---|
-| `NicknameSetup` | 닉네임 정하기 (첫 로그인) |
+| `NicknameSetup` | 닉네임 정하기 (첫 로그인, 서버가 정한 닉네임을 미리 채움) |
 | `NicknameError` | 닉네임 오류 |
+| `NicknameEdit` | 닉네임 바꾸기 (계정 화면에서, 디자인 캔버스에는 아직 없음) |
 | `UnlockWaiting` | 해제 요청 대기 중 |
 | `UnlockApproved` | 해제 요청 허락됨 |
 | `UnlockDenied` | 해제 요청 거절, 자동 취소 |

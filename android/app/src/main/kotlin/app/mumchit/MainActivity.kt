@@ -43,6 +43,7 @@ import app.mumchit.feature.account.DeleteAccountScreen
 import app.mumchit.feature.account.DeleteDoneScreen
 import app.mumchit.feature.account.Billing
 import app.mumchit.feature.account.FriendsTab
+import app.mumchit.feature.account.NicknameEditScreen
 import app.mumchit.feature.account.PaywallScreen
 import app.mumchit.feature.apps.KeepAppsScreen
 import app.mumchit.core.data.EntitlementRepository
@@ -209,9 +210,10 @@ private fun MainTabs(inviteSignal: Int) {
             }
             composable(Tab.Friends.route) { FriendsTab() }
             composable("AccountInfo") {
-                AccountInfoScreen(onBack = { nav.popBackStack() }, onDelete = { nav.navigate("DeleteAccount") },
+                AccountInfoScreen(onBack = { nav.popBackStack() }, onNickname = { nav.navigate("NicknameEdit") }, onDelete = { nav.navigate("DeleteAccount") },
                     onLoggedOut = { nav.popBackStack() }, onExport = { nav.navigate("DataExport") }, onBackup = { nav.navigate("Backup") })
             }
+            composable("NicknameEdit") { NicknameEditScreen(onBack = { nav.popBackStack() }) }
             composable("Backup") { BackupScreen(onBack = { nav.popBackStack() }) }
             composable("DataExport") { DataExportScreen(onBack = { nav.popBackStack() }) }
             composable("DeleteAccount") {

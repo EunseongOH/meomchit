@@ -30,7 +30,11 @@
     <string name="terms_url">https://eunseongoh.github.io/meomchit/terms</string>
     <string name="nick_title">친구에게 보일
 이름을 정해요</string>
-    <string name="nick_imported">%1$s 이름을 가져왔어요. 바꿔도 돼요.</string>
+    <string name="nick_auto">겹치지 않는 이름을 골라 뒀어요. 그대로 써도 되고 바꿔도 돼요.</string>
+    <string name="nick_refresh">다른 이름 추천받기</string>
+    <string name="nick_edit_title">친구에게 보이는
+이름을 바꿔요</string>
+    <string name="nick_save">저장하기</string>
     <string name="nick_label">닉네임</string>
     <string name="nick_help">친구가 나를 찾을 때 이 이름이 보여요</string>
     <string name="nick_short">2자 이상 적어 주세요</string>

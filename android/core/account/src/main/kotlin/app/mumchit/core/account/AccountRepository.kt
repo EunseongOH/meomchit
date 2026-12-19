@@ -50,8 +50,8 @@ class ApiException(val code: String, val status: Int) : Exception(code)
 
 /** 로그인 뒤 어디로 갈지 */
 sealed interface AfterLogin {
-    /** 프로필이 없어요: 약관 동의 → 닉네임 */
-    data class NeedsProfile(val suggestedName: String) : AfterLogin
+    /** 프로필이 없어요: 약관 동의 → 닉네임(서버가 정한 닉네임을 미리 채워요) */
+    data object NeedsProfile : AfterLogin
     /** 기기 등록까지 끝났어요. backup이 있으면 백업 제안을 보여줄 수 있어요. */
     data class Ready(val backup: BackupInfo?) : AfterLogin
 }
@@ -171,7 +171,7 @@ class AccountRepository private constructor(private val context: Context) {
             this.idToken = idToken
             this.provider = if (provider == LoginProvider.KAKAO) Kakao else Google
         }
-        return afterLogin(provider, AccountRules.nameFromIdToken(idToken))
+        return afterLogin(provider)
     }
 
     /** 네이버: auth-naver 함수가 만들어 준 세션을 가져와요(개발 스펙 8.1의 2안). */
@@ -187,16 +187,27 @@ class AccountRepository private constructor(private val context: Context) {
         )
         c.auth.importSession(session)
         c.auth.retrieveUserForCurrentSession(updateSession = true)
-        return afterLogin(LoginProvider.NAVER, null)
+        return afterLogin(LoginProvider.NAVER)
     }
 
-    private suspend fun afterLogin(provider: LoginProvider, name: String?): AfterLogin {
+    private suspend fun afterLogin(provider: LoginProvider): AfterLogin {
         context.accountStore.edit { it[providerKey] = provider.name }
         return try {
             registerDevice()
         } catch (e: ApiException) {
-            if (e.code == "PROFILE_REQUIRED") AfterLogin.NeedsProfile(AccountRules.suggestNickname(name)) else throw e
+            if (e.code == "PROFILE_REQUIRED") AfterLogin.NeedsProfile else throw e
         }
+    }
+
+    /** nickname-suggest: 겹치지 않는 닉네임 후보. 실패하면 빈 값이에요(빈 값으로 보내면 서버가 정해요). */
+    suspend fun suggestNickname(): String = runCatching {
+        call("nickname-suggest", buildJsonObject { }).string("nickname")
+    }.getOrNull().orEmpty()
+
+    /** nickname-change: 설정에서 닉네임 바꾸기 */
+    suspend fun changeNickname(nickname: String) {
+        val res = call("nickname-change", buildJsonObject { put("nickname", nickname.trim()) })
+        res.string("nickname")?.let { n -> context.accountStore.edit { it[nicknameKey] = n } }
     }
 
     /** profile-setup: 약관 동의와 닉네임. 끝나면 기기를 등록해요. */
