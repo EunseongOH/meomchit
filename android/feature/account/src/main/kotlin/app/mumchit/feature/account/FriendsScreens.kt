@@ -406,8 +406,9 @@ private fun ChallengeLinkInvite(code: String, p: InvitePreview, onDone: () -> Un
 
     Text(stringResource(R.string.link_invite_head, name, p.days ?: 0), fontSize = 22.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
     Gap(8)
+    val bet = p.bet
     Text(
-        if (p.bet != null) stringResource(R.string.link_invite_line_bet, label, p.bet) else stringResource(R.string.link_invite_line, label),
+        if (bet != null) stringResource(R.string.link_invite_line_bet, label, bet) else stringResource(R.string.link_invite_line, label),
         fontSize = 15.sp, color = MumchitColors.FgSecondary, textAlign = TextAlign.Center,
     )
     p.criterion?.let { Gap(4); Text(criterionName(it), fontSize = 14.sp, color = MumchitColors.FgTertiary) }

@@ -106,7 +106,8 @@ internal fun rangeText(first: LocalDate?, days: Int): String {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ChallengeCreateScreen(friend: Friend?, onBack: () -> Unit, onSent: () -> Unit) {
-    val social = remember { app.mumchit.core.account.SocialRepository.get(LocalContext.current) }
+    val ctx = LocalContext.current
+    val social = remember { app.mumchit.core.account.SocialRepository.get(ctx) }
     val shareTitle = stringResource(R.string.link_share_title)
     val linkMode = friend == null
     val context = LocalContext.current
