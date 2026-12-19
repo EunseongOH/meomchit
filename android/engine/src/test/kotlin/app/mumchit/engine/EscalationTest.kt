@@ -1,5 +1,6 @@
 package app.mumchit.engine
 
+import app.mumchit.core.data.PauseState
 import app.mumchit.core.data.RestrictedAppEntity
 import app.mumchit.core.data.SentenceEntity
 import app.mumchit.core.model.TimeWindow
@@ -45,7 +46,7 @@ class EscalationTest {
         val app = RestrictedAppEntity(pkg = "a", label = "A", windowMode = RestrictedAppEntity.WINDOW_WINDOWS, addedAt = 0)
         val noonSat = Now(wallMs = 1_797_681_600_000L, elapsedMs = 1_000)
         val s = SnapshotState(mapOf("a" to app), emptyMap(), SnapshotState.Session(),
-            pause = app.mumchit.core.data.PauseState(untilWall = Long.MAX_VALUE, startedElapsed = 0, durationMs = Long.MAX_VALUE),
+            pause = PauseState(untilWall = Long.MAX_VALUE, startedElapsed = 0, durationMs = Long.MAX_VALUE),
             windows = mapOf("a" to listOf(TimeWindow(TimeWindow.EVERY_DAY, 22 * 60, 7 * 60))), zoneId = "UTC", challengeApps = setOf("a"))
         assertTrue(s.isChallengeApp("a"))
         assertFalse(s.pauseActive("a", noonSat))
