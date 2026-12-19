@@ -1,6 +1,6 @@
 create extension if not exists pgtap with schema extensions;
 begin;
-select plan(14);
+select plan(15);
 
 insert into auth.users (id) values
   ('00000000-0000-0000-0000-00000000000a'), ('00000000-0000-0000-0000-00000000000b'), ('00000000-0000-0000-0000-00000000000c');
@@ -50,6 +50,11 @@ select is(finish_challenges('2026-12-23 02:00+00'), 1, '6시간이 지나면 판
 select results_eq(format($$ select user_id::text, rank from challenge_members where challenge_id = %L order by rank $$, (select id from t)),
   $$ values ('00000000-0000-0000-0000-00000000000a', 1), ('00000000-0000-0000-0000-00000000000b', 2) $$,
   '덜 연 사람이 이겨요(같은 날은 마지막 값, 없는 날은 평균으로 채움)');
+
+create temp table lc as select challenge_create('00000000-0000-0000-0000-00000000000b', 'duel', '{}'::uuid[], 7, 'fewer_opens', '밥 사기',
+  'com.google.android.youtube', '유튜브', null, null) as id;
+create temp table li as select (create_invite('00000000-0000-0000-0000-00000000000b', 'challenge', (select id from lc), 1)).code;
+select is(invite_preview((select code from li)) ->> 'app_label', '유튜브', '링크 도전 미리 보기에 앱 이름이 있어요');
 
 select * from finish();
 rollback;

@@ -11,5 +11,7 @@ class SocialRulesTest {
         assertNull(SocialRepository.codeFromLink("/i/short"))
         assertNull(SocialRepository.codeFromLink("/other"))
         assertNull(SocialRepository.codeFromLink(null))
+        assertEquals("EWCK56YR", SocialRepository.codeFromReferrer("utm_source=x&invite=ewck56yr"))
+        assertNull(SocialRepository.codeFromReferrer("utm_source=google-play&utm_medium=organic"))
     }
 }

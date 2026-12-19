@@ -13,7 +13,10 @@ import kotlinx.serialization.json.put
 
 data class Friend(val id: String, val nickname: String)
 
-data class InvitePreview(val kind: String, val inviterNickname: String?, val valid: Boolean, val challengeId: String?)
+data class InvitePreview(
+    val kind: String, val inviterNickname: String?, val valid: Boolean, val challengeId: String?,
+    val appLabel: String? = null, val appPackage: String? = null, val days: Int? = null, val criterion: String? = null, val bet: String? = null,
+)
 
 data class Invite(val code: String, val url: String)
 
@@ -38,8 +41,11 @@ class SocialRepository private constructor(private val account: AccountRepositor
             .sortedBy { it.nickname }
     }
 
-    suspend fun createInvite(): Invite {
-        val res = account.invoke("invite-create", buildJsonObject { put("kind", "friend") })
+    suspend fun createInvite(challengeId: String? = null): Invite {
+        val res = account.invoke("invite-create", buildJsonObject {
+            put("kind", if (challengeId == null) "friend" else "challenge")
+            challengeId?.let { put("challenge_id", it) }
+        })
         return Invite(res.str("code").orEmpty(), res.str("url").orEmpty())
     }
 
@@ -50,12 +56,19 @@ class SocialRepository private constructor(private val account: AccountRepositor
             inviterNickname = res.str("inviter_nickname"),
             valid = res["valid"]?.jsonPrimitive?.contentOrNull == "true",
             challengeId = res.str("challenge_id"),
+            appLabel = res.str("app_label"), appPackage = res.str("app_package"),
+            days = res.str("days")?.toIntOrNull(), criterion = res.str("criterion"), bet = res.str("bet"),
         )
     }
 
     /** 친구 초대 수락. 도전 링크는 도전 화면 단계에서 앱 고르기와 함께 불러요. */
-    suspend fun accept(code: String): Friend? {
-        val res = account.invoke("invite-accept", buildJsonObject { put("code", code) })
+    suspend fun accept(code: String, app: String? = null, appLabel: String? = null, goal: Int? = null, baseline: Double? = null): Friend? {
+        val res = account.invoke("invite-accept", buildJsonObject {
+            put("code", code)
+            if (app != null) { put("app", app); put("app_label", appLabel ?: app) }
+            goal?.let { put("goal", it) }
+            baseline?.let { put("baseline", it) }
+        })
         val f = (res["friend"] as? JsonObject) ?: return null
         return Friend(f.str("id").orEmpty(), f.str("nickname").orEmpty())
     }
@@ -82,6 +95,11 @@ class SocialRepository private constructor(private val account: AccountRepositor
             instance ?: synchronized(this) { instance ?: SocialRepository(AccountRepository.get(context)).also { instance = it } }
 
         /** 초대 링크에서 코드 꺼내기: https://도메인/i/{code} */
+        /** Play 설치 리퍼러 "invite=CODE"에서 코드 꺼내기(개발 스펙 8.5) */
+        fun codeFromReferrer(referrer: String?): String? =
+            referrer?.split('&')?.firstOrNull { it.startsWith("invite=") }?.substringAfter("=")
+                ?.takeIf { it.matches(Regex("[A-Za-z0-9]{8}")) }?.uppercase()
+
         fun codeFromLink(path: String?): String? =
             path?.trimEnd('/')?.substringAfterLast("/i/", "")?.takeIf { it.matches(Regex("[A-Za-z0-9]{8}")) }?.uppercase()
     }

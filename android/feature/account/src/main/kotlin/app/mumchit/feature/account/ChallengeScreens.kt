@@ -105,7 +105,10 @@ internal fun rangeText(first: LocalDate?, days: Int): String {
 /** ChallengeCreate: 1:1 도전 만들기 */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ChallengeCreateScreen(friend: Friend, onBack: () -> Unit, onSent: () -> Unit) {
+fun ChallengeCreateScreen(friend: Friend?, onBack: () -> Unit, onSent: () -> Unit) {
+    val social = remember { app.mumchit.core.account.SocialRepository.get(LocalContext.current) }
+    val shareTitle = stringResource(R.string.link_share_title)
+    val linkMode = friend == null
     val context = LocalContext.current
     val repo = remember { ChallengeRepository.get(context) }
     val db = remember { MumchitDatabase.get(context) }
@@ -120,15 +123,17 @@ fun ChallengeCreateScreen(friend: Friend, onBack: () -> Unit, onSent: () -> Unit
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<Throwable?>(null) }
     LaunchedEffect(apps) { if (app == null) app = apps.firstOrNull { it.enabled } }
-    LaunchedEffect(app) { twoWeeks = app?.let { repo.hasTwoWeeks(it.pkg) } ?: false; if (!twoWeeks && criterion == "most_reduced") criterion = "fewer_opens" }
-    val name = friend.nickname
+    // 링크 도전은 친구 기록을 몰라서 "더 줄인 사람"을 고를 수 없어요.
+    LaunchedEffect(app) { twoWeeks = !linkMode && (app?.let { repo.hasTwoWeeks(it.pkg) } ?: false); if (!twoWeeks && criterion == "most_reduced") criterion = "fewer_opens" }
+    val name = friend?.nickname.orEmpty()
     val chipColors = FilterChipDefaults.filterChipColors(selectedContainerColor = MumchitColors.SelectedBg)
 
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             UiTopNav(onBack = onBack, title = stringResource(R.string.create_title))
             Column(Modifier.padding(horizontal = 16.dp)) {
-                Text(stringResource(R.string.create_to, name), fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text(if (linkMode) stringResource(R.string.link_create_head) else stringResource(R.string.create_to, name), fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                if (linkMode) Text(stringResource(R.string.link_first_one), fontSize = 14.sp, color = MumchitColors.FgSecondary)
                 Gap(20)
                 Label(stringResource(R.string.create_app))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -167,18 +172,25 @@ fun ChallengeCreateScreen(friend: Friend, onBack: () -> Unit, onSent: () -> Unit
                 Gap(8)
                 Text(stringResource(R.string.bet_note), fontSize = 13.sp, color = MumchitColors.FgTertiary)
                 Gap(8)
-                UiCallout(stringResource(R.string.fair_title), stringResource(R.string.fair_body, name))
+                if (!linkMode) UiCallout(stringResource(R.string.fair_title), stringResource(R.string.fair_body, name))
                 error?.let { Gap(8); Text(challengeError(it), fontSize = 13.sp, color = MumchitColors.CriticalText) }
                 Gap(16)
             }
         }
         Box(Modifier.padding(16.dp)) {
-            UiButton(stringResource(R.string.create_send, name), {
+            val shareText = stringResource(R.string.link_share_text, app?.label.orEmpty(), days)
+            UiButton(if (linkMode) stringResource(R.string.link_make) else stringResource(R.string.create_send, name), {
                 val a = app ?: return@UiButton
                 busy = true; error = null
                 scope.launch {
                     runCatching {
-                        repo.create(friend.id, "duel", a.pkg, a.label, days, criterion, if (criterion == "goal_days") goal else null, bet.trim().ifEmpty { null })
+                        val id = repo.create(friend?.id, "duel", a.pkg, a.label, days, criterion, if (criterion == "goal_days") goal else null, bet.trim().ifEmpty { null })
+                        if (linkMode) {
+                            val inv = social.createInvite(id)
+                            val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
+                                .putExtra(android.content.Intent.EXTRA_TEXT, "$shareText ${inv.url}")
+                            context.startActivity(android.content.Intent.createChooser(send, shareTitle).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                        }
                     }.onSuccess { onSent() }.onFailure { error = it }
                     busy = false
                 }

@@ -42,6 +42,7 @@ import app.mumchit.feature.account.DataExportScreen
 import app.mumchit.feature.account.DeleteAccountScreen
 import app.mumchit.feature.account.DeleteDoneScreen
 import app.mumchit.feature.account.FriendsTab
+import app.mumchit.feature.account.Referrer
 import app.mumchit.feature.account.UnlockForAppScreen
 import app.mumchit.feature.home.HomeScreen
 import app.mumchit.feature.sentences.MySentencesScreen
@@ -64,6 +65,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         AccountWork.schedule(this)
         handleInvite(intent)
+        Referrer.check(this) { code -> savePendingInvite(code) }
         setContent { MumchitTheme { MumchitRoot(inviteSignal.intValue) } }
     }
 
@@ -74,6 +76,10 @@ class MainActivity : ComponentActivity() {
 
     private fun handleInvite(intent: Intent?) {
         val code = SocialRepository.codeFromLink(intent?.data?.path) ?: return
+        savePendingInvite(code)
+    }
+
+    private fun savePendingInvite(code: String) {
         lifecycleScope.launch {
             AccountRepository.get(this@MainActivity).setPendingInvite(code)
             inviteSignal.intValue++
