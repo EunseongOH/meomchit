@@ -32,8 +32,10 @@ android {
     }
     buildTypes {
         release {
-            // 처음에는 난독화를 끄고, 출시 전에 규칙을 정한 뒤 켜요.
-            isMinifyEnabled = false
+            // 출시 빌드는 코드를 줄이고 난독화해요. 규칙은 proguard-rules.pro에 있어요.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             if (keystorePath != null) signingConfig = signingConfigs.getByName("upload")
         }
     }

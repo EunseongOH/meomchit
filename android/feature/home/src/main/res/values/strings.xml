@@ -58,4 +58,7 @@
     <string name="strict_pause_15m">15분만 쉬고 다시 돌아올게요.</string>
     <string name="strict_pause_1h">한 시간만 쉬고 다시 돌아올게요.</string>
     <string name="strict_pause_today">오늘 하루만 쉬고 내일 다시 돌아올게요.</string>
+    <string name="ch_engine">잠시 쉬는 중</string>
+    <string name="pause_notif_title">%1$s까지 쉬는 중</string>
+    <string name="pause_notif_body">제한한 앱이 그냥 열려요. 도전 중인 앱은 계속 멈칫해요.</string>
 </resources>
