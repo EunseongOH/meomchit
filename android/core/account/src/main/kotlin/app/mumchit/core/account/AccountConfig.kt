@@ -13,6 +13,12 @@ object AccountConfig {
     val naverClientSecret: String = BuildConfig.NAVER_CLIENT_SECRET
     val googleWebClientId: String = BuildConfig.GOOGLE_WEB_CLIENT_ID
 
+    val firebaseProjectId: String = BuildConfig.FIREBASE_PROJECT_ID
+    val firebaseAppId: String = BuildConfig.FIREBASE_APP_ID
+    val firebaseApiKey: String = BuildConfig.FIREBASE_API_KEY
+    val firebaseSenderId: String = BuildConfig.FIREBASE_SENDER_ID
+    val pushReady: Boolean get() = listOf(firebaseProjectId, firebaseAppId, firebaseApiKey, firebaseSenderId).all { it.isNotBlank() }
+
     val serverReady: Boolean get() = supabaseUrl.isNotBlank() && supabaseAnonKey.isNotBlank()
     val kakaoReady: Boolean get() = serverReady && kakaoAppKey.isNotBlank()
     val naverReady: Boolean get() = serverReady && naverClientId.isNotBlank() && naverClientSecret.isNotBlank()

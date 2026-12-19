@@ -18,6 +18,11 @@ android {
         buildConfigField("String", "NAVER_CLIENT_ID", "\"${cfg("MUMCHIT_NAVER_CLIENT_ID")}\"")
         buildConfigField("String", "NAVER_CLIENT_SECRET", "\"${cfg("MUMCHIT_NAVER_CLIENT_SECRET")}\"")
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"${cfg("MUMCHIT_GOOGLE_WEB_CLIENT_ID")}\"")
+        // FCM(google-services.json 없이 앱에서 직접 초기화해요)
+        buildConfigField("String", "FIREBASE_PROJECT_ID", "\"${cfg("MUMCHIT_FIREBASE_PROJECT_ID")}\"")
+        buildConfigField("String", "FIREBASE_APP_ID", "\"${cfg("MUMCHIT_FIREBASE_APP_ID")}\"")
+        buildConfigField("String", "FIREBASE_API_KEY", "\"${cfg("MUMCHIT_FIREBASE_API_KEY")}\"")
+        buildConfigField("String", "FIREBASE_SENDER_ID", "\"${cfg("MUMCHIT_FIREBASE_SENDER_ID")}\"")
     }
     buildFeatures { buildConfig = true }
     compileOptions {

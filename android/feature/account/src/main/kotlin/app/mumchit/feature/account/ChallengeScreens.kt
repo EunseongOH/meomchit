@@ -288,7 +288,13 @@ private fun LiveView(c: Challenge, myId: String, label: String, onBack: () -> Un
     var error by remember { mutableStateOf<Throwable?>(null) }
     var cheerTo by remember { mutableStateOf<Friend?>(null) }
     var notice by remember { mutableStateOf<String?>(null) }
+    var requesting by remember { mutableStateOf(false) }
+    var unlockRefresh by remember { mutableIntStateOf(0) }
     val mine = c.creatorId == myId
+    if (requesting) {
+        UnlockRequestScreen(c, myId, onBack = { requesting = false }) { requesting = false; unlockRefresh++ }
+        return
+    }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         UiTopNav(onBack = onBack, title = stringResource(R.string.challenge_title, label, c.days))
         Column(Modifier.padding(horizontal = 16.dp)) {
@@ -323,6 +329,10 @@ private fun LiveView(c: Challenge, myId: String, label: String, onBack: () -> Un
                 val b = other?.days?.get(k)
                 if (a != null || b != null) UiListRow(names[d.dayOfWeek.ordinal] + " " + d.dayOfMonth, value = stringResource(R.string.vs, a ?: 0, b ?: 0))
             }
+        }
+        if (c.status == "active") {
+            Gap(12)
+            UnlockCards(c, myId, unlockRefresh) { requesting = true }
         }
         error?.let { Text(challengeError(it), fontSize = 13.sp, color = MumchitColors.CriticalText, modifier = Modifier.padding(16.dp)) }
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

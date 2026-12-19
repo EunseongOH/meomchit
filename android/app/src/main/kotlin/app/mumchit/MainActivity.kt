@@ -42,6 +42,7 @@ import app.mumchit.feature.account.DataExportScreen
 import app.mumchit.feature.account.DeleteAccountScreen
 import app.mumchit.feature.account.DeleteDoneScreen
 import app.mumchit.feature.account.FriendsTab
+import app.mumchit.feature.account.UnlockForAppScreen
 import app.mumchit.feature.home.HomeScreen
 import app.mumchit.feature.sentences.MySentencesScreen
 import app.mumchit.feature.sentences.SentenceWriteScreen
@@ -152,8 +153,9 @@ private fun MainTabs(inviteSignal: Int) {
             composable("AppRule/{pkg}") { e ->
                 val pkg = e.arguments?.getString("pkg").orEmpty()
                 AppRuleScreen(pkg, onBack = { nav.popBackStack() }, onWindows = { nav.navigate("TimeWindows/$pkg") },
-                    onRemove = { nav.navigate("LoosenConfirm/$pkg") })
+                    onRemove = { nav.navigate("LoosenConfirm/$pkg") }, onUnlockRequest = { nav.navigate("UnlockRequest/$pkg") })
             }
+            composable("UnlockRequest/{pkg}") { e -> UnlockForAppScreen(e.arguments?.getString("pkg").orEmpty(), onBack = { nav.popBackStack() }) }
             composable("TimeWindows/{pkg}") { e -> TimeWindowsScreen(e.arguments?.getString("pkg").orEmpty(), onBack = { nav.popBackStack() }) }
             composable("LoosenConfirm/{pkg}") { e ->
                 LoosenConfirmScreen(e.arguments?.getString("pkg").orEmpty(), onBack = { nav.popBackStack() },

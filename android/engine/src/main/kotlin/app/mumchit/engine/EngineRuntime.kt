@@ -102,7 +102,7 @@ class EngineRuntime private constructor(context: Context) {
         counts[pkg to outcome] = (counts[pkg to outcome] ?: 0) + 1
     }
 
-    private fun snapshot() = SnapshotState(apps.value, counts.toMap(), session, settings.value.pause, windows.value, settings.value.zoneId, settings.value.challengeApps)
+    private fun snapshot() = SnapshotState(apps.value, counts.toMap(), session, settings.value.pause, windows.value, settings.value.zoneId, settings.value.challengeApps, settings.value.unlockGrants)
 
     /** 멈칫 화면에 쓸 문장과 명상 길이. 많이 열수록 길어지는 단계를 반영해요. */
     data class Task(val sentence: String, val meditationSec: Int)
