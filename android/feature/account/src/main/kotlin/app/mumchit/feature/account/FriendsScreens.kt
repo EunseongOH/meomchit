@@ -66,7 +66,7 @@ private const val CHEER_MAX = 30
 
 /** FriendInvite: 친구 탭 첫 화면. 도전 목록은 다음 PR에서 더해요. */
 @Composable
-fun FriendsHomeScreen(onChallenge: (Friend) -> Unit, onOpen: (Challenge) -> Unit, refreshKey: Int = 0, onLinkChallenge: () -> Unit = {}) {
+fun FriendsHomeScreen(onChallenge: (Friend) -> Unit, onOpen: (Challenge) -> Unit, refreshKey: Int = 0, onLinkChallenge: () -> Unit = {}, onPickMany: () -> Unit = {}) {
     val context = LocalContext.current
     val social = remember { SocialRepository.get(context) }
     val scope = rememberCoroutineScope()
@@ -106,6 +106,7 @@ fun FriendsHomeScreen(onChallenge: (Friend) -> Unit, onOpen: (Challenge) -> Unit
         }
         if (myId != null) ChallengeSections(challenges, myId, onOpen)
         Gap(12)
+        UiTextLink(stringResource(R.string.pick_many), { onPickMany() }, Modifier.padding(horizontal = 16.dp))
         UiTextLink(stringResource(R.string.link_challenge), { onLinkChallenge() }, Modifier.padding(horizontal = 16.dp))
         Gap(20)
         val list = friends

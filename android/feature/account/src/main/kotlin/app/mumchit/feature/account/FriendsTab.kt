@@ -33,7 +33,8 @@ import app.mumchit.core.design.MumchitColors
 import io.github.jan.supabase.auth.status.SessionStatus
 
 private sealed interface Sub {
-    data class Create(val friend: app.mumchit.core.account.Friend?) : Sub
+    data class Create(val friends: List<app.mumchit.core.account.Friend>) : Sub
+    data object Pick : Sub
     data class Open(val challenge: app.mumchit.core.account.Challenge) : Sub
 }
 
@@ -85,13 +86,14 @@ fun FriendsTab() {
         val s = sub
         when {
             code != null -> InviteReceivedScreen(code) { scope.launch { repo.setPendingInvite(null) } }
-            s is Sub.Create -> ChallengeCreateScreen(s.friend, onBack = { sub = null }) { sub = null; refresh++ }
+            s is Sub.Pick -> ChallengeFriendPickScreen(onBack = { sub = null }, onNext = { sub = Sub.Create(it) }, onLink = { sub = Sub.Create(emptyList()) })
+            s is Sub.Create -> ChallengeCreateScreen(s.friends, onBack = { sub = null }) { sub = null; refresh++ }
             s is Sub.Open && s.challenge.status == "sent" && s.challenge.me(myId)?.accept == "pending" ->
                 ChallengeInviteScreen(s.challenge, myId, onBack = { sub = null }) { sub = null; refresh++ }
             s is Sub.Open -> ChallengeDetailScreen(s.challenge, myId, onBack = { sub = null },
-                onCheer = { sub = null }, onAgain = { f -> sub = Sub.Create(f) }, onChanged = { sub = null; refresh++ })
-            else -> FriendsHomeScreen(onChallenge = { sub = Sub.Create(it) }, onOpen = { sub = Sub.Open(it) }, refreshKey = refresh,
-                onLinkChallenge = { sub = Sub.Create(null) })
+                onCheer = { sub = null }, onAgain = { f -> sub = Sub.Create(listOf(f)) }, onChanged = { sub = null; refresh++ })
+            else -> FriendsHomeScreen(onChallenge = { sub = Sub.Create(listOf(it)) }, onOpen = { sub = Sub.Open(it) }, refreshKey = refresh,
+                onLinkChallenge = { sub = Sub.Create(emptyList()) }, onPickMany = { sub = Sub.Pick })
         }
         return
     }
