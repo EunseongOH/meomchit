@@ -17,6 +17,9 @@
 -dontwarn org.bouncycastle.**
 -dontwarn org.openjsse.**
 
+# kotlinx-datetime 0.9가 문자열로 바꿀 때만 참조해요. Android에는 없고 쓰지도 않아요.
+-dontwarn java.time.zone.ZoneRulesProvider
+
 # 크래시 보고에서 줄 번호를 볼 수 있게
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
