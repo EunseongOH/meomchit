@@ -4,7 +4,6 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import java.util.Base64
 
 /** 서버와 같은 규칙. 순수 함수라 테스트해요. */
 object AccountRules {
@@ -23,17 +22,6 @@ object AccountRules {
     /** 탈퇴 확인 문구(account-delete와 같아요). 띄어쓰기는 보지 않아요. */
     const val DELETE_CONFIRM = "탈퇴하겠습니다"
     fun deleteConfirmed(typed: String) = typed.filterNot { it.isWhitespace() } == DELETE_CONFIRM
-
-    /** id_token의 payload에서 이름을 꺼내요(카카오 OIDC의 nickname, 구글의 name). 서명 검사는 서버가 해요. */
-    fun nameFromIdToken(idToken: String): String? = runCatching {
-        val payload = idToken.split('.')[1]
-        val text = String(Base64.getUrlDecoder().decode(payload.padEnd((payload.length + 3) / 4 * 4, '=')))
-        val obj = Json.parseToJsonElement(text).jsonObject
-        (obj["nickname"] ?: obj["name"])?.jsonPrimitive?.content
-    }.getOrNull()
-
-    /** 닉네임 칸에 넣을 값: 규칙에 맞는 글자만 남기고 10자로 잘라요. */
-    fun suggestNickname(name: String?): String = name.orEmpty().filter { it.isLetterOrDigit() }.take(NICKNAME_MAX)
 
     /** 서버 오류 본문 {"error": {"code": ...}} */
     fun errorCode(body: String): String? = runCatching {

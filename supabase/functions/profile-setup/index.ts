@@ -1,13 +1,12 @@
-// 첫 로그인: 약관 동의 기록과 닉네임 정하기. 개발 스펙 7.1, 기능 명세 7.1.
+// 첫 로그인: 약관 동의 기록과 닉네임 정하기(비우면 자동 부여). 개발 스펙 7.1, 기능 명세 7.1.
 import { ApiError, handler } from "../_shared/http.ts";
+import { checkNickname, ensureFree, generateNickname } from "../_shared/nickname.ts";
 
 const REQUIRED = ["age14", "terms", "privacy"] as const;
-const NICKNAME = /^[가-힣a-zA-Z0-9]{2,10}$/;
 
 type Consent = { item: string; version: string; agreed: boolean };
 
 Deno.serve(handler("profile-setup", async ({ userId, admin, body }) => {
-  const nickname = String(body.nickname ?? "").trim();
   const consents = (body.consents ?? []) as Consent[];
 
   for (const item of REQUIRED) {
@@ -15,15 +14,10 @@ Deno.serve(handler("profile-setup", async ({ userId, admin, body }) => {
       throw new ApiError("CONSENT_REQUIRED", 422, { item });
     }
   }
-  if (!NICKNAME.test(nickname)) throw new ApiError("NICKNAME_INVALID", 422);
-
-  const { data: taken } = await admin
-    .from("profiles")
-    .select("id")
-    .eq("nickname", nickname)
-    .neq("id", userId)
-    .maybeSingle();
-  if (taken) throw new ApiError("NICKNAME_TAKEN", 409);
+  // 닉네임을 비워 보내면 서버가 겹치지 않는 닉네임을 정해요.
+  const given = String(body.nickname ?? "").trim();
+  const nickname = given ? checkNickname(given) : await generateNickname(admin);
+  await ensureFree(admin, nickname, userId);
 
   // consents가 profiles를 참조해서 프로필을 먼저 만들어요.
   const { error: profileError } = await admin

@@ -40,8 +40,8 @@ private sealed interface Sub {
 
 private sealed interface Step {
     data object Start : Step
-    data class Terms(val name: String) : Step
-    data class Nickname(val name: String, val consents: List<app.mumchit.core.account.Consent>) : Step
+    data object Terms : Step
+    data class Nickname(val consents: List<app.mumchit.core.account.Consent>) : Step
     data class Offer(val info: app.mumchit.core.account.BackupInfo) : Step
 }
 
@@ -52,7 +52,6 @@ fun FriendsTab() {
     val repo = remember { AccountRepository.get(context) }
     val status by repo.sessionStatus.collectAsState()
     val nickname by repo.nickname.collectAsState(initial = null)
-    val provider by repo.provider.collectAsState(initial = null)
     var step by remember { mutableStateOf<Step>(Step.Start) }
     var sub by remember { mutableStateOf<Sub?>(null) }
     var refresh by remember { mutableIntStateOf(0) }
@@ -61,7 +60,7 @@ fun FriendsTab() {
 
     /** 백업이 있고 이 기기에 기록이 하나도 없을 때만 백업 제안을 보여줘요(개발 스펙 8.1). */
     suspend fun next(result: AfterLogin): Step = when (result) {
-        is AfterLogin.NeedsProfile -> Step.Terms(result.suggestedName)
+        AfterLogin.NeedsProfile -> Step.Terms
         is AfterLogin.Ready -> {
             val empty = MumchitDatabase.get(context).attempts().total() == 0
             if (result.backup != null && empty) Step.Offer(result.backup!!) else Step.Start
@@ -100,13 +99,13 @@ fun FriendsTab() {
     when (val s = step) {
         Step.Start -> if (loggedIn && nickname == null) {
             // 로그인은 했는데 프로필을 아직 만들지 않았어요(앱을 닫았다 연 경우).
-            step = Step.Terms("")
+            step = Step.Terms
         } else {
             FriendStartScreen { result -> scope.launch { step = next(result) } }
         }
         is Step.Offer -> BackupOfferScreen(s.info) { step = Step.Start }
-        is Step.Terms -> TermsAgreeScreen(onBack = { step = Step.Start }) { consents -> step = Step.Nickname(s.name, consents) }
-        is Step.Nickname -> NicknameSetupScreen(s.name, provider, onBack = { step = Step.Terms(s.name) }) { name ->
+        Step.Terms -> TermsAgreeScreen(onBack = { step = Step.Start }) { consents -> step = Step.Nickname(consents) }
+        is Step.Nickname -> NicknameSetupScreen(onBack = { step = Step.Terms }) { name ->
             try {
                 step = next(repo.setupProfile(name, s.consents))
                 null

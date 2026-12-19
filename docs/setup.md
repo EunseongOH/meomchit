@@ -38,8 +38,8 @@
 
 | 공급자 | 어디서 | 앱용 GitHub Secret |
 |---|---|---|
-| 카카오 | Kakao Developers > 내 애플리케이션 > 앱 키, 플랫폼(Android 패키지 `app.mumchit`, 키 해시), 카카오 로그인 켜기, **OpenID Connect 켜기** | `MUMCHIT_KAKAO_APP_KEY` (네이티브 앱 키) |
-| 네이버 | NAVER Developers > 애플리케이션 등록 > 네이버 로그인, Android 패키지 `app.mumchit` | `MUMCHIT_NAVER_CLIENT_ID`, `MUMCHIT_NAVER_CLIENT_SECRET` |
+| 카카오 | Kakao Developers > 앱 > 플랫폼 키 > 네이티브 앱 키(Android 패키지 `app.mumchit`, 키 해시), 카카오 로그인 > 일반에서 사용 설정과 **OpenID Connect 켜기**, 동의항목은 모두 끔(닉네임은 서버가 정해요) | `MUMCHIT_KAKAO_APP_KEY` (네이티브 앱 키) |
+| 네이버 | NAVER Developers > 애플리케이션 등록 > 네이버 로그인(제공 정보는 별명 하나만 선택, SDK v6.0.0 미만), Android 패키지 `app.mumchit` | `MUMCHIT_NAVER_CLIENT_ID`, `MUMCHIT_NAVER_CLIENT_SECRET` |
 | 구글 | Google Cloud Console > 사용자 인증 정보 > OAuth 클라이언트(웹 1개, Android 1개: 패키지와 SHA-1) | `MUMCHIT_GOOGLE_WEB_CLIENT_ID` (웹 클라이언트 id) |
 
 Supabase 연결값: `MUMCHIT_SUPABASE_URL`, `MUMCHIT_SUPABASE_ANON_KEY`.

@@ -24,6 +24,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -212,10 +213,83 @@ private fun TermRow(label: String, required: Boolean, on: Boolean, onView: (() -
     }
 }
 
-/** NicknameSetup, NicknameError: 닉네임 정하기 */
+/** NicknameSetup, NicknameError: 닉네임 정하기. 서버가 정한 겹치지 않는 닉네임을 미리 채워요(기능 명세 7.1). */
 @Composable
-fun NicknameSetupScreen(suggested: String, provider: LoginProvider?, onBack: () -> Unit, onSubmit: suspend (String) -> String?) {
-    var name by remember { mutableStateOf(suggested) }
+fun NicknameSetupScreen(onBack: () -> Unit, onSubmit: suspend (String) -> String?) {
+    val context = LocalContext.current
+    val repo = remember { AccountRepository.get(context) }
+    var suggested by remember { mutableStateOf<String?>(null) }
+    var round by remember { mutableStateOf(0) }
+    LaunchedEffect(round) { suggested = repo.suggestNickname() }
+    val ready = suggested
+    if (ready == null) {
+        Column(Modifier.fillMaxSize()) { UiTopNav(onBack = onBack) }
+        return
+    }
+    NicknameForm(
+        initial = ready,
+        key = round,
+        title = stringResource(R.string.nick_title),
+        lead = if (ready.isNotEmpty()) stringResource(R.string.nick_auto) else null,
+        button = stringResource(R.string.nick_start),
+        // 추천을 못 받았으면 비워서 보내요. 서버가 정해 줘요.
+        allowEmpty = true,
+        onBack = onBack,
+        onRefresh = { round++ },
+        onSubmit = onSubmit,
+    )
+}
+
+/** NicknameEdit: 설정에서 닉네임 바꾸기 */
+@Composable
+fun NicknameEditScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    val repo = remember { AccountRepository.get(context) }
+    val current by repo.nickname.collectAsState(initial = null)
+    val now = current ?: return
+    val taken = stringResource(R.string.nick_taken)
+    val invalid = stringResource(R.string.nick_chars)
+    val failed = stringResource(R.string.login_failed)
+    NicknameForm(
+        initial = now,
+        key = 0,
+        title = stringResource(R.string.nick_edit_title),
+        lead = null,
+        button = stringResource(R.string.nick_save),
+        allowEmpty = false,
+        onBack = onBack,
+        onRefresh = null,
+        onSubmit = { name ->
+            if (name == now) { onBack(); null } else try {
+                repo.changeNickname(name)
+                onBack()
+                null
+            } catch (e: ApiException) {
+                when (e.code) {
+                    "NICKNAME_TAKEN" -> taken
+                    "NICKNAME_INVALID" -> invalid
+                    else -> failed
+                }
+            } catch (_: Exception) {
+                failed
+            }
+        },
+    )
+}
+
+@Composable
+private fun NicknameForm(
+    initial: String,
+    key: Int,
+    title: String,
+    lead: String?,
+    button: String,
+    allowEmpty: Boolean,
+    onBack: () -> Unit,
+    onRefresh: (() -> Unit)?,
+    onSubmit: suspend (String) -> String?,
+) {
+    var name by remember(initial, key) { mutableStateOf(initial) }
     var serverError by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -226,14 +300,15 @@ fun NicknameSetupScreen(suggested: String, provider: LoginProvider?, onBack: () 
         problem == AccountRules.NicknameProblem.BAD_CHARS -> stringResource(R.string.nick_chars)
         else -> null
     }
+    val canSubmit = !busy && (problem == null || (allowEmpty && name.isEmpty()))
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             UiTopNav(onBack = onBack)
             Column(Modifier.padding(horizontal = 16.dp)) {
-                Text(stringResource(R.string.nick_title), fontSize = 24.sp, fontWeight = FontWeight.Bold, lineHeight = 32.sp)
-                if (suggested.isNotEmpty() && provider != null) {
+                Text(title, fontSize = 24.sp, fontWeight = FontWeight.Bold, lineHeight = 32.sp)
+                if (lead != null) {
                     Gap(6)
-                    Text(stringResource(R.string.nick_imported, stringResource(providerName(provider))), fontSize = 15.sp, color = MumchitColors.FgSecondary)
+                    Text(lead, fontSize = 15.sp, color = MumchitColors.FgSecondary)
                 }
                 Gap(24)
                 OutlinedTextField(
@@ -246,15 +321,16 @@ fun NicknameSetupScreen(suggested: String, provider: LoginProvider?, onBack: () 
                     supportingText = { Text(serverError ?: localError ?: stringResource(R.string.nick_help)) },
                 )
                 Text("${name.length}/${AccountRules.NICKNAME_MAX}", fontSize = 13.sp, color = MumchitColors.FgTertiary, modifier = Modifier.align(Alignment.End))
+                if (onRefresh != null) UiTextLink(stringResource(R.string.nick_refresh), { serverError = null; onRefresh() })
                 Gap(12)
                 Text(stringResource(R.string.nick_note), fontSize = 13.sp, color = MumchitColors.FgTertiary)
             }
         }
         Box(Modifier.padding(16.dp)) {
-            UiButton(stringResource(R.string.nick_start), {
+            UiButton(button, {
                 busy = true
                 scope.launch { serverError = onSubmit(name.trim()); busy = false }
-            }, enabled = problem == null && !busy)
+            }, enabled = canSubmit)
         }
     }
 }
@@ -267,7 +343,7 @@ internal fun providerName(p: LoginProvider) = when (p) {
 
 /** AccountInfo: 계정 */
 @Composable
-fun AccountInfoScreen(onBack: () -> Unit, onDelete: () -> Unit, onLoggedOut: () -> Unit, onExport: () -> Unit, onBackup: () -> Unit) {
+fun AccountInfoScreen(onBack: () -> Unit, onNickname: () -> Unit, onDelete: () -> Unit, onLoggedOut: () -> Unit, onExport: () -> Unit, onBackup: () -> Unit) {
     val context = LocalContext.current
     val repo = remember { AccountRepository.get(context) }
     val scope = rememberCoroutineScope()
@@ -280,7 +356,7 @@ fun AccountInfoScreen(onBack: () -> Unit, onDelete: () -> Unit, onLoggedOut: () 
             Text(stringResource(R.string.logged_in_with, stringResource(providerName(it))), fontSize = 17.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
         }
-        UiListRow(stringResource(R.string.visible_name), value = nickname ?: "")
+        UiListRow(stringResource(R.string.visible_name), value = nickname ?: "", onClick = onNickname)
         UiListRow(stringResource(R.string.backup_title), onClick = onBackup)
         UiListRow(stringResource(R.string.export_title), stringResource(R.string.export_row_detail), onClick = onExport)
         UiListRow(stringResource(R.string.logout), stringResource(R.string.logout_detail), onClick = { confirmLogout = true })
