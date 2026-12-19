@@ -62,7 +62,7 @@ import app.mumchit.core.design.UiTextLink
 import app.mumchit.core.design.UiTopNav
 import app.mumchit.core.model.Josa
 import kotlinx.coroutines.launch
-import kotlinx.datetime.Clock
+import kotlin.time.Clock
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus

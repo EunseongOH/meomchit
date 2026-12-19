@@ -1,6 +1,5 @@
 plugins {
     alias(libs.plugins.android.library)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.serialization)
 }
 
@@ -9,7 +8,7 @@ fun cfg(name: String): String = (System.getenv(name) ?: (findProperty(name) as S
 
 android {
     namespace = "app.mumchit.core.account"
-    compileSdk = 35
+    compileSdk = 37
     defaultConfig {
         minSdk = 26
         buildConfigField("String", "SUPABASE_URL", "\"${cfg("MUMCHIT_SUPABASE_URL")}\"")
@@ -29,7 +28,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = "17" }
 }
 dependencies {
     api(project(":core:data"))
@@ -39,4 +37,10 @@ dependencies {
     implementation(libs.ktor.client.okhttp)
     implementation(libs.kotlinx.serialization.json)
     testImplementation(libs.junit)
+}
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+        optIn.add("kotlin.time.ExperimentalTime")
+    }
 }

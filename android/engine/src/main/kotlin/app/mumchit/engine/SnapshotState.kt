@@ -2,7 +2,7 @@ package app.mumchit.engine
 
 import app.mumchit.core.data.RestrictedAppEntity
 import app.mumchit.core.model.TimeWindow
-import kotlinx.datetime.Instant
+import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.toLocalDateTime

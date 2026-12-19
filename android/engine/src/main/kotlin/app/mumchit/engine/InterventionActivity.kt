@@ -5,6 +5,8 @@ import android.content.Intent
 import android.os.Bundle
 import android.os.SystemClock
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -66,6 +68,8 @@ class InterventionActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // 흰 배경에 맞춰 상태 표시줄 아이콘을 어둡게 해요.
+        enableEdgeToEdge(SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT))
         runtime = EngineRuntime.get(this)
         pkg = intent.getStringExtra(EXTRA_PKG) ?: return finish()
         attemptId = intent.getStringExtra(EXTRA_ATTEMPT)
