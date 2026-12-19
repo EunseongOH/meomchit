@@ -14,7 +14,7 @@ import com.kakao.sdk.common.model.ClientError
 import com.kakao.sdk.common.model.ClientErrorCause
 import com.kakao.sdk.user.UserApiClient
 import com.navercorp.nid.NaverIdLoginSDK
-import com.navercorp.nid.oauth.OAuthLoginCallback
+import com.navercorp.nid.oauth.util.NidOAuthCallback
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -68,16 +68,14 @@ internal object LoginSdks {
             naverInit = true
         }
         return suspendCancellableCoroutine { cont ->
-            NaverIdLoginSDK.authenticate(activity, object : OAuthLoginCallback {
+            NaverIdLoginSDK.authenticate(activity, object : NidOAuthCallback {
                 override fun onSuccess() {
                     val t = NaverIdLoginSDK.getAccessToken()
                     if (t != null) cont.resume(t) else cont.resumeWithException(IllegalStateException("no token"))
                 }
-                override fun onFailure(httpStatus: Int, message: String) {
-                    cont.resumeWithException(LoginCanceled())
-                }
-                override fun onError(errorCode: Int, message: String) {
-                    cont.resumeWithException(IllegalStateException("naver $errorCode"))
+                override fun onFailure(errorCode: String, errorDesc: String) {
+                    // 사용자가 닫으면 user_cancel이에요. 그 밖은 오류예요.
+                    cont.resumeWithException(if (errorCode == "user_cancel") LoginCanceled() else IllegalStateException("naver $errorCode"))
                 }
             })
         }
