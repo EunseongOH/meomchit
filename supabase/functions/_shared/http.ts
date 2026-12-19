@@ -33,6 +33,7 @@ export type ErrorCode =
   | "REQUEST_PENDING"
   | "REQUEST_COOLDOWN"
   | "REQUEST_CLOSED"
+  | "PURCHASE_INVALID"
   | "INTERNAL";
 
 export class ApiError extends Error {
