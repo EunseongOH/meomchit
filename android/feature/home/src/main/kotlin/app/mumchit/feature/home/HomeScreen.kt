@@ -84,7 +84,7 @@ fun HomeScreen(onOpenAccessibility: () -> Unit, onApp: (String) -> Unit, onAddAp
             confirmLabel = stringResource(R.string.pause_confirm, stringResource(labels[option])),
             onBack = { strictPause = null },
             onConfirm = {
-                runtime.launch { store.setPause(pauseNow(option, settings)) }
+                runtime.launch { pauseNow(option, settings).let { store.setPause(it); PauseNotifier.show(context, it) } }
                 strictPause = null
             },
         )
@@ -101,7 +101,7 @@ fun HomeScreen(onOpenAccessibility: () -> Unit, onApp: (String) -> Unit, onAddAp
             Row(Modifier.fillMaxWidth().height(56.dp).padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.brand), fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 TextButton(onClick = {
-                    if (pause != null) runtime.launch { store.setPause(null) } else showPause = true
+                    if (pause != null) runtime.launch { store.setPause(null); PauseNotifier.cancel(context) } else showPause = true
                 }) { Text(stringResource(if (pause != null) R.string.resume else R.string.pause), color = MumchitColors.Fg) }
                 IconButton(onClick = onSettings) { Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.settings)) }
             }
@@ -182,7 +182,7 @@ fun HomeScreen(onOpenAccessibility: () -> Unit, onApp: (String) -> Unit, onAddAp
     if (showPause) {
         PauseSheet(settings, onDismiss = { showPause = false }) { option ->
             showPause = false
-            if (settings.strictMode) strictPause = option else runtime.launch { store.setPause(pauseNow(option, settings)) }
+            if (settings.strictMode) strictPause = option else runtime.launch { pauseNow(option, settings).let { store.setPause(it); PauseNotifier.show(context, it) } }
         }
     }
 }
