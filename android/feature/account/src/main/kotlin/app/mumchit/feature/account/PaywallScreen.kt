@@ -1,0 +1,130 @@
+package app.mumchit.feature.account
+
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.mumchit.core.data.EntitlementRepository
+import app.mumchit.core.design.Gap
+import app.mumchit.core.design.Mascot
+import app.mumchit.core.design.Mood
+import app.mumchit.core.design.MumchitColors
+import app.mumchit.core.design.SelectMode
+import app.mumchit.core.design.UiButton
+import app.mumchit.core.design.UiListRow
+import app.mumchit.core.design.UiSelectCard
+import app.mumchit.core.design.UiTextLink
+import app.mumchit.core.design.UiTopNav
+import app.mumchit.core.model.entitlement.Feature
+
+/** Paywall: 멈칫 플러스. 무료 한도는 앱 기본값의 Gate에서 읽어요. */
+@Composable
+fun PaywallScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    val billing = remember { Billing.get(context) }
+    val free = remember { EntitlementRepository.get(context).bundledGate() }
+    var offers by remember { mutableStateOf<List<PlusOffer>?>(null) }
+    var picked by remember { mutableStateOf<PlusOffer?>(null) }
+    var done by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val failed = stringResource(R.string.purchase_failed)
+    LaunchedEffect(Unit) {
+        offers = runCatching { billing.offers() }.getOrDefault(emptyList())
+        picked = offers?.maxByOrNull { it.product.period.endsWith("Y") } ?: offers?.firstOrNull()
+    }
+    LaunchedEffect(Unit) {
+        billing.events.collect { e ->
+            when (e) {
+                PurchaseEvent.Done -> done = true
+                PurchaseEvent.Failed -> error = failed
+                PurchaseEvent.Canceled -> Unit
+            }
+        }
+    }
+    if (done) {
+        PlusWelcomeScreen(picked, onBack)
+        return
+    }
+    Column(Modifier.fillMaxSize()) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            UiTopNav(onBack = onBack, title = stringResource(R.string.plus_name))
+            Column(Modifier.padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Mascot(Mood.CHEER2, 110)
+                Text(stringResource(R.string.plus_head), fontSize = 22.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, lineHeight = 30.sp)
+            }
+            Gap(12)
+            free.limitOf(Feature.RESTRICTED_APPS)?.let { UiListRow(stringResource(R.string.plus_apps), stringResource(R.string.plus_free_n, it)) }
+            free.limitOf(Feature.SENTENCES)?.let { UiListRow(stringResource(R.string.plus_sentences), stringResource(R.string.plus_free_n, it)) }
+            free.limitOf(Feature.HISTORY_DAYS)?.let { UiListRow(stringResource(R.string.plus_history), stringResource(R.string.plus_free_weeks, it / 7)) }
+            UiListRow(stringResource(R.string.plus_group), stringResource(R.string.plus_group_detail))
+            Gap(12)
+            Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                when {
+                    offers == null -> Unit
+                    offers!!.isEmpty() -> Text(stringResource(R.string.plus_not_ready), fontSize = 14.sp, color = MumchitColors.FgSecondary)
+                    else -> {
+                        val monthly = offers!!.firstOrNull { it.product.period.endsWith("M") }
+                        offers!!.sortedByDescending { it.product.period.endsWith("Y") }.forEach { o ->
+                            val yearly = o.product.period.endsWith("Y")
+                            val detail = if (yearly && monthly != null && monthly.priceMicros > 0) {
+                                val save = 100 - (o.priceMicros * 100 / (monthly.priceMicros * 12)).toInt()
+                                stringResource(R.string.plus_yearly_detail, save)
+                            } else stringResource(R.string.plus_cancel_any)
+                            UiSelectCard(stringResource(if (yearly) R.string.plus_year else R.string.plus_month), { picked = o },
+                                detail = detail, meta = o.price, on = picked == o, mode = SelectMode.RADIO)
+                        }
+                    }
+                }
+                error?.let { Text(it, fontSize = 13.sp, color = MumchitColors.CriticalText) }
+            }
+        }
+        Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            val p = picked
+            UiButton(stringResource(if (p?.freeTrial == true) R.string.plus_try else R.string.plus_start), {
+                val activity = context.activity() ?: return@UiButton
+                if (p != null) { error = null; billing.buy(activity, p) }
+            }, enabled = p != null)
+            if (p?.freeTrial == true) Text(stringResource(R.string.plus_trial_note, p.product.trialDays), fontSize = 12.sp, color = MumchitColors.FgTertiary, textAlign = TextAlign.Center)
+            Text(stringResource(R.string.plus_managed), fontSize = 12.sp, color = MumchitColors.FgTertiary)
+            UiTextLink(stringResource(R.string.plus_manage), {
+                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/account/subscriptions")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            })
+        }
+    }
+}
+
+/** PlusWelcome: 플러스 시작 */
+@Composable
+fun PlusWelcomeScreen(offer: PlusOffer?, onDone: () -> Unit) {
+    Column(Modifier.fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        Mascot(Mood.CHEER, 150)
+        Gap(16)
+        Text(stringResource(R.string.welcome_title), fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        if (offer?.freeTrial == true) {
+            Gap(6)
+            Text(stringResource(R.string.welcome_trial, offer.product.trialDays), fontSize = 15.sp, color = MumchitColors.FgSecondary, textAlign = TextAlign.Center)
+        }
+        Gap(24)
+        Box(Modifier.padding(horizontal = 16.dp)) { UiButton(stringResource(R.string.ok), onDone) }
+    }
+}

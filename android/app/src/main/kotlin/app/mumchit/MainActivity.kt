@@ -41,7 +41,18 @@ import app.mumchit.feature.account.BackupScreen
 import app.mumchit.feature.account.DataExportScreen
 import app.mumchit.feature.account.DeleteAccountScreen
 import app.mumchit.feature.account.DeleteDoneScreen
+import app.mumchit.feature.account.Billing
 import app.mumchit.feature.account.FriendsTab
+import app.mumchit.feature.account.PaywallScreen
+import app.mumchit.feature.apps.KeepAppsScreen
+import app.mumchit.core.data.EntitlementRepository
+import app.mumchit.core.data.MumchitDatabase
+import app.mumchit.core.data.Overflow
+import app.mumchit.core.model.entitlement.Feature
+import app.mumchit.core.model.entitlement.Gate
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.flow.first
 import app.mumchit.feature.account.Referrer
 import app.mumchit.feature.account.UnlockForAppScreen
 import app.mumchit.feature.home.HomeScreen
@@ -66,6 +77,7 @@ class MainActivity : ComponentActivity() {
         AccountWork.schedule(this)
         handleInvite(intent)
         Referrer.check(this) { code -> savePendingInvite(code) }
+        Billing.get(this).restore()
         setContent { MumchitTheme { MumchitRoot(inviteSignal.intValue) } }
     }
 
@@ -92,12 +104,26 @@ private fun MumchitRoot(inviteSignal: Int) {
     val context = LocalContext.current
     val store = remember { SettingsStore(context) }
     val settings by store.settings.collectAsState(initial = null as Settings?)
+    val entitlements by remember { EntitlementRepository.get(context).current }.collectAsState()
+    val db = remember { MumchitDatabase.get(context) }
+    val apps by db.restrictedApps().observeAll().collectAsState(initial = emptyList())
+    var paywall by remember { mutableStateOf(false) }
     val s = settings ?: return Box(Modifier.fillMaxSize())
-    if (!s.onboardingDone) {
-        // 멈칫 플러스 안내 화면은 결제 단계에서 만들어요. 지금은 아무것도 하지 않아요.
-        OnboardingFlow(onFinished = {}, onPaywall = {})
-    } else {
-        MainTabs(inviteSignal)
+    val gate = Gate(entitlements)
+    val appLimit = gate.limitOf(Feature.RESTRICTED_APPS)
+    // 한도가 줄면(플러스 끝) 켜둔 내 문장 중 오래된 것부터 꺼요(overflow disable_oldest).
+    LaunchedEffect(entitlements) {
+        val sentences = db.sentences().observeAll().first()
+        Overflow.sentencesToDisable(sentences, gate.limitOf(Feature.SENTENCES)).forEach { id ->
+            sentences.firstOrNull { it.id == id }?.let { db.sentences().upsert(it.copy(enabled = false)) }
+        }
+    }
+    when {
+        paywall -> PaywallScreen(onBack = { paywall = false })
+        !s.onboardingDone -> OnboardingFlow(onFinished = {}, onPaywall = { paywall = true })
+        // 남길 앱을 고르기 전까지는 모든 앱이 그대로 멈칫해요(기능 명세 8장).
+        appLimit != null && Overflow.needsAppChoice(apps, s.challengeApps, appLimit) -> KeepAppsScreen(appLimit, onPlus = { paywall = true })
+        else -> MainTabs(inviteSignal)
     }
 }
 
@@ -167,12 +193,15 @@ private fun MainTabs(inviteSignal: Int) {
                 LoosenConfirmScreen(e.arguments?.getString("pkg").orEmpty(), onBack = { nav.popBackStack() },
                     onDone = { nav.popBackStack(Tab.Home.route, inclusive = false) })
             }
-            composable("AppAdd") { AppAddScreen(onBack = { nav.popBackStack() }, onRemove = { pkg -> nav.navigate("LoosenConfirm/$pkg") }) }
+            composable("AppAdd") {
+                AppAddScreen(onBack = { nav.popBackStack() }, onRemove = { pkg -> nav.navigate("LoosenConfirm/$pkg") }, onPlus = { nav.navigate("Paywall") })
+            }
+            composable("Paywall") { PaywallScreen(onBack = { nav.popBackStack() }) }
             composable("Settings") {
                 val context = LocalContext.current
                 val version = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty() }
                 SettingsScreen(
-                    onBack = { nav.popBackStack() }, versionName = version,
+                    onBack = { nav.popBackStack() }, versionName = version, onPlus = { nav.navigate("Paywall") },
                     onAccount = { nav.navigate("AccountInfo") },
                     onLogin = { nav.navigate(Tab.Friends.route) { launchSingleTop = true } },
                     onBackup = { nav.navigate("Backup") },

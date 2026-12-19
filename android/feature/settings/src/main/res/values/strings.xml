@@ -38,4 +38,5 @@
     <string name="reset_body">지금까지의 시도와 참음 기록이 사라지고 되돌릴 수 없어요. 제한 규칙은 그대로 남아요.</string>
     <string name="reset_confirm">지우기</string>
     <string name="cancel">취소</string>
+    <string name="plus_row">멈칫 플러스</string>
 </resources>

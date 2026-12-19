@@ -96,4 +96,10 @@
     <string name="challenge_looser_blocked">도전 중에는 규칙을 느슨하게 바꿀 수 없어요. 아래 허락 요청을 보내 주세요.</string>
     <string name="unlock_request_row">제한 풀기 허락 요청</string>
     <string name="unlock_request_detail">1시간, 오늘 하루, 도전 끝까지 중에 골라요</string>
+    <string name="keep_title">멈칫을 계속할 앱\n%1$d개를 골라주세요</string>
+    <string name="keep_body">플러스가 끝나서 무료로는 %1$d개까지 멈칫해요. 빠진 앱의 기록은 그대로 남아요</string>
+    <string name="keep_in_challenge">도전 중</string>
+    <string name="keep_note">도전 중인 앱은 도전이 끝날 때까지 빠지지 않아요.</string>
+    <string name="keep_confirm">이 %1$d개로 계속하기</string>
+    <string name="keep_plus">플러스 다시 시작하기</string>
 </resources>
