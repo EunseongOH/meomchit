@@ -33,7 +33,7 @@ import app.mumchit.core.design.MumchitColors
 import io.github.jan.supabase.auth.status.SessionStatus
 
 private sealed interface Sub {
-    data class Create(val friend: app.mumchit.core.account.Friend) : Sub
+    data class Create(val friend: app.mumchit.core.account.Friend?) : Sub
     data class Open(val challenge: app.mumchit.core.account.Challenge) : Sub
 }
 
@@ -90,7 +90,8 @@ fun FriendsTab() {
                 ChallengeInviteScreen(s.challenge, myId, onBack = { sub = null }) { sub = null; refresh++ }
             s is Sub.Open -> ChallengeDetailScreen(s.challenge, myId, onBack = { sub = null },
                 onCheer = { sub = null }, onAgain = { f -> sub = Sub.Create(f) }, onChanged = { sub = null; refresh++ })
-            else -> FriendsHomeScreen(onChallenge = { sub = Sub.Create(it) }, onOpen = { sub = Sub.Open(it) }, refreshKey = refresh)
+            else -> FriendsHomeScreen(onChallenge = { sub = Sub.Create(it) }, onOpen = { sub = Sub.Open(it) }, refreshKey = refresh,
+                onLinkChallenge = { sub = Sub.Create(null) })
         }
         return
     }

@@ -23,6 +23,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -65,7 +66,7 @@ private const val CHEER_MAX = 30
 
 /** FriendInvite: 친구 탭 첫 화면. 도전 목록은 다음 PR에서 더해요. */
 @Composable
-fun FriendsHomeScreen(onChallenge: (Friend) -> Unit, onOpen: (Challenge) -> Unit, refreshKey: Int = 0) {
+fun FriendsHomeScreen(onChallenge: (Friend) -> Unit, onOpen: (Challenge) -> Unit, refreshKey: Int = 0, onLinkChallenge: () -> Unit = {}) {
     val context = LocalContext.current
     val social = remember { SocialRepository.get(context) }
     val scope = rememberCoroutineScope()
@@ -104,6 +105,8 @@ fun FriendsHomeScreen(onChallenge: (Friend) -> Unit, onOpen: (Challenge) -> Unit
             })
         }
         if (myId != null) ChallengeSections(challenges, myId, onOpen)
+        Gap(12)
+        UiTextLink(stringResource(R.string.link_challenge), { onLinkChallenge() }, Modifier.padding(horizontal = 16.dp))
         Gap(20)
         val list = friends
         Text(stringResource(R.string.my_friends, list?.size ?: 0), fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 16.dp))
@@ -342,6 +345,7 @@ fun InviteReceivedScreen(code: String, onDone: () -> Unit) {
                 UiButton(stringResource(R.string.close), onDone)
             }
             p == null -> Unit
+            p.kind == "challenge" -> ChallengeLinkInvite(code, p, onDone) { errorCode = it }
             else -> {
                 val name = p.inviterNickname.orEmpty()
                 Text(stringResource(R.string.invite_from, name), fontSize = 22.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
@@ -363,6 +367,72 @@ fun InviteReceivedScreen(code: String, onDone: () -> Unit) {
                     }
                 }, enabled = !busy)
                 UiButton(stringResource(R.string.invite_later), onDone, variant = ButtonVariant.GHOST, large = false)
+            }
+        }
+    }
+}
+
+/** 링크로 받은 도전. 수락하면 친구 맺기와 도전 수락이 한 번에 돼요(9.3의 4번). */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ChallengeLinkInvite(code: String, p: InvitePreview, onDone: () -> Unit, onError: (String) -> Unit) {
+    val context = LocalContext.current
+    val social = remember { SocialRepository.get(context) }
+    val challenges = remember { ChallengeRepository.get(context) }
+    val db = remember { app.mumchit.core.data.MumchitDatabase.get(context) }
+    val apps by db.restrictedApps().observeAll().collectAsState(initial = emptyList())
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    var pick by remember { mutableStateOf(false) }
+    val name = p.inviterNickname.orEmpty()
+    val label = p.appLabel.orEmpty()
+
+    fun accept(app: String?, appLabel: String?, goal: Int?) {
+        busy = true
+        scope.launch {
+            try {
+                social.accept(code, app, appLabel, goal, app?.let { challenges.baseline(it) })
+                runCatching { challenges.list() }
+                onDone()
+            } catch (e: ApiException) {
+                onError(e.code)
+            } catch (_: Exception) {
+                onError("OFFLINE")
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    Text(stringResource(R.string.link_invite_head, name, p.days ?: 0), fontSize = 22.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+    Gap(8)
+    val bet = p.bet
+    Text(
+        if (bet != null) stringResource(R.string.link_invite_line_bet, label, bet) else stringResource(R.string.link_invite_line, label),
+        fontSize = 15.sp, color = MumchitColors.FgSecondary, textAlign = TextAlign.Center,
+    )
+    p.criterion?.let { Gap(4); Text(criterionName(it), fontSize = 14.sp, color = MumchitColors.FgTertiary) }
+    Gap(24)
+    UiButton(stringResource(R.string.accept), { accept(p.appPackage, p.appLabel, null) }, enabled = !busy && p.appPackage != null)
+    UiTextLink(stringResource(R.string.other_app), { pick = true })
+    UiButton(stringResource(R.string.invite_later), onDone, variant = ButtonVariant.GHOST, large = false)
+
+    if (pick) {
+        var chosen by remember { mutableStateOf(p.appPackage) }
+        var goal by remember { mutableIntStateOf(5) }
+        ModalBottomSheet(onDismissRequest = { pick = false }, containerColor = MumchitColors.White) {
+            Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.create_app), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                val options = listOfNotNull(p.appPackage?.let { it to label }) + apps.filter { it.enabled && it.pkg != p.appPackage }.map { it.pkg to it.label }
+                options.forEach { (pkg, l) ->
+                    UiSelectCard(if (pkg == p.appPackage) stringResource(R.string.same_app, l) else l, { chosen = pkg }, on = chosen == pkg, mode = SelectMode.RADIO)
+                }
+                val needGoal = chosen != p.appPackage || p.criterion == "goal_days"
+                if (needGoal) app.mumchit.core.design.UiStepper(stringResource(R.string.daily_goal), goal, { goal = it }, 0, 30)
+                UiButton(stringResource(R.string.accept_this), {
+                    pick = false
+                    accept(chosen, options.firstOrNull { it.first == chosen }?.second, if (needGoal) goal else null)
+                }, enabled = chosen != null && !busy)
             }
         }
     }

@@ -299,4 +299,13 @@
     <string name="push_cheer">%1$s님이 응원을 보냈어요</string>
     <string name="push_friend_joined">%1$s님과 친구가 됐어요</string>
     <string name="push_other_device">다른 휴대폰에서 로그인했어요</string>
+    <string name="link_challenge">목록에 없는 친구와 도전하기</string>
+    <string name="link_create_head">링크로 초대할 친구와 겨뤄요</string>
+    <string name="link_first_one">링크를 먼저 받은 친구 한 명과 시작돼요</string>
+    <string name="link_make">초대 링크 만들기</string>
+    <string name="link_share_title">도전 초대 보내기</string>
+    <string name="link_share_text">멈칫에서 %1$s %2$d일 도전을 보냈어요. 누가 덜 여는지 겨뤄요.</string>
+    <string name="link_invite_head">%1$s님이 %2$d일 도전을 보냈어요</string>
+    <string name="link_invite_line">%1$s 덜 열기</string>
+    <string name="link_invite_line_bet">%1$s 덜 열기, 진 사람이 %2$s</string>
 </resources>
