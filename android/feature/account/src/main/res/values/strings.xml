@@ -169,4 +169,93 @@
         <item>지금 폰 내려놓기!</item>
         <item>잘하고 있어</item>
     </string-array>
+    <string name="challenge">도전</string>
+    <string name="view">보기</string>
+    <string name="sec_received">받은 요청</string>
+    <string name="sec_live">진행 중</string>
+    <string name="sec_sent">보낸 요청</string>
+    <string name="sec_ended">끝난 도전</string>
+    <string name="line_received">%1$s %2$d일 도전을 보냈어요</string>
+    <string name="line_waiting">%1$s %2$d일 도전, 시작 기다리는 중</string>
+    <string name="line_live">%1$s %2$d일 도전 중</string>
+    <string name="line_sent">%1$s %2$d일 도전, 수락 기다리는 중</string>
+    <string name="line_ended">%1$s %2$d일 도전 끝</string>
+    <string name="create_title">도전 만들기</string>
+    <string name="create_to">%1$s에게 도전을 보내요</string>
+    <string name="create_app">어떤 앱으로 겨룰까요</string>
+    <string name="create_days">기간</string>
+    <string name="n_days">%1$d일</string>
+    <string name="create_criterion">이기는 기준</string>
+    <string name="crit_fewer">덜 연 사람</string>
+    <string name="crit_fewer_detail">기간 동안 연 횟수가 적은 사람</string>
+    <string name="crit_goal">목표 지킨 날이 많은 사람</string>
+    <string name="crit_goal_detail">각자 정한 하루 목표 안으로 쓴 날을 세요</string>
+    <string name="crit_reduced">더 줄인 사람</string>
+    <string name="crit_reduced_detail">기록이 2주 이상 쌓이면 고를 수 있어요</string>
+    <string name="daily_goal">하루 목표(번)</string>
+    <string name="create_bet">내기 걸기</string>
+    <string name="bet_placeholder">직접 쓰기 (30자)</string>
+    <string name="bet_note">멈칫은 약속을 기록하고 끝날 때 알려주기만 해요. 돈이나 포인트는 오가지 않아요.</string>
+    <string name="fair_title">공정하게 하려고요</string>
+    <string name="fair_body">도전 중에 잠시 쉬기를 쓰거나 규칙을 바꾸면 %1$s님에게도 보여요.</string>
+    <string name="create_send">%1$s에게 도전 보내기</string>
+    <string name="err_app_in_other">이 앱은 이미 다른 도전에 걸려 있어요</string>
+    <string name="err_too_many">도전은 한 번에 정해진 수까지만 할 수 있어요</string>
+    <string name="err_closed">이미 끝난 요청이에요</string>
+    <string name="err_goal">하루 목표를 정해 주세요</string>
+    <string name="err_locked">멈칫 플러스에서 쓸 수 있어요</string>
+    <string name="invite_title">받은 도전</string>
+    <string name="invite_bubble">%1$s님이 도전을 보냈어!</string>
+    <string name="invite_head">%1$s 덜 보기 %2$d일</string>
+    <string name="bet">내기</string>
+    <string name="visible">서로 보이는 것</string>
+    <string name="visible_value">%1$s 연 횟수만</string>
+    <string name="not_restricted">%1$s 아직 제한 목록에 없어요. 수락하면 하루 %2$d번까지 그냥 열기로 추가돼요.</string>
+    <string name="accept">수락하기</string>
+    <string name="later_decline">다음에 할게요</string>
+    <string name="other_app">다른 앱으로 받을래요</string>
+    <string name="pick_note">%1$s님은 %2$s 앱으로 겨뤄요. 앱이 다르면 목표 지킨 날로 겨뤄요</string>
+    <string name="same_app">%1$s (같은 앱)</string>
+    <string name="accept_this">이 앱으로 받기</string>
+    <string name="challenge_title">%1$s %2$d일 도전</string>
+    <string name="sent_waiting">%1$s님의 수락을 기다리고 있어요</string>
+    <string name="wait_title">%1$s님과 도전이 정해졌어요</string>
+    <string name="wait_body">다음 하루 시작 때 시작해요. 그 전까지 연 횟수는 세지 않아요</string>
+    <string name="wait_cancel_note">시작 전에는 취소할 수 있어요</string>
+    <string name="live_left">%1$d일 남았어요. 이기는 기준은 %2$s이에요</string>
+    <string name="me">나</string>
+    <string name="period">기간</string>
+    <string name="by_day">날마다</string>
+    <string name="vs">%1$d 대 %2$d</string>
+    <string name="n_times">%1$d번</string>
+    <string name="n_days_kept">%1$d일</string>
+    <string name="cheer_to">%1$s에게 응원 보내기</string>
+    <string name="cancel_challenge">도전 취소</string>
+    <string name="forfeit">도전 그만두기</string>
+    <string name="cancel_q">도전을 취소할까요?</string>
+    <string name="cancel_body">%1$s님에게 취소됐다고 알려요.</string>
+    <string name="forfeit_q">도전을 그만둘까요?</string>
+    <string name="forfeit_body">그만두면 %1$s님이 이긴 것으로 끝나요. 되돌릴 수 없어요.</string>
+    <string name="result_title">%1$s %2$d일 도전 끝</string>
+    <string name="result_win">내가 이겼어!</string>
+    <string name="result_lose">아쉽게 졌어</string>
+    <string name="result_tie">비겼어!</string>
+    <string name="result_bet_they">%1$s님이 %2$s 하기로 했어요</string>
+    <string name="result_bet_me">내가 %1$s 하기로 했어요</string>
+    <string name="result_bet_tie">비겨서 \"%1$s\"는 다음으로 미뤄요</string>
+    <string name="again">한 번 더 하기</string>
+    <string name="rematch">다시 붙어보기</string>
+    <string name="void_title">%1$s님과의 도전이 끝났어요</string>
+    <string name="void_body">결과 없이 끝났어요. 지금까지의 내 기록은 그대로 남아요</string>
+    <string name="ok">확인</string>
+    <string name="range">%1$d월 %2$d일(%3$s)부터 %4$d일(%5$s)까지</string>
+    <string name="range_after_accept">수락하면 정해져요 (%1$d일)</string>
+    <string-array name="weekday_short">
+        <item>월</item><item>화</item><item>수</item><item>목</item><item>금</item><item>토</item><item>일</item>
+    </string-array>
+    <string-array name="bet_presets">
+        <item>커피 사기</item>
+        <item>소원 들어주기</item>
+        <item>밥 사기</item>
+    </string-array>
 </resources>

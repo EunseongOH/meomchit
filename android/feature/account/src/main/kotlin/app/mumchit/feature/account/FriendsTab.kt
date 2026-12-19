@@ -8,6 +8,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -22,6 +23,7 @@ import androidx.compose.ui.unit.sp
 import app.mumchit.core.account.AccountRepository
 import app.mumchit.core.account.AfterLogin
 import app.mumchit.core.account.ApiException
+import app.mumchit.core.account.ChallengeRepository
 import app.mumchit.core.data.MumchitDatabase
 import app.mumchit.core.design.Gap
 import kotlinx.coroutines.launch
@@ -29,6 +31,11 @@ import app.mumchit.core.design.Mascot
 import app.mumchit.core.design.Mood
 import app.mumchit.core.design.MumchitColors
 import io.github.jan.supabase.auth.status.SessionStatus
+
+private sealed interface Sub {
+    data class Create(val friend: app.mumchit.core.account.Friend) : Sub
+    data class Open(val challenge: app.mumchit.core.account.Challenge) : Sub
+}
 
 private sealed interface Step {
     data object Start : Step
@@ -46,6 +53,8 @@ fun FriendsTab() {
     val nickname by repo.nickname.collectAsState(initial = null)
     val provider by repo.provider.collectAsState(initial = null)
     var step by remember { mutableStateOf<Step>(Step.Start) }
+    var sub by remember { mutableStateOf<Sub?>(null) }
+    var refresh by remember { mutableIntStateOf(0) }
     val otherDevice by repo.otherDevice.collectAsState(initial = false)
     val scope = rememberCoroutineScope()
 
@@ -72,10 +81,16 @@ fun FriendsTab() {
     val pendingInvite by repo.pendingInvite.collectAsState(initial = null)
     if (loggedIn && nickname != null && step == Step.Start) {
         val code = pendingInvite
-        if (code != null) {
-            InviteReceivedScreen(code) { scope.launch { repo.setPendingInvite(null) } }
-        } else {
-            FriendsHomeScreen()
+        val myId = remember(status) { ChallengeRepository.get(context).myId() }.orEmpty()
+        val s = sub
+        when {
+            code != null -> InviteReceivedScreen(code) { scope.launch { repo.setPendingInvite(null) } }
+            s is Sub.Create -> ChallengeCreateScreen(s.friend, onBack = { sub = null }) { sub = null; refresh++ }
+            s is Sub.Open && s.challenge.status == "sent" && s.challenge.me(myId)?.accept == "pending" ->
+                ChallengeInviteScreen(s.challenge, myId, onBack = { sub = null }) { sub = null; refresh++ }
+            s is Sub.Open -> ChallengeDetailScreen(s.challenge, myId, onBack = { sub = null },
+                onCheer = { sub = null }, onAgain = { f -> sub = Sub.Create(f) }, onChanged = { sub = null; refresh++ })
+            else -> FriendsHomeScreen(onChallenge = { sub = Sub.Create(it) }, onOpen = { sub = Sub.Open(it) }, refreshKey = refresh)
         }
         return
     }

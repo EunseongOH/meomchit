@@ -40,6 +40,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.mumchit.core.account.ApiException
+import app.mumchit.core.account.Challenge
+import app.mumchit.core.account.ChallengeRepository
 import app.mumchit.core.account.Friend
 import app.mumchit.core.account.InvitePreview
 import app.mumchit.core.account.SocialRepository
@@ -63,7 +65,7 @@ private const val CHEER_MAX = 30
 
 /** FriendInvite: 친구 탭 첫 화면. 도전 목록은 다음 PR에서 더해요. */
 @Composable
-fun FriendsHomeScreen() {
+fun FriendsHomeScreen(onChallenge: (Friend) -> Unit, onOpen: (Challenge) -> Unit, refreshKey: Int = 0) {
     val context = LocalContext.current
     val social = remember { SocialRepository.get(context) }
     val scope = rememberCoroutineScope()
@@ -77,8 +79,12 @@ fun FriendsHomeScreen() {
     val shareText = stringResource(R.string.invite_share_text)
     val shareTitle = stringResource(R.string.invite_share_title)
 
-    LaunchedEffect(reload) {
+    val challengeRepo = remember { ChallengeRepository.get(context) }
+    var challenges by remember { mutableStateOf<List<Challenge>>(emptyList()) }
+    val myId = challengeRepo.myId()
+    LaunchedEffect(reload, refreshKey) {
         runCatching { social.friends() }.onSuccess { friends = it; loadFailed = false }.onFailure { loadFailed = true }
+        runCatching { challengeRepo.list() }.onSuccess { challenges = it }
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
@@ -97,6 +103,7 @@ fun FriendsHomeScreen() {
                 }
             })
         }
+        if (myId != null) ChallengeSections(challenges, myId, onOpen)
         Gap(20)
         val list = friends
         Text(stringResource(R.string.my_friends, list?.size ?: 0), fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 16.dp))
@@ -110,7 +117,8 @@ fun FriendsHomeScreen() {
                     UiAppInitial(f.nickname)
                     Spacer(Modifier.width(12.dp))
                     Text(f.nickname, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    TextButton(onClick = { cheerTo = f }) { Text(stringResource(R.string.cheer), color = MumchitColors.SkyText) }
+                    TextButton(onClick = { onChallenge(f) }) { Text(stringResource(R.string.challenge), color = MumchitColors.SkyText) }
+                    TextButton(onClick = { cheerTo = f }) { Text(stringResource(R.string.cheer), color = MumchitColors.FgSecondary) }
                     TextButton(onClick = { manage = f }) { Text(stringResource(R.string.manage), color = MumchitColors.FgSecondary) }
                 }
             }
@@ -121,6 +129,40 @@ fun FriendsHomeScreen() {
 
     manage?.let { f -> FriendManageSheet(f, onDismiss = { manage = null }, onChanged = { manage = null; reload++ }) }
     cheerTo?.let { f -> CheerSheet(f, onDismiss = { cheerTo = null }) { msg -> cheerTo = null; message = msg } }
+}
+
+/** 친구 탭의 도전 목록: 받은 요청, 진행 중과 시작 대기, 보낸 요청, 결과 */
+@Composable
+private fun ChallengeSections(list: List<Challenge>, myId: String, onOpen: (Challenge) -> Unit) {
+    val received = list.filter { c -> c.status == "sent" && c.me(myId)?.accept == "pending" }
+    val live = list.filter { it.status == "active" || it.status == "waiting" }
+    val sent = list.filter { it.status == "sent" && it.creatorId == myId }
+    val ended = list.filter { it.status == "finished" }.take(3)
+    @Composable
+    fun section(title: Int, items: List<Challenge>, line: @Composable (Challenge) -> String) {
+        if (items.isEmpty()) return
+        Gap(16)
+        Text(stringResource(title), fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 16.dp))
+        items.forEach { c ->
+            val other = c.others(myId).firstOrNull()
+            Row(Modifier.fillMaxWidth().clickable { onOpen(c) }.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                UiAppInitial(other?.nickname ?: "?")
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(other?.nickname.orEmpty(), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text(line(c), fontSize = 13.sp, color = MumchitColors.FgTertiary)
+                }
+                Text(stringResource(R.string.view), fontSize = 14.sp, color = MumchitColors.SkyText)
+            }
+        }
+    }
+    val label = { c: Challenge -> (c.members.firstOrNull { it.userId == c.creatorId }?.appLabel).orEmpty() }
+    section(R.string.sec_received, received) { c -> stringResource(R.string.line_received, label(c), c.days) }
+    section(R.string.sec_live, live) { c ->
+        if (c.status == "waiting") stringResource(R.string.line_waiting, label(c), c.days) else stringResource(R.string.line_live, label(c), c.days)
+    }
+    section(R.string.sec_sent, sent) { c -> stringResource(R.string.line_sent, label(c), c.days) }
+    section(R.string.sec_ended, ended) { c -> stringResource(R.string.line_ended, label(c), c.days) }
 }
 
 private enum class Confirm { UNFRIEND, BLOCK, REPORT }
@@ -225,7 +267,7 @@ private fun ReportSheet(friend: Friend, cheerId: String? = null, onDismiss: () -
 /** CheerSheet: 응원 보내기. 친구마다 하루 1번(개발 스펙 7.1). */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-private fun CheerSheet(friend: Friend, onDismiss: () -> Unit, onSent: (String) -> Unit) {
+internal fun CheerSheet(friend: Friend, onDismiss: () -> Unit, onSent: (String) -> Unit) {
     val context = LocalContext.current
     val social = remember { SocialRepository.get(context) }
     val scope = rememberCoroutineScope()

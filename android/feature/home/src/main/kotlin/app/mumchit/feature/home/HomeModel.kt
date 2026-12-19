@@ -5,7 +5,7 @@ import app.mumchit.core.data.RestrictedAppEntity
 
 /** 홈 화면 숫자 계산. 순수 함수라 테스트해요. */
 object HomeModel {
-    private val OPENED = setOf("PASSED", "FREE_OPEN", "EMERGENCY", "PAUSED_OPEN", "UNLOCKED_OPEN", "OUTSIDE_WINDOW")
+    private val OPENED = app.mumchit.core.data.Outcomes.OPENED
 
     data class Totals(val attempts: Int, val gaveUp: Int, val opened: Int)
 

@@ -20,6 +20,7 @@ data class SnapshotState(
     /** 앱별 적용 시간대 */
     val windows: Map<String, List<TimeWindow>> = emptyMap(),
     val zoneId: String = "UTC",
+    val challengeApps: Set<String> = emptySet(),
 ) : EngineState {
 
     /** 메모리에만 두는 값. 재부팅하면 elapsedRealtime이 0부터라 모두 끝난 것으로 봐요. */
@@ -33,8 +34,8 @@ data class SnapshotState(
 
     override fun isRestricted(pkg: String) = app(pkg) != null
 
-    // 도전과 허락된 해제는 5단계에서 채워요.
-    override fun isChallengeApp(pkg: String) = false
+    // 도전 앱은 시간대와 잠시 쉬기에서 빠져요(기능 명세 5장). 허락된 해제는 다음 PR에서 채워요.
+    override fun isChallengeApp(pkg: String) = pkg in challengeApps
 
     /** 정한 시간에만 멈칫하는 앱이 지금 시간대 밖인지. 시간대가 하나도 없으면 하루 종일로 봐요. */
     override fun outsideWindow(pkg: String, now: Now): Boolean {

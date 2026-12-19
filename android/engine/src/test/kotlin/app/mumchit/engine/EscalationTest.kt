@@ -40,4 +40,16 @@ class EscalationTest {
         assertFalse(weekend.outsideWindow("a", noonSat))
         assertFalse(night.copy(windows = emptyMap()).outsideWindow("a", noonSat))
     }
+
+    @Test fun `도전 앱은 시간대와 쉬기에서 빠져요`() {
+        val app = RestrictedAppEntity(pkg = "a", label = "A", windowMode = RestrictedAppEntity.WINDOW_WINDOWS, addedAt = 0)
+        val noonSat = Now(wallMs = 1_797_681_600_000L, elapsedMs = 1_000)
+        val s = SnapshotState(mapOf("a" to app), emptyMap(), SnapshotState.Session(),
+            pause = app.mumchit.core.data.PauseState(untilWall = Long.MAX_VALUE, startedElapsed = 0, durationMs = Long.MAX_VALUE),
+            windows = mapOf("a" to listOf(TimeWindow(TimeWindow.EVERY_DAY, 22 * 60, 7 * 60))), zoneId = "UTC", challengeApps = setOf("a"))
+        assertTrue(s.isChallengeApp("a"))
+        assertFalse(s.pauseActive("a", noonSat))
+        assertTrue(decide("a", noonSat, s) is Decision.Intervene || decide("a", noonSat, s) is Decision.Allow)
+        assertFalse(decide("a", noonSat, s) == Decision.Allow(Outcome.OUTSIDE_WINDOW))
+    }
 }
