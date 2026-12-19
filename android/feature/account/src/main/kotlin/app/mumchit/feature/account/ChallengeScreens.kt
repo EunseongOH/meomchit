@@ -1,0 +1,421 @@
+package app.mumchit.feature.account
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.mumchit.core.account.ApiException
+import app.mumchit.core.account.Challenge
+import app.mumchit.core.account.ChallengeRepository
+import app.mumchit.core.account.Friend
+import app.mumchit.core.data.MumchitDatabase
+import app.mumchit.core.data.RestrictedAppEntity
+import app.mumchit.core.design.ButtonVariant
+import app.mumchit.core.design.Gap
+import app.mumchit.core.design.Mascot
+import app.mumchit.core.design.Mood
+import app.mumchit.core.design.MumchitColors
+import app.mumchit.core.design.SelectMode
+import app.mumchit.core.design.UiBubble
+import app.mumchit.core.design.UiButton
+import app.mumchit.core.design.UiCallout
+import app.mumchit.core.design.UiListRow
+import app.mumchit.core.design.UiSelectCard
+import app.mumchit.core.design.UiStepper
+import app.mumchit.core.design.UiTextLink
+import app.mumchit.core.design.UiTopNav
+import app.mumchit.core.model.Josa
+import kotlinx.coroutines.launch
+import kotlinx.datetime.Clock
+import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.plus
+
+/** 하루 목표 범위(목표 지킨 날 기준) */
+private const val GOAL_MIN = 0
+private const val GOAL_MAX = 30
+private const val GOAL_DEFAULT = 5
+private const val BET_MAX = 30
+
+private val CHALLENGE_DAYS = listOf(3, 7, 14)
+
+@Composable
+internal fun criterionName(c: String) = stringResource(when (c) {
+    "goal_days" -> R.string.crit_goal
+    "most_reduced" -> R.string.crit_reduced
+    else -> R.string.crit_fewer
+})
+
+@Composable
+internal fun challengeError(e: Throwable): String = when ((e as? ApiException)?.code) {
+    "APP_IN_OTHER_CHALLENGE" -> stringResource(R.string.err_app_in_other)
+    "TOO_MANY_CHALLENGES" -> stringResource(R.string.err_too_many)
+    "CHALLENGE_EXPIRED", "ALREADY_STARTED", "REQUEST_CLOSED" -> stringResource(R.string.err_closed)
+    "GOAL_REQUIRED" -> stringResource(R.string.err_goal)
+    "FEATURE_LOCKED" -> stringResource(R.string.err_locked)
+    else -> stringResource(R.string.offline)
+}
+
+/** 날짜 범위 "12월 20일(일)부터 26일(토)까지" */
+@Composable
+internal fun rangeText(first: LocalDate?, days: Int): String {
+    if (first == null) return stringResource(R.string.range_after_accept, days)
+    val last = first.plus(DatePeriod(days = days - 1))
+    val names = stringArrayResource(R.array.weekday_short)
+    return stringResource(R.string.range, first.monthNumber, first.dayOfMonth, names[first.dayOfWeek.ordinal],
+        last.dayOfMonth, names[last.dayOfWeek.ordinal])
+}
+
+/** ChallengeCreate: 1:1 도전 만들기 */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ChallengeCreateScreen(friend: Friend, onBack: () -> Unit, onSent: () -> Unit) {
+    val context = LocalContext.current
+    val repo = remember { ChallengeRepository.get(context) }
+    val db = remember { MumchitDatabase.get(context) }
+    val scope = rememberCoroutineScope()
+    val apps by db.restrictedApps().observeAll().collectAsState(initial = emptyList())
+    var app by remember { mutableStateOf<RestrictedAppEntity?>(null) }
+    var days by remember { mutableIntStateOf(7) }
+    var criterion by remember { mutableStateOf("fewer_opens") }
+    var goal by remember { mutableIntStateOf(GOAL_DEFAULT) }
+    var bet by remember { mutableStateOf("") }
+    var twoWeeks by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<Throwable?>(null) }
+    LaunchedEffect(apps) { if (app == null) app = apps.firstOrNull { it.enabled } }
+    LaunchedEffect(app) { twoWeeks = app?.let { repo.hasTwoWeeks(it.pkg) } ?: false; if (!twoWeeks && criterion == "most_reduced") criterion = "fewer_opens" }
+    val name = friend.nickname
+    val chipColors = FilterChipDefaults.filterChipColors(selectedContainerColor = MumchitColors.SelectedBg)
+
+    Column(Modifier.fillMaxSize()) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            UiTopNav(onBack = onBack, title = stringResource(R.string.create_title))
+            Column(Modifier.padding(horizontal = 16.dp)) {
+                Text(stringResource(R.string.create_to, name), fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Gap(20)
+                Label(stringResource(R.string.create_app))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    apps.filter { it.enabled }.forEach { a ->
+                        FilterChip(selected = app?.pkg == a.pkg, onClick = { app = a }, label = { Text(a.label) }, colors = chipColors)
+                    }
+                }
+                Gap(16)
+                Label(stringResource(R.string.create_days))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CHALLENGE_DAYS.forEach { d ->
+                        FilterChip(selected = days == d, onClick = { days = d }, label = { Text(stringResource(R.string.n_days, d)) }, colors = chipColors)
+                    }
+                }
+                Gap(16)
+                Label(stringResource(R.string.create_criterion))
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    UiSelectCard(stringResource(R.string.crit_fewer), { criterion = "fewer_opens" }, detail = stringResource(R.string.crit_fewer_detail), on = criterion == "fewer_opens")
+                    UiSelectCard(stringResource(R.string.crit_goal), { criterion = "goal_days" }, detail = stringResource(R.string.crit_goal_detail), on = criterion == "goal_days")
+                    UiSelectCard(stringResource(R.string.crit_reduced), { criterion = "most_reduced" }, detail = stringResource(R.string.crit_reduced_detail),
+                        on = criterion == "most_reduced", disabled = !twoWeeks)
+                }
+                if (criterion == "goal_days") {
+                    Gap(8)
+                    UiStepper(stringResource(R.string.daily_goal), goal, { goal = it }, GOAL_MIN, GOAL_MAX)
+                }
+                Gap(16)
+                Label(stringResource(R.string.create_bet))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    stringArrayResource(R.array.bet_presets).forEach { b ->
+                        FilterChip(selected = bet == b, onClick = { bet = if (bet == b) "" else b }, label = { Text(b) }, colors = chipColors)
+                    }
+                }
+                OutlinedTextField(bet, { if (it.length <= BET_MAX) bet = it }, Modifier.fillMaxWidth(), singleLine = true,
+                    placeholder = { Text(stringResource(R.string.bet_placeholder)) })
+                Gap(8)
+                Text(stringResource(R.string.bet_note), fontSize = 13.sp, color = MumchitColors.FgTertiary)
+                Gap(8)
+                UiCallout(stringResource(R.string.fair_title), stringResource(R.string.fair_body, name))
+                error?.let { Gap(8); Text(challengeError(it), fontSize = 13.sp, color = MumchitColors.CriticalText) }
+                Gap(16)
+            }
+        }
+        Box(Modifier.padding(16.dp)) {
+            UiButton(stringResource(R.string.create_send, name), {
+                val a = app ?: return@UiButton
+                busy = true; error = null
+                scope.launch {
+                    runCatching {
+                        repo.create(friend.id, "duel", a.pkg, a.label, days, criterion, if (criterion == "goal_days") goal else null, bet.trim().ifEmpty { null })
+                    }.onSuccess { onSent() }.onFailure { error = it }
+                    busy = false
+                }
+            }, enabled = app != null && !busy)
+        }
+    }
+}
+
+@Composable
+private fun Label(text: String) {
+    Text(text, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
+}
+
+/** ChallengeInvite + ChallengeInviteAppPick: 받은 도전 */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ChallengeInviteScreen(challenge: Challenge, myId: String, onBack: () -> Unit, onDone: () -> Unit) {
+    val context = LocalContext.current
+    val repo = remember { ChallengeRepository.get(context) }
+    val db = remember { MumchitDatabase.get(context) }
+    val scope = rememberCoroutineScope()
+    val apps by db.restrictedApps().observeAll().collectAsState(initial = emptyList())
+    val creator = challenge.members.firstOrNull { it.userId == challenge.creatorId }
+    val theirApp = creator?.app
+    val theirLabel = creator?.appLabel ?: theirApp.orEmpty()
+    var pick by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<Throwable?>(null) }
+    val name = creator?.nickname.orEmpty()
+    val notRestricted = theirApp != null && apps.none { it.pkg == theirApp }
+
+    fun respond(accept: Boolean, app: String?, label: String?, goal: Int?) {
+        busy = true; error = null
+        scope.launch {
+            runCatching { repo.respond(challenge.id, accept, app, label, goal); repo.list() }
+                .onSuccess { onDone() }.onFailure { error = it }
+            busy = false
+        }
+    }
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        UiTopNav(onBack = onBack, title = stringResource(R.string.invite_title))
+        Column(Modifier.padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            UiBubble(stringResource(R.string.invite_bubble, name))
+            Mascot(Mood.CHEER, 120)
+            Gap(12)
+            Text(stringResource(R.string.invite_head, theirLabel, challenge.days), fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        }
+        Gap(12)
+        UiListRow(stringResource(R.string.create_criterion), value = criterionName(challenge.criterion))
+        challenge.bet?.let { UiListRow(stringResource(R.string.bet), value = it) }
+        UiListRow(stringResource(R.string.visible), value = stringResource(R.string.visible_value, theirLabel))
+        Column(Modifier.padding(16.dp)) {
+            if (notRestricted) UiCallout(null, stringResource(R.string.not_restricted, Josa.iGa(theirLabel), ChallengeRepository.DEFAULT_FREE_FOR_CHALLENGE))
+            error?.let { Gap(8); Text(challengeError(it), fontSize = 13.sp, color = MumchitColors.CriticalText) }
+            Gap(16)
+            UiButton(stringResource(R.string.accept), { respond(true, theirApp, theirLabel, null) }, enabled = !busy && theirApp != null)
+            UiButton(stringResource(R.string.later_decline), { respond(false, null, null, null) }, variant = ButtonVariant.GHOST, large = false, enabled = !busy)
+            UiTextLink(stringResource(R.string.other_app), { pick = true }, Modifier.align(Alignment.CenterHorizontally))
+        }
+    }
+
+    if (pick) {
+        var chosen by remember { mutableStateOf(theirApp) }
+        var goal by remember { mutableIntStateOf(GOAL_DEFAULT) }
+        ModalBottomSheet(onDismissRequest = { pick = false }, containerColor = MumchitColors.White) {
+            Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.create_app), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.pick_note, name, theirLabel), fontSize = 14.sp, color = MumchitColors.FgSecondary)
+                val options = (listOfNotNull(theirApp?.let { it to theirLabel }) + apps.filter { it.enabled && it.pkg != theirApp }.map { it.pkg to it.label })
+                options.forEach { (pkg, label) ->
+                    UiSelectCard(if (pkg == theirApp) stringResource(R.string.same_app, label) else label, { chosen = pkg }, on = chosen == pkg, mode = SelectMode.RADIO)
+                }
+                val different = chosen != theirApp
+                if (different || challenge.criterion == "goal_days") UiStepper(stringResource(R.string.daily_goal), goal, { goal = it }, GOAL_MIN, GOAL_MAX)
+                UiButton(stringResource(R.string.accept_this), {
+                    pick = false
+                    val label = options.firstOrNull { it.first == chosen }?.second
+                    respond(true, chosen, label, if (different || challenge.criterion == "goal_days") goal else null)
+                }, enabled = chosen != null && !busy)
+            }
+        }
+    }
+}
+
+/** ChallengeWaitStart, ChallengeLive, ChallengeResult, ChallengeVoid를 도전 상태에 따라 보여줘요. */
+@Composable
+fun ChallengeDetailScreen(challenge: Challenge, myId: String, onBack: () -> Unit, onCheer: (Friend) -> Unit, onAgain: (Friend) -> Unit, onChanged: () -> Unit) {
+    val me = challenge.me(myId)
+    val other = challenge.others(myId).firstOrNull()
+    val label = me?.appLabel ?: me?.app.orEmpty()
+    when (challenge.status) {
+        "finished" -> ResultView(challenge, myId, label, onBack, onAgain)
+        "void", "canceled" -> VoidView(other?.nickname.orEmpty(), onBack)
+        else -> LiveView(challenge, myId, label, onBack, onCheer, onChanged)
+    }
+}
+
+@Composable
+private fun LiveView(c: Challenge, myId: String, label: String, onBack: () -> Unit, onCheer: (Friend) -> Unit, onChanged: () -> Unit) {
+    val context = LocalContext.current
+    val repo = remember { ChallengeRepository.get(context) }
+    val scope = rememberCoroutineScope()
+    val me = c.me(myId)
+    val other = c.others(myId).firstOrNull()
+    var confirm by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf<Throwable?>(null) }
+    var cheerTo by remember { mutableStateOf<Friend?>(null) }
+    var notice by remember { mutableStateOf<String?>(null) }
+    val mine = c.creatorId == myId
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        UiTopNav(onBack = onBack, title = stringResource(R.string.challenge_title, label, c.days))
+        Column(Modifier.padding(horizontal = 16.dp)) {
+            when (c.status) {
+                "sent" -> Text(stringResource(R.string.sent_waiting, other?.nickname.orEmpty()), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                "waiting" -> {
+                    Text(stringResource(R.string.wait_title, other?.nickname.orEmpty()), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.wait_body), fontSize = 14.sp, color = MumchitColors.FgSecondary)
+                }
+                else -> {
+                    val left = c.endsAt?.let { ((it - Clock.System.now()).inWholeHours + 23) / 24 }?.coerceAtLeast(0) ?: 0
+                    Text(stringResource(R.string.live_left, left, criterionName(c.criterion)), fontSize = 15.sp, color = MumchitColors.FgSecondary)
+                    Gap(12)
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MumchitColors.Gray50).padding(16.dp)) {
+                        Score(stringResource(R.string.me), score(c, me), Modifier.weight(1f))
+                        Score(other?.nickname.orEmpty(), score(c, other), Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+        Gap(8)
+        UiListRow(stringResource(R.string.period), value = rangeText(me?.firstDay, c.days))
+        UiListRow(stringResource(R.string.create_criterion), value = criterionName(c.criterion))
+        c.bet?.let { UiListRow(stringResource(R.string.bet), value = it) }
+        val first = me?.firstDay
+        if (c.status == "active" && me != null && first != null) {
+            Text(stringResource(R.string.by_day), fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp, 16.dp, 16.dp, 4.dp))
+            val names = stringArrayResource(R.array.weekday_short)
+            (0 until c.days).map { first.plus(DatePeriod(days = it)) }.forEach { d ->
+                val k = d.toString()
+                val a = me.days[k]
+                val b = other?.days?.get(k)
+                if (a != null || b != null) UiListRow(names[d.dayOfWeek.ordinal] + " " + d.dayOfMonth, value = stringResource(R.string.vs, a ?: 0, b ?: 0))
+            }
+        }
+        error?.let { Text(challengeError(it), fontSize = 13.sp, color = MumchitColors.CriticalText, modifier = Modifier.padding(16.dp)) }
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (other != null && c.status == "active") UiButton(stringResource(R.string.cheer_to, other.nickname), { cheerTo = Friend(other.userId, other.nickname) })
+            notice?.let { Text(it, fontSize = 13.sp, color = MumchitColors.FgSecondary) }
+            if (mine && (c.status == "sent" || c.status == "waiting")) UiButton(stringResource(R.string.cancel_challenge), { confirm = "cancel" }, variant = ButtonVariant.WEAK)
+            if (c.status == "active") UiButton(stringResource(R.string.forfeit), { confirm = "forfeit" }, variant = ButtonVariant.GHOST, large = false)
+            if (c.status == "waiting") Text(stringResource(R.string.wait_cancel_note), fontSize = 13.sp, color = MumchitColors.FgTertiary)
+        }
+    }
+    cheerTo?.let { f -> CheerSheet(f, onDismiss = { cheerTo = null }) { msg -> cheerTo = null; notice = msg } }
+    confirm?.let { what ->
+        AlertDialog(
+            onDismissRequest = { confirm = null },
+            title = { Text(stringResource(if (what == "cancel") R.string.cancel_q else R.string.forfeit_q)) },
+            text = { Text(stringResource(if (what == "cancel") R.string.cancel_body else R.string.forfeit_body, other?.nickname.orEmpty())) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirm = null
+                    scope.launch {
+                        runCatching { if (what == "cancel") repo.cancel(c.id) else repo.forfeit(c.id) }
+                            .onSuccess { onChanged() }.onFailure { error = it }
+                    }
+                }) { Text(stringResource(if (what == "cancel") R.string.cancel_challenge else R.string.forfeit), color = MumchitColors.CriticalText) }
+            },
+            dismissButton = { TextButton(onClick = { confirm = null }) { Text(stringResource(R.string.cancel)) } },
+            containerColor = MumchitColors.White,
+        )
+    }
+}
+
+/** 기준에 맞는 지금 값: 덜 연 사람은 연 횟수, 목표 지킨 날은 지킨 날 수 */
+@Composable
+private fun score(c: Challenge, m: app.mumchit.core.account.Member?): String {
+    if (m == null) return "-"
+    return if (c.criterion == "goal_days") stringResource(R.string.n_days_kept, m.days.values.count { it <= (m.goal ?: 0) })
+    else stringResource(R.string.n_times, m.total)
+}
+
+@Composable
+private fun Score(name: String, value: String, modifier: Modifier) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(name, fontSize = 14.sp, color = MumchitColors.FgSecondary)
+        Text(value, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun ResultView(c: Challenge, myId: String, label: String, onBack: () -> Unit, onAgain: (Friend) -> Unit) {
+    val me = c.me(myId)
+    val other = c.others(myId).firstOrNull()
+    val win = me?.rank == 1 && (other?.rank ?: 2) > 1
+    val tie = me?.rank != null && me.rank == other?.rank
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+        UiTopNav(onBack = onBack, title = stringResource(R.string.result_title, label, c.days))
+        Mascot(if (win || tie) Mood.CHEER2 else Mood.CALM, 140)
+        Gap(12)
+        Text(stringResource(when { tie -> R.string.result_tie; win -> R.string.result_win; else -> R.string.result_lose }),
+            fontSize = 26.sp, fontWeight = FontWeight.Bold)
+        Gap(16)
+        Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MumchitColors.Gray50).padding(16.dp)) {
+            Score(stringResource(R.string.me), score(c, me), Modifier.weight(1f))
+            Score(other?.nickname.orEmpty(), score(c, other), Modifier.weight(1f))
+        }
+        c.bet?.let { bet ->
+            Gap(16)
+            val loser = when { tie -> null; win -> other?.nickname; else -> null }
+            Text(
+                when {
+                    tie -> stringResource(R.string.result_bet_tie, bet)
+                    loser != null -> stringResource(R.string.result_bet_they, loser, bet)
+                    else -> stringResource(R.string.result_bet_me, bet)
+                },
+                fontSize = 15.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 16.dp),
+            )
+        }
+        Gap(24)
+        Column(Modifier.padding(horizontal = 16.dp)) {
+            if (other != null) UiButton(stringResource(if (win) R.string.again else R.string.rematch), { onAgain(Friend(other.userId, other.nickname)) })
+            UiTextLink(stringResource(R.string.close), onBack, Modifier.align(Alignment.CenterHorizontally))
+        }
+    }
+}
+
+@Composable
+private fun VoidView(name: String, onBack: () -> Unit) {
+    Column(Modifier.fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        Mascot(Mood.CALM, 140)
+        Gap(16)
+        Text(stringResource(R.string.void_title, name), fontSize = 22.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        Gap(8)
+        Text(stringResource(R.string.void_body), fontSize = 15.sp, color = MumchitColors.FgSecondary, textAlign = TextAlign.Center)
+        Gap(24)
+        UiButton(stringResource(R.string.ok), onBack)
+    }
+}

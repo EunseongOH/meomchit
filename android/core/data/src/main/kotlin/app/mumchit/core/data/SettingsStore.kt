@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -22,6 +23,8 @@ data class Settings(
     val pause: PauseState? = null,
     /** 엄격 모드: 규칙을 풀거나 쉬거나 앱을 뺄 때 문장을 따라 써요 */
     val strictMode: Boolean = false,
+    /** 시작을 기다리거나 진행 중인 도전에 건 내 앱. 서버에서 받아 두고 엔진이 오프라인에서도 써요. */
+    val challengeApps: Set<String> = emptySet(),
 )
 
 /**
@@ -67,6 +70,7 @@ class SettingsStore(private val context: Context) {
     private val emergencyKey = intPreferencesKey("emergency_per_day")
     private val pauseKey = stringPreferencesKey("pause")
     private val strictKey = booleanPreferencesKey("strict_mode")
+    private val challengeAppsKey = stringSetPreferencesKey("challenge_apps")
 
     val settings: Flow<Settings> = context.dataStore.data.map { p ->
         Settings(
@@ -74,6 +78,7 @@ class SettingsStore(private val context: Context) {
             onboardingDone = p[onboardingDoneKey] ?: false,
             emergencyPerDay = p[emergencyKey] ?: Settings().emergencyPerDay,
             strictMode = p[strictKey] ?: false,
+            challengeApps = p[challengeAppsKey] ?: emptySet(),
             pause = p[pauseKey]?.let { runCatching { json.decodeFromString<PauseState>(it) }.getOrNull() },
         )
     }
@@ -84,6 +89,10 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setEmergencyPerDay(n: Int) {
         context.dataStore.edit { it[emergencyKey] = n }
+    }
+
+    suspend fun setChallengeApps(pkgs: Set<String>) {
+        context.dataStore.edit { it[challengeAppsKey] = pkgs }
     }
 
     suspend fun setStrictMode(on: Boolean) {

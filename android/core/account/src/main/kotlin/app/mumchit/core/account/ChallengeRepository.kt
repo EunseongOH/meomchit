@@ -1,0 +1,225 @@
+package app.mumchit.core.account
+
+import android.content.Context
+import app.mumchit.core.data.MumchitDatabase
+import app.mumchit.core.data.Outcomes
+import app.mumchit.core.data.RestrictedAppEntity
+import app.mumchit.core.data.SettingsStore
+import app.mumchit.core.model.dayKey
+import io.github.jan.supabase.postgrest.from
+import kotlinx.coroutines.flow.first
+import kotlinx.datetime.Clock
+import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.Instant
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+
+/** 도전 한 명. days는 날짜 키(yyyy-mm-dd)별 연 횟수예요. */
+data class Member(
+    val userId: String,
+    val nickname: String,
+    val app: String?,
+    val appLabel: String?,
+    val goal: Int?,
+    val accept: String,
+    val forfeited: Boolean,
+    val rank: Int?,
+    val firstDay: LocalDate?,
+    val days: Map<String, Int>,
+) {
+    val total: Int get() = days.values.sum()
+}
+
+data class Challenge(
+    val id: String,
+    val kind: String,
+    val creatorId: String,
+    val days: Int,
+    val criterion: String,
+    val bet: String?,
+    val status: String,
+    val viaLink: Boolean,
+    val startsAt: Instant?,
+    val endsAt: Instant?,
+    val createdAt: Instant,
+    val members: List<Member>,
+) {
+    fun me(myId: String) = members.firstOrNull { it.userId == myId }
+    fun others(myId: String) = members.filter { it.userId != myId && it.accept != "declined" }
+}
+
+/**
+ * 도전 읽기와 쓰기. 받은 도전과 진행 중 도전을 서버에서 읽고, 내 도전 앱 목록을 기기에 저장해서
+ * 엔진이 오프라인에서도 쓰게 해요. 개발 스펙 8.2, 9.2.
+ */
+class ChallengeRepository private constructor(private val context: Context) {
+    private val account = AccountRepository.get(context)
+    private val db = MumchitDatabase.get(context)
+    private val store = SettingsStore(context)
+
+    @Serializable private data class ChallengeRow(
+        val id: String, val kind: String, val creator: String, val days: Int, val criterion: String, val bet: String? = null,
+        val status: String, @SerialName("via_link") val viaLink: Boolean = false,
+        @SerialName("starts_at") val startsAt: String? = null, @SerialName("ends_at") val endsAt: String? = null,
+        @SerialName("created_at") val createdAt: String,
+    )
+    @Serializable private data class MemberRow(
+        @SerialName("challenge_id") val challengeId: String, @SerialName("user_id") val userId: String,
+        @SerialName("app_package") val app: String? = null, @SerialName("app_label") val appLabel: String? = null,
+        @SerialName("daily_goal") val goal: Int? = null, val accept: String,
+        @SerialName("forfeited_at") val forfeitedAt: String? = null, val rank: Int? = null,
+        @SerialName("first_day") val firstDay: String? = null,
+    )
+    @Serializable private data class DayRow(
+        @SerialName("challenge_id") val challengeId: String, @SerialName("user_id") val userId: String,
+        @SerialName("day_key") val dayKey: String, val opens: Int,
+    )
+    @Serializable private data class ProfileRow(val id: String, val nickname: String? = null)
+
+    fun myId(): String? = account.userId()
+
+    /** 최근 도전(끝난 것 포함 30일) */
+    suspend fun list(): List<Challenge> {
+        val sb = account.requireSupabase()
+        val rows = sb.from("challenges").select().decodeList<ChallengeRow>()
+        if (rows.isEmpty()) {
+            syncLocal(emptyList())
+            return emptyList()
+        }
+        val ids = rows.map { it.id }
+        val members = sb.from("challenge_members").select { filter { isIn("challenge_id", ids) } }.decodeList<MemberRow>()
+        val days = sb.from("challenge_days").select { filter { isIn("challenge_id", ids) } }.decodeList<DayRow>()
+        val names = sb.from("public_profiles").select { filter { isIn("id", members.map { it.userId }.distinct()) } }
+            .decodeList<ProfileRow>().associate { it.id to it.nickname }
+        val unknown = context.getString(R.string.unknown_user)
+        val result = rows.map { c ->
+            Challenge(
+                id = c.id, kind = c.kind, creatorId = c.creator, days = c.days, criterion = c.criterion, bet = c.bet,
+                status = c.status, viaLink = c.viaLink,
+                startsAt = c.startsAt?.let(Instant::parse), endsAt = c.endsAt?.let(Instant::parse), createdAt = Instant.parse(c.createdAt),
+                members = members.filter { it.challengeId == c.id }.map { m ->
+                    Member(
+                        userId = m.userId, nickname = names[m.userId] ?: unknown, app = m.app, appLabel = m.appLabel, goal = m.goal,
+                        accept = m.accept, forfeited = m.forfeitedAt != null, rank = m.rank,
+                        firstDay = m.firstDay?.let(LocalDate::parse),
+                        days = days.filter { it.challengeId == c.id && it.userId == m.userId }.associate { it.dayKey to it.opens },
+                    )
+                },
+            )
+        }.sortedByDescending { it.createdAt }
+        syncLocal(result)
+        return result
+    }
+
+    /**
+     * 내 도전 앱을 기기에 맞춰요: 엔진이 쓰는 도전 앱 목록, 제한 목록에 없으면 더하기(9.2의 4번).
+     * 도전으로 더해진 앱은 무료 한도에 세지 않아요(기능 명세 8장).
+     */
+    private suspend fun syncLocal(list: List<Challenge>) {
+        val me = myId() ?: return
+        val mine = list.filter { it.status == "waiting" || it.status == "active" }
+            .mapNotNull { c -> c.me(me)?.takeIf { it.accept == "accepted" && !it.forfeited } }
+        store.setChallengeApps(mine.mapNotNull { it.app }.toSet())
+        val restricted = db.restrictedApps().observeAll().first().associateBy { it.pkg }
+        mine.forEach { m ->
+            val pkg = m.app ?: return@forEach
+            val existing = restricted[pkg]
+            if (existing == null) {
+                db.restrictedApps().upsert(RestrictedAppEntity(pkg = pkg, label = m.appLabel ?: pkg, freeN = DEFAULT_FREE_FOR_CHALLENGE,
+                    windowMode = RestrictedAppEntity.WINDOW_ALWAYS))
+            } else if (!existing.enabled) {
+                db.restrictedApps().upsert(existing.copy(enabled = true))
+            }
+        }
+    }
+
+    /** 도전 전 14일 하루 평균(가장 많이 줄인 사람 기준). 기록이 없으면 null */
+    suspend fun baseline(pkg: String): Double? {
+        val today = today()
+        val from = today.minus(DatePeriod(days = 14))
+        val to = today.minus(DatePeriod(days = 1))
+        val first = db.attempts().firstDay(pkg)?.let(LocalDate::parse) ?: return null
+        if (first > from) return null
+        val opened = db.attempts().forApp(pkg, from.toString(), to.toString()).count { it.outcome in Outcomes.OPENED }
+        return opened / 14.0
+    }
+
+    /** "더 줄인 사람" 기준은 기록이 2주 이상 쌓여야 고를 수 있어요. */
+    suspend fun hasTwoWeeks(pkg: String) = baseline(pkg) != null
+
+    suspend fun create(friendId: String?, kind: String, app: String, label: String, days: Int, criterion: String, goal: Int?, bet: String?): String {
+        val res = account.invoke("challenge-create", buildJsonObject {
+            put("kind", kind)
+            put("members", JsonArray(listOfNotNull(friendId).map { JsonPrimitive(it) }))
+            put("days", days); put("criterion", criterion); put("app", app); put("app_label", label)
+            goal?.let { put("goal", it) }
+            bet?.let { put("bet", it) }
+            baseline(app)?.let { put("baseline", it) }
+        })
+        return res["challenge_id"]?.jsonPrimitive?.contentOrNull.orEmpty()
+    }
+
+    suspend fun respond(id: String, accept: Boolean, app: String?, label: String?, goal: Int?) {
+        account.invoke("challenge-respond", buildJsonObject {
+            put("challenge_id", id); put("accept", accept)
+            if (app != null) { put("app", app); put("app_label", label ?: app); baseline(app)?.let { put("baseline", it) } }
+            goal?.let { put("goal", it) }
+        })
+    }
+
+    suspend fun cancel(id: String) { account.invoke("challenge-cancel", buildJsonObject { put("challenge_id", id) }) }
+    suspend fun forfeit(id: String) { account.invoke("challenge-forfeit", buildJsonObject { put("challenge_id", id) }) }
+
+    /**
+     * 도전 앱의 하루 연 횟수 올리기(8.2). 오늘과 지난 날을 모두 다시 올려서 늦게 온 값도 맞춰요.
+     * 같은 날은 서버가 마지막 값으로 덮어써요.
+     */
+    suspend fun uploadDayCounts() {
+        val me = myId() ?: return
+        val device = account.deviceId()
+        val today = today()
+        list().filter { it.status == "active" }.forEach { c ->
+            val m = c.me(me) ?: return@forEach
+            val app = m.app ?: return@forEach
+            val first = m.firstDay ?: return@forEach
+            val last = minOf(today, first.plus(DatePeriod(days = c.days - 1)))
+            if (last < first) return@forEach
+            val attempts = db.attempts().forApp(app, first.toString(), last.toString())
+            var d = first
+            while (d <= last) {
+                val key = d.toString()
+                val opens = attempts.count { it.dayKey == key && it.outcome in Outcomes.OPENED }
+                runCatching {
+                    account.invoke("day-count", buildJsonObject {
+                        put("challenge_id", c.id); put("day_key", key); put("opens", opens); put("device_id", device)
+                    })
+                }
+                d = d.plus(DatePeriod(days = 1))
+            }
+        }
+    }
+
+    private suspend fun today(): LocalDate {
+        val s = store.settings.first()
+        return dayKey(Clock.System.now(), TimeZone.of(s.zoneId), s.dayStartMin)
+    }
+
+    companion object {
+        /** 도전을 받으며 새로 제한하는 앱은 하루 10번까지 그냥 열려요(화면 디자인의 받은 도전). */
+        const val DEFAULT_FREE_FOR_CHALLENGE = 10
+
+        @Volatile private var instance: ChallengeRepository? = null
+        fun get(context: Context): ChallengeRepository =
+            instance ?: synchronized(this) { instance ?: ChallengeRepository(context.applicationContext).also { instance = it } }
+    }
+}

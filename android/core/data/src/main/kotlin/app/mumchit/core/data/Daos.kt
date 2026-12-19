@@ -90,6 +90,13 @@ interface AttemptDao {
     @Query("SELECT * FROM attempt ORDER BY startedAt")
     suspend fun all(): List<AttemptEntity>
 
+    /** 한 앱의 날짜 범위 시도(도전 횟수, 도전 전 평균) */
+    @Query("SELECT * FROM attempt WHERE pkg = :pkg AND dayKey BETWEEN :from AND :to")
+    suspend fun forApp(pkg: String, from: String, to: String): List<AttemptEntity>
+
+    @Query("SELECT MIN(dayKey) FROM attempt WHERE pkg = :pkg")
+    suspend fun firstDay(pkg: String): String?
+
     /** 기록 초기화(ResetDialog)와 백업 불러오기에 써요. */
     @Query("DELETE FROM attempt")
     suspend fun deleteAll()
