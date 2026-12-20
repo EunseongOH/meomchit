@@ -273,7 +273,7 @@ class AccountRepository private constructor(private val context: Context) {
     internal fun requireSupabase(): SupabaseClient = requireClient()
     internal fun userId(): String? = client?.auth?.currentUserOrNull()?.id
 
-    /** FCM 토큰이 바뀌면 저장하고, 로그인 중이면 서버에도 알려요. */
+    /** 알림 대상 ID(Firebase 설치 ID)가 바뀌면 저장하고, 로그인 중이면 서버에도 알려요. 서버 칸 이름은 fcm_token 그대로예요. */
     suspend fun updateFcmToken(token: String) {
         context.accountStore.edit { it[fcmKey] = token }
         if (isLoggedIn) runCatching { registerDevice() }

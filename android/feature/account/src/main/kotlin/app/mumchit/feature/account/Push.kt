@@ -40,9 +40,8 @@ object Push {
                 .setGcmSenderId(AccountConfig.firebaseSenderId)
                 .build())
         }
-        FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
-            scope.launch { AccountRepository.get(context).updateFcmToken(token) }
-        }
+        // FID 방식: register()는 값을 돌려주지 않고, PushService.onRegistered로 설치 ID가 와요.
+        FirebaseMessaging.getInstance().register()
     }
 
     /** 알림 채널(개발 스펙 8.3). 엔진 채널은 잠시 쉬기 알림을 만들 때 더해요. */
@@ -58,8 +57,9 @@ object Push {
 class PushService : FirebaseMessagingService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    override fun onNewToken(token: String) {
-        scope.launch { AccountRepository.get(applicationContext).updateFcmToken(token) }
+    /** Firebase 설치 ID(FID)가 정해지거나 바뀌면 와요. 서버는 이 값으로 알림을 보내요. */
+    override fun onRegistered(installationId: String) {
+        scope.launch { AccountRepository.get(applicationContext).updateFcmToken(installationId) }
     }
 
     override fun onMessageReceived(message: RemoteMessage) {
