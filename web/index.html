@@ -3,83 +3,36 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>멈칫 초대</title>
-<meta name="robots" content="noindex">
+<title>멈칫 | 열기 전에 잠시 멈춰요</title>
+<meta name="description" content="멈칫은 고른 앱을 열 때 잠시 멈추게 해서, 휴대전화를 덜 쓰도록 돕는 앱이에요.">
+<link rel="stylesheet" href="/legal.css">
 <style>
-  :root { --fg:#1a1c20; --fg2:#555d6d; --fg3:#868b94; --sky:#4fd6f8; --skybg:#effbff; }
-  * { box-sizing: border-box; }
-  body { margin:0; font-family: 'Pretendard Variable', Pretendard, 'Noto Sans KR', system-ui, sans-serif; color:var(--fg); background:#fff; }
-  main { max-width: 420px; margin: 0 auto; padding: 32px 20px 40px; display:flex; flex-direction:column; min-height:100vh; }
-  .brand { font-weight:700; font-size:20px; }
-  h1 { font-size:24px; line-height:32px; margin:48px 0 8px; }
-  .sub { color:var(--fg2); font-size:16px; line-height:24px; margin:0; }
-  dl { margin:24px 0 0; padding:16px; border-radius:16px; background:#f7f8f9; }
-  dl div { display:flex; justify-content:space-between; padding:6px 0; font-size:15px; }
-  dt { color:var(--fg3); } dd { margin:0; font-weight:600; }
-  .spacer { flex:1; }
-  a.btn { display:block; text-align:center; text-decoration:none; font-weight:700; font-size:17px; border-radius:14px; padding:16px; margin-top:10px; }
-  .primary { background:var(--fg); color:#fff; } .secondary { background:var(--skybg); color:var(--fg); }
-  .note { color:var(--fg3); font-size:13px; text-align:center; margin-top:14px; }
+  .hero { margin:40px 0 8px; }
+  .hero h1 { font-size:30px; line-height:40px; margin:0 0 12px; }
+  .hero p { font-size:17px; line-height:27px; margin:0; }
+  .cards { display:grid; gap:12px; margin:32px 0; }
+  .card { background:var(--bg2); border-radius:16px; padding:18px 20px; }
+  .card h2 { border:0; margin:0 0 6px; padding:0; font-size:17px; }
+  .card p { margin:0; }
+  .status { display:inline-block; margin-top:20px; padding:8px 14px; border-radius:999px; background:#effbff; color:var(--fg); font-size:14px; font-weight:600; }
+  footer { margin-top:40px; font-size:13px; color:var(--fg3); line-height:22px; }
 </style>
 </head>
 <body>
 <main>
-  <div class="brand">멈칫</div>
-  <h1 id="title">초대를 확인하고 있어요</h1>
-  <p class="sub" id="line"></p>
-  <dl id="facts" hidden></dl>
-  <div class="spacer"></div>
-  <a class="btn primary" id="open" href="#">앱에서 도전 받기</a>
-  <a class="btn secondary" id="install" href="#">멈칫 설치하기</a>
-  <p class="note">앱이 안 열리면 오른쪽 위 메뉴에서 다른 브라우저로 열어주세요</p>
+  <a class="brand" href="/">멈칫</a>
+  <section class="hero">
+    <h1>열기 전에,<br>잠시 멈춰요</h1>
+    <p>멈칫은 내가 고른 앱을 열 때 잠시 멈추게 해서, 습관처럼 휴대전화를 여는 순간을 줄이도록 도와요.</p>
+    <span class="status">지금은 비공개 테스트 중이에요</span>
+  </section>
+  <div class="cards">
+    <div class="card"><h2>잠시 멈추기</h2><p>고른 앱을 열면 문장을 따라 쓰거나 1분 명상을 한 뒤에 들어가요.</p></div>
+    <div class="card"><h2>기록 보기</h2><p>언제 얼마나 멈췄는지, 실제로 덜 열었는지 한눈에 봐요.</p></div>
+    <div class="card"><h2>친구와 함께</h2><p>친구와 도전하고 응원하며 같이 줄여요. 기록은 내가 고른 만큼만 보여요.</p></div>
+  </div>
+  <nav class="links"><a href="/privacy/">개인정보처리방침</a><a href="/terms/">이용약관</a><a href="/delete-account/">계정 삭제</a></nav>
+  <footer>운영자 오은성(Sortify), 문의 <a href="mailto:euneunhanlife@naver.com">euneunhanlife@naver.com</a></footer>
 </main>
-<script src="/config.js"></script>
-<script>
-  // 초대 링크 웹 페이지(개발 스펙 8.5). /i/{code}로 들어오면 공개 미리 보기만 읽어요.
-  (function () {
-    var cfg = window.MUMCHIT || {};
-    var m = location.pathname.match(/\/i\/([A-Za-z0-9]{8})\/?$/);
-    var code = m ? m[1].toUpperCase() : null;
-    var $ = function (id) { return document.getElementById(id); };
-    var CRIT = { fewer_opens: '덜 연 사람', goal_days: '목표 지킨 날이 많은 사람', most_reduced: '더 줄인 사람' };
-    var store = 'https://play.google.com/store/apps/details?id=app.mumchit' + (code ? '&referrer=' + encodeURIComponent('invite=' + code) : '');
-    $('install').href = store;
-    $('open').href = location.href;
-
-    function fail(text) {
-      $('title').textContent = text;
-      $('line').textContent = '보낸 친구에게 새 링크를 받아 보세요.';
-      $('open').hidden = true;
-    }
-    function fact(k, v) {
-      var d = document.createElement('div');
-      var dt = document.createElement('dt'); dt.textContent = k;
-      var dd = document.createElement('dd'); dd.textContent = v;
-      d.appendChild(dt); d.appendChild(dd); $('facts').appendChild(d);
-    }
-    if (!code) return fail('열 수 없는 초대예요');
-    if (!cfg.supabaseUrl) { $('title').textContent = '멈칫에서 초대가 왔어요'; return; }
-
-    fetch(cfg.supabaseUrl + '/functions/v1/invite-preview', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', apikey: cfg.anonKey, authorization: 'Bearer ' + cfg.anonKey },
-      body: JSON.stringify({ code: code })
-    }).then(function (r) { return r.ok ? r.json() : null; }).then(function (p) {
-      if (!p || !p.valid) return fail('열 수 없는 초대예요');
-      var name = p.inviter_nickname || '친구';
-      if (p.kind === 'challenge') {
-        $('title').textContent = name + '님이 ' + p.days + '일 도전을 보냈어요';
-        $('line').textContent = p.app_label + ' 덜 열기' + (p.bet ? ', 진 사람이 ' + p.bet : '');
-        $('facts').hidden = false;
-        fact('기간', p.days + '일, 받은 다음 날부터');
-        fact('이기는 기준', CRIT[p.criterion] || '');
-      } else {
-        $('title').textContent = name + '님이 같이 줄이자고 초대했어요';
-        $('line').textContent = '링크를 받은 친구가 앱을 깔면 바로 연결돼요';
-        $('open').textContent = '앱에서 친구 하기';
-      }
-    }).catch(function () { $('title').textContent = '멈칫에서 초대가 왔어요'; });
-  })();
-</script>
 </body>
 </html>
