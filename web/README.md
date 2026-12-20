@@ -2,6 +2,7 @@
 
 초대 링크 페이지(`/i/{code}`)와 App Links 확인 파일이에요. 개발 스펙 8.5.
 
+- `index.html`: 첫 화면(서비스 소개와 약관 링크). 구글 동의 화면과 Play의 홈페이지 주소예요.
 - `404.html`: 초대 링크 페이지. Vercel에서는 `vercel.json`이 `/i/{code}`를 이 파일로 보여줘요. 주소에서 코드를 읽어 `invite-preview`로 닉네임, 앱 이름, 기간, 내기만 가져와요.
 - `config.js`: Supabase 주소와 publishable 키(공개 값).
 - `privacy/`, `terms/`: 개인정보처리방침과 이용약관. 문서 원본은 Claude 문서이고, 바꾸면 이 페이지도 같이 고쳐요.

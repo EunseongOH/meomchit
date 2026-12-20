@@ -45,8 +45,8 @@
     <string name="disclosure_body">멈칫은 접근성 서비스로 지금 어떤 앱이 열렸는지만 확인해요. 제한한 앱이 열리면 그 위에 멈칫 화면을 띄우기 위해서예요.</string>
     <string name="disclosure_not_title">확인하지 않는 것</string>
     <string name="disclosure_not_body">화면 속 글자, 입력한 내용, 메시지, 비밀번호</string>
-    <string name="disclosure_keep_title">밖으로 보내지 않는 것</string>
-    <string name="disclosure_keep_body">앱 사용 기록은 이 기기에만 저장돼요. 같이 줄이기 중인 앱의 횟수만 친구에게 보내요.</string>
+    <string name="disclosure_keep_title">기록이 저장되는 곳</string>
+    <string name="disclosure_keep_body">앱 사용 기록은 이 기기에 저장돼요. 백업을 켜면 내 계정에도 보관되고, 친구에게는 같이 줄이기 중인 앱의 횟수만 보내요.</string>
     <string name="usage_guide_title">사용 정보 접근 켜는 법</string>
     <string name="usage_guide_sub">설정 화면으로 이동하면 아래 순서대로 눌러 주세요</string>
     <string name="usage_step1">목록에서 멈칫을 찾아 눌러요</string>
