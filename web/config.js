@@ -1,5 +1,5 @@
-// 공개 설정값(anon 키는 공개돼도 되는 값이에요). 실제 프로젝트를 만들면 채워요.
+// 공개 설정값. publishable 키는 앱에도 들어가는 공개 값이에요.
 window.MUMCHIT = {
-  supabaseUrl: "",
-  anonKey: ""
+  supabaseUrl: "https://ezfqlvighxeqpioqgyar.supabase.co",
+  anonKey: "sb_publishable_reZv0MxcXjwHC2oOeC4gzg_o2D0sSxk"
 };
