@@ -1,5 +1,5 @@
 // 1분마다 pg_cron(pg_net)이 불러요. notify_queue를 꺼내 FCM으로 보내요. 개발 스펙 7.2, 8.3.
-// 사용자 요청이 아니라서 인증 대신 CRON_SECRET 헤더를 확인해요.
+// 사용자 요청이 아니라서 인증 대신 x-cron-secret 헤더를 Vault의 cron_secret과 맞춰 봐요.
 import { ApiError, adminClient } from "../_shared/http.ts";
 import { sendData } from "../_shared/fcm.ts";
 
@@ -7,9 +7,9 @@ type Row = { id: number; user_id: string; type: string; payload: Record<string, 
 
 Deno.serve(async (req) => {
   try {
-    const secret = Deno.env.get("CRON_SECRET");
-    if (!secret || req.headers.get("x-cron-secret") !== secret) throw new ApiError("UNAUTHENTICATED", 401);
     const admin = adminClient();
+    const { data: valid } = await admin.rpc("cron_secret_valid", { p_secret: req.headers.get("x-cron-secret") ?? "" });
+    if (valid !== true) throw new ApiError("UNAUTHENTICATED", 401);
     const { data, error } = await admin.rpc("notify_claim", { p_limit: 100 });
     if (error) throw error;
     const failed: number[] = [];

@@ -15,14 +15,9 @@
 5. Authentication > Sign In / Providers
    - **Kakao**: 켜고 REST API 키와 Client Secret을 넣어요. "Allow users without an email"을 켜요.
    - **Google**: 켜고 웹 클라이언트 id와 secret을 넣어요.
-6. 1분마다 푸시 보내기: SQL 편집기에서
-   ```sql
-   select cron.schedule('push_dispatch', '* * * * *', $$
-     select net.http_post(
-       url := 'https://<ref>.supabase.co/functions/v1/push-dispatch',
-       headers := jsonb_build_object('x-cron-secret', '<CRON_SECRET 값>')
-     )$$);
-   ```
+6. 1분마다 푸시 보내기: 마이그레이션이 예약 작업과 비밀 값(Vault의 `cron_secret`)을 만들어요.
+   원격 프로젝트에만 SQL 편집기에서 한 번 주소를 넣어요:
+   `select vault.create_secret('https://<ref>.supabase.co', 'project_url');`
 
 **Supabase 비밀 값** (Project Settings > Edge Functions > Secrets)
 
@@ -30,7 +25,6 @@
 |---|---|
 | `FCM_SERVICE_ACCOUNT` | Firebase 서비스 계정 JSON 전체 |
 | `PLAY_SERVICE_ACCOUNT` | Play Developer API 권한이 있는 서비스 계정 JSON 전체 |
-| `CRON_SECRET` | 아무 긴 임의 문자열 |
 | `RTDN_SECRET` | 아무 긴 임의 문자열 |
 | `INVITE_BASE_URL` | `https://<도메인>/i/` |
 
