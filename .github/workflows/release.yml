@@ -47,6 +47,16 @@ jobs:
           MUMCHIT_KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
           MUMCHIT_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
         run: ./gradlew :app:bundleRelease --no-daemon
+      - name: 서명과 설정값 확인
+        # 값은 찍지 않고, 비었는지와 서명 키 지문(공개 값)만 남겨요.
+        run: |
+          for k in MUMCHIT_SUPABASE_URL MUMCHIT_SUPABASE_ANON_KEY MUMCHIT_KAKAO_APP_KEY MUMCHIT_NAVER_CLIENT_ID \
+                   MUMCHIT_NAVER_CLIENT_SECRET MUMCHIT_GOOGLE_WEB_CLIENT_ID MUMCHIT_FIREBASE_PROJECT_ID \
+                   MUMCHIT_FIREBASE_APP_ID MUMCHIT_FIREBASE_API_KEY MUMCHIT_FIREBASE_SENDER_ID MUMCHIT_INVITE_HOST; do
+            if [ -n "${!k}" ]; then echo "설정됨: $k"; else echo "::warning::비어 있음: $k"; fi
+          done
+          aab=app/build/outputs/bundle/release/app-release.aab
+          keytool -printcert -jarfile "$aab" | grep -E "SHA256:|소유자|Owner" || echo "::warning::서명 정보가 없어요"
       - uses: actions/upload-artifact@v4
         with:
           name: mumchit-release-aab
