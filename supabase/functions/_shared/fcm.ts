@@ -14,7 +14,8 @@ export async function sendData(tokens: string[], data: Record<string, string>): 
     const res = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, {
       method: "POST",
       headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-      body: JSON.stringify({ message: { token: t, data, android: { priority: "high" } } }),
+      // 기기 등록은 Firebase 설치 ID(FID)로 해요. 등록 토큰(token 필드)은 Firebase가 지원 중단했어요.
+      body: JSON.stringify({ message: { fid: t, data, android: { priority: "high" } } }),
     });
     if (res.ok) ok = true;
     else if (res.status === 404 || res.status === 400) dead.push(t);
