@@ -26,7 +26,7 @@
 | `FCM_SERVICE_ACCOUNT` | Firebase 서비스 계정 JSON 전체 |
 | `PLAY_SERVICE_ACCOUNT` | Play Developer API 권한이 있는 서비스 계정 JSON 전체 |
 | `RTDN_SECRET` | 아무 긴 임의 문자열 |
-| `INVITE_BASE_URL` | `https://<도메인>/i/` |
+| `INVITE_BASE_URL` | `https://meomchit.sortify.kr/i/` |
 
 ## 2. 로그인 키
 
@@ -57,9 +57,9 @@ Supabase 연결값: `MUMCHIT_SUPABASE_URL`, `MUMCHIT_SUPABASE_ANON_KEY`.
 
 ## 5. 도메인과 초대 페이지
 
-1. 도메인을 정하고 `web/` 폴더를 정적 호스팅에 올려요(GitHub Pages면 `web`을 루트로).
+1. 웹은 Vercel 프로젝트 `meomchit-web`(루트 `web/`)이 main에서 자동으로 올려요. 주소는 `meomchit.sortify.kr`이고, 호스팅케이알 DNS에 CNAME `meomchit` → `cname.vercel-dns.com`을 넣었어요.
 2. `web/config.js`에 Supabase 주소와 anon 키를 넣어요.
-3. GitHub Secret `MUMCHIT_INVITE_HOST`(예: `mumchit.app`)와 Supabase 비밀 값 `INVITE_BASE_URL`을 같은 도메인으로 맞춰요.
+3. GitHub Secret `MUMCHIT_INVITE_HOST`는 `meomchit.sortify.kr`, Supabase 비밀 값 `INVITE_BASE_URL`은 `https://meomchit.sortify.kr/i/`로 맞춰요.
 
 ## 6. 출시 전 확인(개발 스펙 11장)
 
