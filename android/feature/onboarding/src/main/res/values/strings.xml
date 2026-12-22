@@ -112,4 +112,5 @@
     <string name="more_sub">켜지 않아도 멈칫은 동작해요. 켜 두면 알림과 기록이 정확해지고 휴대폰이 멈칫을 끄지 않아요.</string>
     <string name="more_cta">한 번에 켜기 (%1$d개)</string>
     <string name="more_note">하나씩 켤 때마다 멈칫으로 돌아와서 다음 것을 이어서 열어요.</string>
+    <string name="battery_more">배터리 설정이 따로 있는 휴대폰이에요? 자세히 보기</string>
 </resources>

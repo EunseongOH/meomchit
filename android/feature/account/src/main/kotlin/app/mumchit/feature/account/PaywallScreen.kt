@@ -12,6 +12,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -126,5 +127,43 @@ fun PlusWelcomeScreen(offer: PlusOffer?, onDone: () -> Unit) {
         }
         Gap(24)
         Box(Modifier.padding(horizontal = 16.dp)) { UiButton(stringResource(R.string.ok), onDone) }
+    }
+}
+
+/** SubscriptionManage: 구독 중일 때 설정의 멈칫 플러스 줄. 결제와 해지는 스토어에서 해요(기능 명세 9.1). */
+@Composable
+fun SubscriptionManageScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    val entitlements by remember { EntitlementRepository.get(context).current }.collectAsState()
+    val until = entitlements.validUntil?.let { runCatching { kotlin.time.Instant.parse(it) }.getOrNull() }
+    val date = until?.let {
+        java.text.SimpleDateFormat(stringResource(R.string.sub_date_pattern), java.util.Locale.KOREAN).format(java.util.Date(it.toEpochMilliseconds()))
+    }
+    var restored by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize()) {
+        UiTopNav(onBack = onBack, title = stringResource(R.string.sub_title))
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Mascot(Mood.CHEER, 110)
+                Gap(12)
+                Text(stringResource(R.string.sub_active), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                date?.let {
+                    Gap(4)
+                    Text(stringResource(R.string.sub_until, it), fontSize = 14.sp, color = MumchitColors.FgSecondary)
+                }
+            }
+            UiListRow(stringResource(R.string.sub_manage_play), stringResource(R.string.sub_manage_play_detail), onClick = {
+                runCatching {
+                    context.startActivity(Intent(Intent.ACTION_VIEW,
+                        Uri.parse("https://play.google.com/store/account/subscriptions?package=${context.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }
+            })
+            UiListRow(stringResource(R.string.sub_restore), stringResource(R.string.sub_restore_detail), onClick = {
+                Billing.get(context).restore(); restored = true
+            })
+            if (restored) Text(stringResource(R.string.sub_restore_started), Modifier.padding(horizontal = 16.dp), fontSize = 13.sp, color = MumchitColors.FgSecondary)
+            Gap(8)
+            Text(stringResource(R.string.sub_note), Modifier.padding(horizontal = 16.dp), fontSize = 13.sp, color = MumchitColors.FgSecondary)
+        }
     }
 }

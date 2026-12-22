@@ -34,6 +34,7 @@ export type ErrorCode =
   | "REQUEST_COOLDOWN"
   | "REQUEST_CLOSED"
   | "PURCHASE_INVALID"
+  | "CHALLENGE_ACTIVE"
   | "INTERNAL";
 
 export class ApiError extends Error {

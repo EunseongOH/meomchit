@@ -211,13 +211,37 @@ private fun MainTabs(inviteSignal: Int) {
                 val context = LocalContext.current
                 val version = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty() }
                 SettingsScreen(
-                    onBack = { nav.popBackStack() }, versionName = version, onPlus = { nav.navigate("Paywall") },
+                    onBack = { nav.popBackStack() }, versionName = version, onPlus = {
+                        // 구독 중이면 관리 화면, 아니면 안내 화면. 요금제 이름 대신 유효 기간으로 봐요.
+                        val subscribed = app.mumchit.core.data.EntitlementRepository.get(context).current.value.validUntil != null
+                        nav.navigate(if (subscribed) "SubscriptionManage" else "Paywall")
+                    },
                     onAccount = { nav.navigate("AccountInfo") },
                     onLogin = { nav.navigate(Tab.Friends.route) { launchSingleTop = true } },
                     onBackup = { nav.navigate("Backup") },
                     onAccessibility = { nav.navigate("AccessDisclosure") },
+                    onVisibility = { nav.navigate("Visibility") },
+                    onTerms = { nav.navigate("TermsList") },
+                    onSupport = { nav.navigate("Support") },
+                    onVersion = { nav.navigate("VersionInfo") },
+                    onBattery = { nav.navigate("BatteryGuide") },
                 )
             }
+            composable("Visibility") {
+                val context = LocalContext.current
+                // 도전 중(시작 대기, 진행 중)이면 "보여주지 않기"를 막아요.
+                val inChallenge by androidx.compose.runtime.produceState(false) {
+                    value = runCatching {
+                        app.mumchit.core.account.ChallengeRepository.get(context).list().any { it.status == "waiting" || it.status == "active" }
+                    }.getOrDefault(false)
+                }
+                app.mumchit.feature.settings.VisibilityScreen(onBack = { nav.popBackStack() }, inChallenge = inChallenge)
+            }
+            composable("SubscriptionManage") { app.mumchit.feature.account.SubscriptionManageScreen { nav.popBackStack() } }
+            composable("TermsList") { app.mumchit.feature.settings.TermsListScreen { nav.popBackStack() } }
+            composable("Support") { app.mumchit.feature.settings.SupportScreen({ nav.popBackStack() }, appVersion()) }
+            composable("VersionInfo") { app.mumchit.feature.settings.VersionInfoScreen({ nav.popBackStack() }, appVersion()) }
+            composable("BatteryGuide") { app.mumchit.feature.settings.BatteryGuideScreen { nav.popBackStack() } }
             composable("AccessDisclosure") {
                 // 공개 안내와 켜는 방법을 한 화면에서 보여 주고, 켜지면 앞 화면으로 돌아가요.
                 AccessSetupScreen(onBack = { nav.popBackStack() }, step = null) { nav.popBackStack() }
@@ -226,6 +250,7 @@ private fun MainTabs(inviteSignal: Int) {
                 RecommendedPermissionsScreen(
                     onBack = { nav.popBackStack() }, step = null, onDone = { nav.popBackStack() },
                     laterLabel = OnboardingR.string.later,
+                    onBatteryGuide = { nav.navigate("BatteryGuide") },
                 )
             }
             composable(Tab.Friends.route) { FriendsTab() }
@@ -246,3 +271,10 @@ private fun MainTabs(inviteSignal: Int) {
     }
 }
 
+
+
+@Composable
+private fun appVersion(): String {
+    val context = LocalContext.current
+    return remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty() }
+}
