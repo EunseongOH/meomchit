@@ -178,11 +178,24 @@ private fun MainTabs(inviteSignal: Int) {
                     onPermissionsMore = { nav.navigate("PermissionMore") },
                 )
             }
-            composable(Tab.Records.route) { RecordsScreen() }
+            composable(Tab.Records.route) {
+                RecordsScreen(
+                    onApp = { pkg -> nav.navigate("AppHistory/$pkg") },
+                    together = {
+                        app.mumchit.feature.account.RecordsTogether(onFriends = {
+                            nav.navigate(Tab.Friends.route) { popUpTo(Tab.Home.route) { saveState = true }; launchSingleTop = true; restoreState = true }
+                        })
+                    },
+                )
+            }
+            composable("AppHistory/{pkg}") { e ->
+                app.mumchit.feature.home.AppHistoryScreen(e.arguments?.getString("pkg").orEmpty(), onBack = { nav.popBackStack() }, onPlus = { nav.navigate("Paywall") })
+            }
             composable(Tab.Sentences.route) {
                 SentencesScreen(
                     onAll = { nav.navigate("MySentences") },
                     onWrite = { nav.navigate("SentenceWrite") },
+                    onPack = { nav.navigate("PackDetail") },
                     onEdit = { id -> nav.navigate("SentenceEdit/$id") },
                 )
             }
@@ -190,6 +203,7 @@ private fun MainTabs(inviteSignal: Int) {
                 MySentencesScreen(onBack = { nav.popBackStack() }, onWrite = { nav.navigate("SentenceWrite") },
                     onEdit = { id -> nav.navigate("SentenceEdit/$id") })
             }
+            composable("PackDetail") { app.mumchit.feature.sentences.PackDetailScreen { nav.popBackStack() } }
             composable("SentenceWrite") { SentenceWriteScreen(id = null, onBack = { nav.popBackStack() }) }
             composable("SentenceEdit/{id}") { e -> SentenceWriteScreen(id = e.arguments?.getString("id"), onBack = { nav.popBackStack() }) }
             composable("AppRule/{pkg}") { e ->

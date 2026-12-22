@@ -371,4 +371,19 @@
     <string name="sub_restore_detail">같은 Play 계정의 구독을 다시 찾아와요</string>
     <string name="sub_restore_started">구독을 다시 확인하고 있어요. 잠시 뒤 반영돼요.</string>
     <string name="sub_note">앱을 지워도 구독은 해지되지 않아요.</string>
+    <string name="together_offline">인터넷에 연결되면 같이 한 기록을 볼 수 있어요</string>
+    <string name="together_empty_title">친구와 같이 줄인 기록이 여기에 모여요</string>
+    <string name="together_empty_body">같은 앱을 두고 누가 덜 여는지 겨뤄 봐요. 연 횟수만 친구에게 보여요.</string>
+    <string name="together_go_friends">친구와 도전하러 가기</string>
+    <string name="together_done">끝난 도전</string>
+    <string name="together_wins">이긴 도전</string>
+    <string name="together_live">진행 중</string>
+    <string name="together_group_n">%1$d명이 함께</string>
+    <string name="together_in_progress">진행 중</string>
+    <string name="together_win">이겼어요</string>
+    <string name="together_tie">비겼어요</string>
+    <string name="together_lose">졌어요</string>
+    <string name="together_rank">%1$d위</string>
+    <string name="together_line_title">%1$s %2$d일 도전</string>
+    <string name="n_count">%1$d개</string>
 </resources>
