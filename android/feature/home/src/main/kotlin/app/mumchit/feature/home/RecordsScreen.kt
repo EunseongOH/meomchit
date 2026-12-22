@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.sp
 import app.mumchit.core.data.MumchitDatabase
 import app.mumchit.core.design.Gap
 import app.mumchit.core.design.MumchitColors
+import app.mumchit.core.design.UiAppIcon
 import app.mumchit.core.design.UiAppInitial
 import app.mumchit.engine.EngineRuntime
 import kotlinx.datetime.DatePeriod
@@ -85,7 +86,7 @@ fun RecordsScreen() {
         HomeModel.rows(apps, attempts).forEach { r ->
             val all = attempts.count { it.pkg == r.app.pkg && it.outcome != "PENDING" }
             Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                UiAppInitial(r.app.label)
+                UiAppIcon(r.app.pkg, r.app.label)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(r.app.label, fontSize = 16.sp, fontWeight = FontWeight.Bold)

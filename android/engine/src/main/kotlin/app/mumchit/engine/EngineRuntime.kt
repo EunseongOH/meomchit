@@ -10,6 +10,7 @@ import app.mumchit.core.model.TimeWindow
 import app.mumchit.core.data.Settings
 import app.mumchit.core.data.SettingsStore
 import app.mumchit.core.model.dayKey
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -27,11 +28,14 @@ import java.util.UUID
  * 엔진의 상태를 들고 있는 곳. 네트워크를 부르지 않아요.
  * 접근성 서비스와 멈칫 화면이 같은 인스턴스를 써요.
  */
-class EngineRuntime private constructor(context: Context) {
+class EngineRuntime private constructor(private val appContext: Context) {
 
-    private val db = MumchitDatabase.get(context)
-    private val settingsStore = SettingsStore(context)
-    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val db = MumchitDatabase.get(appContext)
+    private val settingsStore = SettingsStore(appContext)
+    // 한 번의 판정 오류가 앱과 접근성 서비스를 함께 멈추지 않게 기록만 하고 넘어가요.
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default + CoroutineExceptionHandler { _, e ->
+        app.mumchit.core.data.CrashLog.write(appContext, "engine", e)
+    })
 
     private val apps = MutableStateFlow<Map<String, RestrictedAppEntity>>(emptyMap())
     private val windows = MutableStateFlow<Map<String, List<TimeWindow>>>(emptyMap())

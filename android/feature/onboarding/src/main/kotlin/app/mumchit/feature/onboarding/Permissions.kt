@@ -34,11 +34,14 @@ data class PermissionStatus(
 
 object SettingsIntents {
     private fun Intent.task() = addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    fun accessibility() = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).task()
     fun usage(context: Context) = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, Uri.parse("package:${context.packageName}")).task()
     fun usageFallback() = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).task()
     fun notifications(context: Context) = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
         .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName).task()
-    /** 목록 화면으로 보내요. 앱이 직접 예외를 요청하는 방식은 Play 정책상 쓰지 않아요. */
-    fun battery() = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).task()
+    /**
+     * 앱 정보 화면으로 보내요. 삼성은 여기의 배터리 항목에서 "제한 없음"을 고르면 돼요.
+     * 앱이 직접 예외를 요청하는 방식은 Play 정책상 쓰지 않아요.
+     */
+    fun battery(context: Context) = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")).task()
+    fun batteryFallback() = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).task()
 }

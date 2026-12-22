@@ -56,7 +56,7 @@ fun OnboardingFlow(onFinished: () -> Unit, onPaywall: () -> Unit) {
             val context = androidx.compose.ui.platform.LocalContext.current
             AccessDisclosureScreen(onLater = back) {
                 // 동의한 뒤에만 시스템 설정으로 보내요(Play 접근성 정책).
-                context.startActivity(SettingsIntents.accessibility())
+                app.mumchit.engine.AccessibilitySettings.open(context)
                 nav.popBackStack()
             }
         }

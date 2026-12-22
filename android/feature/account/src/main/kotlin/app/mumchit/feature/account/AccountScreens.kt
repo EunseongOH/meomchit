@@ -1,5 +1,15 @@
 package app.mumchit.feature.account
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -77,7 +87,6 @@ fun FriendStartScreen(onResult: (AfterLogin) -> Unit) {
     val context = LocalContext.current
     val repo = remember { AccountRepository.get(context) }
     val scope = rememberCoroutineScope()
-    var more by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val failed = stringResource(R.string.login_failed)
@@ -96,8 +105,9 @@ fun FriendStartScreen(onResult: (AfterLogin) -> Unit) {
                 onResult(result)
             } catch (_: LoginCanceled) {
                 // 창을 닫았으면 아무 말도 하지 않아요.
-            } catch (_: Exception) {
-                error = failed
+            } catch (e: Exception) {
+                // 테스트 중 원인을 알 수 있게 오류 종류를 작게 덧붙여요. 토큰이나 개인정보는 들어 있지 않아요.
+                error = failed + "\n(" + (e::class.simpleName ?: "Error") + (e.message?.let { ": " + it.take(80) } ?: "") + ")"
             } finally {
                 busy = false
             }
@@ -122,15 +132,19 @@ fun FriendStartScreen(onResult: (AfterLogin) -> Unit) {
         }
         Gap(32)
         ProviderButton(stringResource(R.string.kakao), AccountConfig.kakaoReady, busy, kakao = true) { login(LoginProvider.KAKAO) }
-        Gap(8)
-        if (!more) {
-            UiTextLink(stringResource(R.string.other_ways), { more = true })
-        } else {
-            ProviderButton(stringResource(R.string.naver), AccountConfig.naverReady, busy) { login(LoginProvider.NAVER) }
-            Gap(8)
-            ProviderButton(stringResource(R.string.google), AccountConfig.googleReady, busy) { login(LoginProvider.GOOGLE) }
+        Gap(16)
+        // 디자인 캔버스 FriendStart: 다른 방법은 구분선 아래 둥근 버튼으로 둬요.
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f).height(1.dp).background(MumchitColors.Line))
+            Text(stringResource(R.string.other_ways), Modifier.padding(horizontal = 10.dp), fontSize = 12.sp, color = MumchitColors.FgTertiary)
+            Box(Modifier.weight(1f).height(1.dp).background(MumchitColors.Line))
         }
-        error?.let { Gap(8); Text(it, fontSize = 13.sp, color = MumchitColors.CriticalText) }
+        Gap(12)
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            RoundProvider(stringResource(R.string.naver), BrandMark.NAVER, AccountConfig.naverReady && !busy) { login(LoginProvider.NAVER) }
+            RoundProvider(stringResource(R.string.google), BrandMark.GOOGLE, AccountConfig.googleReady && !busy) { login(LoginProvider.GOOGLE) }
+        }
+        error?.let { Gap(8); Text(it, fontSize = 13.sp, color = MumchitColors.CriticalText, textAlign = TextAlign.Center) }
         if (!AccountConfig.serverReady) {
             Gap(12)
             Text(stringResource(R.string.not_ready), fontSize = 13.sp, color = MumchitColors.FgTertiary, textAlign = TextAlign.Center)
@@ -147,12 +161,59 @@ private fun ProviderButton(label: String, ready: Boolean, busy: Boolean, kakao: 
         onClick = onClick,
         enabled = ready && !busy,
         modifier = Modifier.fillMaxWidth().height(52.dp),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(12.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = if (kakao) MumchitColors.Kakao else MumchitColors.Gray100,
-            contentColor = MumchitColors.Fg,
+            contentColor = if (kakao) Color(0xFF191919) else MumchitColors.Fg,
         ),
-    ) { Text(if (ready) label else stringResource(R.string.provider_not_ready, label), fontSize = 16.sp, fontWeight = FontWeight.Bold) }
+    ) {
+        if (kakao) {
+            Icon(BrandMark.KAKAO.vector(), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+        }
+        Text(if (ready) label else stringResource(R.string.provider_not_ready, label), fontSize = 17.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+/** 로그인 공급자 로고. 디자인 캔버스 FriendStart의 경로 그대로예요. */
+private enum class BrandMark(val viewport: Float, val paths: List<Pair<Long, String>>) {
+    KAKAO(24f, listOf(0xFF191919 to "M12 4C7 4 3 7.1 3 11c0 2.5 1.6 4.6 4.1 5.9L6.2 20.3c-.1.3.3.6.6.4l4-2.7c.4 0 .8.1 1.2.1 5 0 9-3.1 9-7S17 4 12 4z")),
+    NAVER(20f, listOf(0xFFFFFFFF to "M13.6 10.7 6.1 0H0v20h6.4V9.3L13.9 20H20V0h-6.4z")),
+    GOOGLE(48f, listOf(
+        0xFFEA4335 to "M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.7 17.7 9.5 24 9.5z",
+        0xFF4285F4 to "M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z",
+        0xFFFBBC05 to "M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.6 10.7l7.9-6.1z",
+        0xFF34A853 to "M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.2-13.5-10l-7.9 6.1C6.6 42.6 14.6 48 24 48z",
+    ));
+
+    fun vector(): androidx.compose.ui.graphics.vector.ImageVector =
+        androidx.compose.ui.graphics.vector.ImageVector.Builder(
+            defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = viewport, viewportHeight = viewport,
+        ).apply {
+            paths.forEach { (color, d) ->
+                addPath(
+                    pathData = androidx.compose.ui.graphics.vector.PathParser().parsePathString(d).toNodes(),
+                    fill = androidx.compose.ui.graphics.SolidColor(Color(color)),
+                )
+            }
+        }.build()
+}
+
+/** 다른 방법으로 시작하기: 48dp 원형 버튼. 글자 대신 로고만 보여서 이름은 설명으로 읽어 줘요. */
+@Composable
+private fun RoundProvider(label: String, mark: BrandMark, enabled: Boolean, onClick: () -> Unit) {
+    val naver = mark == BrandMark.NAVER
+    Box(
+        Modifier.size(48.dp).clip(androidx.compose.foundation.shape.CircleShape)
+            .background(if (naver) Color(0xFF03C75A) else MumchitColors.White)
+            .then(if (naver) Modifier else Modifier.border(1.dp, Color(0x23000F33), androidx.compose.foundation.shape.CircleShape))
+            .clickable(enabled = enabled, onClickLabel = label, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
+            .semantics { contentDescription = label }
+            .alpha(if (enabled) 1f else 0.4f),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(mark.vector(), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(if (naver) 18.dp else 20.dp))
+    }
 }
 
 /** TermsAgree: 약관 동의 */
@@ -402,7 +463,7 @@ fun DeleteAccountScreen(onBack: () -> Unit, onDone: () -> Unit) {
                     Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.delete_input)) }, singleLine = true,
                 )
                 Text(stringResource(R.string.no_paste), fontSize = 13.sp, color = MumchitColors.FgTertiary)
-                error?.let { Gap(8); Text(it, fontSize = 13.sp, color = MumchitColors.CriticalText) }
+                error?.let { Gap(8); Text(it, fontSize = 13.sp, color = MumchitColors.CriticalText, textAlign = TextAlign.Center) }
                 Gap(24)
                 UiButton(stringResource(R.string.delete_do), {
                     busy = true

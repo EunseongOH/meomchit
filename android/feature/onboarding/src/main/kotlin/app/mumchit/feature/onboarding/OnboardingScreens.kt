@@ -48,6 +48,7 @@ import app.mumchit.core.design.Mood
 import app.mumchit.core.design.MumchitColors
 import app.mumchit.core.design.PermissionState
 import app.mumchit.core.design.SelectMode
+import app.mumchit.core.design.UiAppIcon
 import app.mumchit.core.design.UiAppInitial
 import app.mumchit.core.design.UiBubble
 import app.mumchit.core.design.UiButton
@@ -142,6 +143,16 @@ fun GoalScreen(draft: OnboardingDraft, onChange: ((OnboardingDraft) -> Onboardin
     }
 }
 
+/** 권장 권한을 켤 차례. 앞에서부터 꺼진 것 하나를 골라요. */
+private enum class NextPerm { USAGE, NOTIFICATIONS, BATTERY }
+
+private fun PermissionStatus.nextRecommended(): NextPerm? = when {
+    !usage -> NextPerm.USAGE
+    !notifications -> NextPerm.NOTIFICATIONS
+    !battery -> NextPerm.BATTERY
+    else -> null
+}
+
 @Composable
 fun PermissionScreen(onBack: () -> Unit, onDisclosure: () -> Unit, onUsageGuide: () -> Unit, onNext: () -> Unit) {
     val context = LocalContext.current
@@ -152,7 +163,24 @@ fun PermissionScreen(onBack: () -> Unit, onDisclosure: () -> Unit, onUsageGuide:
         onPauseOrDispose { }
     }
     val granted = stringResource(R.string.granted)
-    fun open(intent: android.content.Intent) = try { context.startActivity(intent) } catch (_: ActivityNotFoundException) { }
+    fun open(vararg intents: android.content.Intent) {
+        for (intent in intents) {
+            try { context.startActivity(intent); return } catch (_: ActivityNotFoundException) { }
+        }
+    }
+    // Android 13부터 알림은 앱 안에서 바로 묻는 창으로 켜요. 이미 거절했으면 설정 화면으로 보내요.
+    val notifLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+    ) { ok ->
+        status = PermissionStatus.read(context)
+        if (!ok) open(SettingsIntents.notifications(context))
+    }
+    fun openUsage() = open(SettingsIntents.usage(context), SettingsIntents.usageFallback())
+    fun openNotifications() {
+        if (android.os.Build.VERSION.SDK_INT >= 33) notifLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        else open(SettingsIntents.notifications(context))
+    }
+    fun openBattery() = open(SettingsIntents.battery(context), SettingsIntents.batteryFallback())
 
     Column(Modifier.fillMaxSize()) {
         UiTopNav(onBack = onBack, step = "2/5")
@@ -164,20 +192,41 @@ fun PermissionScreen(onBack: () -> Unit, onDisclosure: () -> Unit, onUsageGuide:
             Gap(8)
             UiSectionLabel(stringResource(R.string.recommended))
             UiPermissionRow(stringResource(R.string.perm_usage), stringResource(R.string.perm_usage_detail),
-                if (status.usage) PermissionState.GRANTED else PermissionState.NEEDED, onUsageGuide, granted)
+                if (status.usage) PermissionState.GRANTED else PermissionState.NEEDED, { openUsage() }, granted)
             UiPermissionRow(stringResource(R.string.perm_notif), stringResource(R.string.perm_notif_detail),
-                if (status.notifications) PermissionState.GRANTED else PermissionState.NEEDED, { open(SettingsIntents.notifications(context)) }, granted)
+                if (status.notifications) PermissionState.GRANTED else PermissionState.NEEDED, { openNotifications() }, granted)
             UiPermissionRow(stringResource(R.string.perm_battery), stringResource(R.string.perm_battery_detail),
-                if (status.battery) PermissionState.GRANTED else PermissionState.NEEDED, { open(SettingsIntents.battery()) }, granted)
+                if (status.battery) PermissionState.GRANTED else PermissionState.NEEDED, { openBattery() }, granted)
             Gap(12)
             Text(stringResource(R.string.perm_auto_next), Modifier.padding(horizontal = 16.dp), fontSize = 13.sp, color = MumchitColors.FgTertiary)
+            Gap(4)
+            UiTextLink(stringResource(R.string.usage_guide_link), onUsageGuide)
         }
         BottomArea {
-            val left = status.requiredLeft
-            UiButton(
-                if (left == 0) stringResource(R.string.next) else stringResource(R.string.perm_left, left),
-                onNext, enabled = left == 0,
-            )
+            val next = status.nextRecommended()
+            when {
+                // 필수 권한부터: 공개 안내를 거쳐 멈칫 항목 화면으로 바로 가요.
+                !status.accessibility -> UiButton(stringResource(R.string.perm_cta_access), onDisclosure)
+                next != null -> {
+                    val name = stringResource(when (next) {
+                        NextPerm.USAGE -> R.string.perm_usage
+                        NextPerm.NOTIFICATIONS -> R.string.perm_notif
+                        NextPerm.BATTERY -> R.string.perm_battery
+                    })
+                    UiButton(stringResource(R.string.perm_cta_next, name), {
+                        when (next) {
+                            NextPerm.USAGE -> openUsage()
+                            NextPerm.NOTIFICATIONS -> openNotifications()
+                            NextPerm.BATTERY -> openBattery()
+                        }
+                    })
+                    Gap(4)
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        UiTextLink(stringResource(R.string.perm_skip), onNext)
+                    }
+                }
+                else -> UiButton(stringResource(R.string.next), onNext)
+            }
         }
     }
 }
@@ -285,7 +334,7 @@ private fun AppRow(app: InstalledApp, on: Boolean, disabled: Boolean, onClick: (
         if (m >= 60) stringResource(R.string.avg_hm, m / 60, m % 60) else stringResource(R.string.avg_m, m)
     }
     UiSelectCard(app.label, onClick, detail = avg, on = on, mode = SelectMode.CHECK, disabled = disabled,
-        leading = { UiAppInitial(app.label) })
+        leading = { UiAppIcon(app.pkg, app.label) })
 }
 
 @Composable

@@ -38,6 +38,7 @@ import app.mumchit.core.data.SettingsStore
 import app.mumchit.core.design.Gap
 import app.mumchit.core.design.MumchitColors
 import app.mumchit.core.design.SelectMode
+import app.mumchit.core.design.UiAppIcon
 import app.mumchit.core.design.UiAppInitial
 import app.mumchit.core.design.UiButton
 import app.mumchit.core.design.UiCallout
@@ -119,7 +120,7 @@ fun AppRuleScreen(pkg: String, onBack: () -> Unit, onWindows: () -> Unit, onRemo
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             UiTopNav(onBack = onBack, title = label)
             Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                UiAppInitial(label, sizeDp = 48)
+                UiAppIcon(pkg, label, sizeDp = 48)
                 Spacer(Modifier.width(12.dp))
                 Column {
                     Text(label, fontSize = 20.sp, fontWeight = FontWeight.Bold)

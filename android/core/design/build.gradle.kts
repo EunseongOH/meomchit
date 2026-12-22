@@ -21,6 +21,8 @@ dependencies {
     api(libs.compose.material3)
     api(libs.compose.material.icons.core)
     api(libs.compose.ui.tooling.preview)
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.kotlinx.coroutines.android)
     debugImplementation(libs.compose.ui.tooling)
 }
 kotlin {

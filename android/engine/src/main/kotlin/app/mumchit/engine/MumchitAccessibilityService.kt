@@ -36,6 +36,15 @@ class MumchitAccessibilityService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
+        if (!::runtime.isInitialized) runtime = EngineRuntime.get(this)
+        try {
+            handle(event)
+        } catch (e: Exception) {
+            app.mumchit.core.data.CrashLog.write(this, "accessibility", e)
+        }
+    }
+
+    private fun handle(event: AccessibilityEvent) {
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
         if (pkg == packageName || pkg in ignored) return

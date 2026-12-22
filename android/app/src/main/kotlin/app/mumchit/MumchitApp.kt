@@ -7,6 +7,7 @@ import app.mumchit.feature.account.Push
 class MumchitApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        app.mumchit.core.data.CrashLog.install(this)
         Push.init(this)
     }
 }
