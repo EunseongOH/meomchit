@@ -7,7 +7,7 @@
 - `config.js`: Supabase 주소와 publishable 키(공개 값).
 - `privacy/`, `terms/`: 개인정보처리방침과 이용약관. 문서 원본은 Claude 문서이고, 바꾸면 이 페이지도 같이 고쳐요.
 - `delete-account/`: 계정 삭제 안내(Play 데이터 보안 양식에 넣는 주소).
-- `.well-known/assetlinks.json`: 지금은 업로드 키 SHA-256만 들어 있어요. 첫 빌드를 Play에 올린 뒤 Play Console > 앱 무결성의 **앱 서명 키** SHA-256을 목록에 더해야 Play에서 받은 앱에서도 링크가 바로 열려요.
+- `.well-known/assetlinks.json`: Play 앱 서명 키 SHA-256(Play에서 받은 앱)과 업로드 키 SHA-256(직접 설치한 시험판)이 들어 있어요.
 - 설치 버튼은 Play 스토어 주소에 `referrer=invite%3D{code}`를 붙여요. 앱은 첫 실행 때 설치 리퍼러에서 코드를 읽어요.
 
 도메인이 정해지면 앱의 `MUMCHIT_INVITE_HOST`와 서버의 `INVITE_BASE_URL`을 같은 값으로 맞춰요.

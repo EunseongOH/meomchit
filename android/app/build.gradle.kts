@@ -15,6 +15,8 @@ android {
         // CI가 실행 번호로 올려요. Play는 같은 versionCode를 두 번 받지 않아요.
         versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 1
         versionName = "0.1.0"
+        // 라이브러리의 네이티브 코드가 비정상 종료될 때 Play Console에서 원인을 볼 수 있게 기호 표를 AAB에 넣어요.
+        ndk { debugSymbolLevel = "SYMBOL_TABLE" }
         // 카카오 계정 로그인에서 돌아올 스킴(kakao{앱 키}). 키가 없으면 쓰이지 않는 값이에요.
         val kakaoKey = System.getenv("MUMCHIT_KAKAO_APP_KEY") ?: (findProperty("MUMCHIT_KAKAO_APP_KEY") as String?) ?: ""
         manifestPlaceholders["kakaoScheme"] = "kakao" + kakaoKey.ifBlank { "none" }
