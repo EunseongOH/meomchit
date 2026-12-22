@@ -102,7 +102,7 @@ private fun ChallengeLine(c: Challenge, myId: String, onOpen: () -> Unit) {
         c.status != "finished" -> stringResource(R.string.together_in_progress)
         me?.rank == 1 && others.none { it.rank == 1 } -> stringResource(R.string.together_win)
         me?.rank != null && others.any { it.rank == me.rank } && c.kind != "group" -> stringResource(R.string.together_tie)
-        c.kind == "group" && me?.rank != null -> stringResource(R.string.together_rank, me.rank)
+        c.kind == "group" && me?.rank != null -> stringResource(R.string.together_rank, me.rank ?: 0)
         else -> stringResource(R.string.together_lose)
     }
     androidx.compose.foundation.layout.Row(

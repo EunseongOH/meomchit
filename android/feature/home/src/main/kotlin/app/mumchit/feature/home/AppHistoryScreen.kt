@@ -34,6 +34,7 @@ import app.mumchit.core.design.MumchitColors
 import app.mumchit.core.design.MumchitType
 import app.mumchit.core.design.UiAppIcon
 import app.mumchit.core.design.UiCallout
+import app.mumchit.core.design.UiTextLink
 import app.mumchit.core.design.UiSectionDivider
 import app.mumchit.core.design.UiTopNav
 import app.mumchit.core.model.entitlement.Feature
@@ -92,7 +93,7 @@ fun AppHistoryScreen(pkg: String, onBack: () -> Unit, onPlus: () -> Unit) {
                 Gap(12)
                 Column(Modifier.padding(horizontal = 16.dp)) {
                     UiCallout(stringResource(R.string.history_locked_title), stringResource(R.string.history_locked_body), brand = true)
-                    app.mumchit.core.design.UiTextLink(stringResource(R.string.history_locked_cta), onPlus)
+                    UiTextLink(stringResource(R.string.history_locked_cta), onPlus)
                 }
             }
             UiSectionDivider()
