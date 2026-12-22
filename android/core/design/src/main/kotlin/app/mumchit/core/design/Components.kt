@@ -21,10 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -32,6 +28,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,6 +44,11 @@ import androidx.compose.ui.unit.sp
 
 enum class ButtonVariant { NEUTRAL, BRAND, WEAK, GHOST, CRITICAL }
 
+/**
+ * 버튼. 상태마다 색이 달라요(디자인 시스템 Button 상태).
+ * 기본: 진한 바탕 흰 글자 / 누름: 한 단계 더 진하게 / 비활성: 연회색 바탕 회색 글자 / 진행 중: 글자 대신 작은 로딩.
+ * 되돌릴 수 없는 동작(CRITICAL)도 빨간 바탕 대신 붉은 기 도는 흰 바탕에 붉은 글자로 조용하게 보여요.
+ */
 @Composable
 fun UiButton(
     label: String,
@@ -55,25 +57,38 @@ fun UiButton(
     variant: ButtonVariant = ButtonVariant.NEUTRAL,
     enabled: Boolean = true,
     large: Boolean = true,
+    loading: Boolean = false,
 ) {
-    val (bg, fg) = when (variant) {
-        ButtonVariant.NEUTRAL -> MumchitColors.NeutralCta to MumchitColors.White
-        ButtonVariant.BRAND -> MumchitColors.Sky to MumchitColors.Fg
-        ButtonVariant.WEAK -> MumchitColors.Gray100 to MumchitColors.Fg
-        ButtonVariant.GHOST -> Color.Transparent to MumchitColors.FgSecondary
-        ButtonVariant.CRITICAL -> MumchitColors.Critical to MumchitColors.White
+    val source = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val (bg, pressedBg, fg) = when (variant) {
+        ButtonVariant.NEUTRAL -> Triple(MumchitColors.NeutralCta, MumchitColors.NeutralCtaPressed, MumchitColors.White)
+        ButtonVariant.BRAND -> Triple(MumchitColors.Sky, MumchitColors.SkyPressed, MumchitColors.Fg)
+        ButtonVariant.WEAK -> Triple(MumchitColors.Gray100, MumchitColors.WeakPressed, MumchitColors.Fg)
+        ButtonVariant.GHOST -> Triple(Color.Transparent, MumchitColors.Gray100, MumchitColors.FgSecondary)
+        ButtonVariant.CRITICAL -> Triple(MumchitColors.CriticalWeakBg, MumchitColors.CriticalWeakPressed, MumchitColors.CriticalWeakFg)
     }
+    val active = enabled && !loading
     Button(
         onClick = onClick,
-        enabled = enabled,
+        enabled = active,
+        interactionSource = source,
         modifier = modifier.fillMaxWidth().height(if (large) 52.dp else 40.dp),
         shape = RoundedCornerShape(12.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = bg, contentColor = fg,
-            disabledContainerColor = MumchitColors.Gray100, disabledContentColor = MumchitColors.FgTertiary,
+            containerColor = if (pressed) pressedBg else bg, contentColor = fg,
+            // 진행 중일 때는 기본 색을 유지하고 로딩만 보여요. 조건이 안 맞아 못 누를 때만 회색이에요.
+            disabledContainerColor = if (loading) bg else if (variant == ButtonVariant.GHOST) Color.Transparent else MumchitColors.DisabledBg,
+            disabledContentColor = if (loading) fg else MumchitColors.DisabledFg,
         ),
         elevation = null,
-    ) { Text(label, fontSize = if (large) 16.sp else 14.sp, fontWeight = FontWeight.Bold) }
+    ) {
+        if (loading) {
+            androidx.compose.material3.CircularProgressIndicator(Modifier.size(20.dp), color = fg, strokeWidth = 2.dp)
+        } else {
+            Text(label, fontSize = if (large) 16.sp else 14.sp, fontWeight = FontWeight.Bold)
+        }
+    }
 }
 
 @Composable
@@ -94,7 +109,7 @@ fun UiTopNav(
 ) {
     Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         if (onBack != null) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = null, tint = MumchitColors.Fg) }
+            IconButton(onClick = onBack) { UiIcon(MIcon.ArrowLeft, MumchitColors.Fg) }
         } else Spacer(Modifier.width(16.dp))
         Text(title, Modifier.weight(1f).padding(start = if (onBack != null) 4.dp else 0.dp), fontSize = MumchitType.Title3, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (step != null) Text(step, fontSize = 13.sp, color = MumchitColors.FgTertiary, modifier = Modifier.padding(end = 16.dp))
@@ -162,7 +177,7 @@ fun UiCheckbox(on: Boolean, round: Boolean = false, disabled: Boolean = false) {
             .border(2.dp, if (on) MumchitColors.Control else MumchitColors.Disabled, shape),
         contentAlignment = Alignment.Center,
     ) {
-        if (on) Icon(Icons.Outlined.Check, contentDescription = null, tint = MumchitColors.White, modifier = Modifier.size(14.dp))
+        if (on) UiIcon(MIcon.Check, MumchitColors.White, size = 14.dp)
     }
     if (disabled) Unit
 }
@@ -172,9 +187,9 @@ fun UiStepper(label: String, value: Int, onChange: (Int) -> Unit, min: Int, max:
     Row(modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MumchitColors.Gray50).padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f), fontSize = 14.sp, color = MumchitColors.Fg)
-        TextButton(onClick = { onChange((value - 1).coerceAtLeast(min)) }, enabled = value > min) { Text("−", fontSize = 20.sp) }
+        TextButton(onClick = { onChange((value - 1).coerceAtLeast(min)) }, enabled = value > min) { UiIcon(MIcon.Minus, if (value > min) MumchitColors.Fg else MumchitColors.Disabled, size = 20.dp) }
         Text("$value", fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(32.dp), textAlign = TextAlign.Center)
-        TextButton(onClick = { onChange((value + 1).coerceAtMost(max)) }, enabled = value < max) { Text("+", fontSize = 20.sp) }
+        TextButton(onClick = { onChange((value + 1).coerceAtMost(max)) }, enabled = value < max) { UiIcon(MIcon.Plus, if (value < max) MumchitColors.Fg else MumchitColors.Disabled, size = 20.dp) }
     }
 }
 
@@ -191,15 +206,15 @@ fun UiPermissionRow(title: String, detail: String, state: PermissionState, onCli
         if (state == PermissionState.GRANTED) {
             Text(grantedLabel, fontSize = 13.sp, color = MumchitColors.SkyText, fontWeight = FontWeight.Bold)
         } else {
-            Text("›", fontSize = 20.sp, color = MumchitColors.FgTertiary)
+            UiIcon(MIcon.ChevronRight, MumchitColors.FgTertiary, size = 20.dp)
         }
     }
 }
 
 @Composable
-fun UiCallout(title: String?, body: String, modifier: Modifier = Modifier, brand: Boolean = false) {
+fun UiCallout(title: String?, body: String, modifier: Modifier = Modifier, brand: Boolean = false, icon: MIcon = MIcon.Info) {
     Row(modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (brand) MumchitColors.SelectedBg else MumchitColors.Gray50).padding(14.dp)) {
-        Icon(Icons.Outlined.Info, contentDescription = null, tint = if (brand) MumchitColors.SkyText else MumchitColors.FgTertiary, modifier = Modifier.size(18.dp))
+        UiIcon(icon, if (brand) MumchitColors.SkyText else MumchitColors.FgSecondary, size = 18.dp)
         Spacer(Modifier.width(10.dp))
         Column {
             if (title != null) Text(title, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MumchitColors.Fg)

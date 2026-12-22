@@ -1,5 +1,7 @@
 package app.mumchit.feature.onboarding
 
+import app.mumchit.core.design.MIcon
+import app.mumchit.core.design.UiIcon
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -102,10 +104,10 @@ fun AccessSetupScreen(onBack: () -> Unit, step: String?, onGranted: () -> Unit) 
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (tried && !status.accessibility) {
                     UiCallout(stringResource(R.string.access_missed_title), stringResource(
-                        if (samsung) R.string.access_missed_samsung else R.string.access_missed_other), brand = true)
+                        if (samsung) R.string.access_missed_samsung else R.string.access_missed_other), brand = true, icon = MIcon.Alert)
                 }
-                UiCallout(stringResource(R.string.disclosure_not_title), stringResource(R.string.disclosure_not_body))
-                UiCallout(stringResource(R.string.disclosure_keep_title), stringResource(R.string.disclosure_keep_body))
+                UiCallout(stringResource(R.string.disclosure_not_title), stringResource(R.string.disclosure_not_body), icon = MIcon.EyeOff)
+                UiCallout(stringResource(R.string.disclosure_keep_title), stringResource(R.string.disclosure_keep_body), icon = MIcon.Phone)
             }
             Gap(16)
         }
@@ -151,7 +153,7 @@ private fun AccessGuide(samsung: Boolean) {
                         true -> FakeSwitch()
                         false -> Text(stringResource(R.string.guide_allow_btn), fontSize = MumchitType.Body2,
                             fontWeight = FontWeight.Bold, color = MumchitColors.SkyText)
-                        null -> Text("›", fontSize = MumchitType.Title3, color = MumchitColors.FgSecondary)
+                        null -> UiIcon(MIcon.ChevronRight, MumchitColors.FgSecondary, size = 20.dp)
                     }
                 }
             }
