@@ -153,9 +153,9 @@ fun AccessDisclosureScreen(onLater: () -> Unit, onAgree: () -> Unit) {
             Gap(12)
             Text(stringResource(R.string.disclosure_body), fontSize = 14.sp, lineHeight = 23.sp, color = MumchitColors.FgSecondary)
             Gap(20)
-            UiCallout(stringResource(R.string.disclosure_not_title), stringResource(R.string.disclosure_not_body))
+            UiCallout(stringResource(R.string.disclosure_not_title), stringResource(R.string.disclosure_not_body), icon = app.mumchit.core.design.MIcon.EyeOff)
             Gap(8)
-            UiCallout(stringResource(R.string.disclosure_keep_title), stringResource(R.string.disclosure_keep_body))
+            UiCallout(stringResource(R.string.disclosure_keep_title), stringResource(R.string.disclosure_keep_body), icon = app.mumchit.core.design.MIcon.Phone)
         }
         BottomArea {
             UiButton(stringResource(R.string.agree_continue), onAgree)

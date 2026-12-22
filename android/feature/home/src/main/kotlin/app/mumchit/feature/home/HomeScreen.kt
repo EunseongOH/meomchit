@@ -1,5 +1,7 @@
 package app.mumchit.feature.home
 
+import app.mumchit.core.design.MIcon
+import app.mumchit.core.design.UiIcon
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -122,7 +124,7 @@ fun HomeScreen(
                 TextButton(onClick = {
                     if (pause != null) runtime.launch { store.setPause(null); PauseNotifier.cancel(context) } else showPause = true
                 }) { Text(stringResource(if (pause != null) R.string.resume else R.string.pause), color = MumchitColors.Fg) }
-                IconButton(onClick = onSettings) { Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.settings)) }
+                IconButton(onClick = onSettings) { UiIcon(MIcon.Settings, MumchitColors.Fg, contentDescription = stringResource(R.string.settings)) }
             }
             if (accessibilityOn && stuck) {
                 Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(MumchitColors.White).padding(16.dp)) {

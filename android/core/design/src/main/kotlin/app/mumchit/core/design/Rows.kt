@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Column
@@ -46,10 +45,7 @@ fun UiListRow(title: String, detail: String? = null, value: String? = null, onCl
         if (value != null) Text(value, Modifier.padding(start = 12.dp), fontSize = MumchitType.Body2, color = MumchitColors.FgSecondary)
         if (onClick != null) {
             Spacer(Modifier.width(4.dp))
-            androidx.compose.material3.Icon(
-                androidx.compose.material.icons.Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null,
-                tint = MumchitColors.FgTertiary, modifier = Modifier.size(20.dp),
-            )
+            UiIcon(MIcon.ChevronRight, MumchitColors.FgTertiary, size = 20.dp)
         }
     }
 }
@@ -147,17 +143,17 @@ fun UiStepper(
         modifier.fillMaxWidth().background(MumchitColors.Gray50, androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).padding(8.dp),
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
     ) {
-        StepButton("−", minusLabel, minusEnabled, onMinus)
+        StepButton(MIcon.Minus, minusLabel, minusEnabled, onMinus)
         Text(
             value, Modifier.weight(1f), fontSize = 18.sp, fontWeight = FontWeight.Bold,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center, color = MumchitColors.Fg, maxLines = 1,
         )
-        StepButton("+", plusLabel, plusEnabled, onPlus)
+        StepButton(MIcon.Plus, plusLabel, plusEnabled, onPlus)
     }
 }
 
 @Composable
-private fun StepButton(symbol: String, label: String, enabled: Boolean, onClick: () -> Unit) {
+private fun StepButton(symbol: MIcon, label: String, enabled: Boolean, onClick: () -> Unit) {
     androidx.compose.foundation.layout.Box(
         Modifier.size(44.dp).background(MumchitColors.White, androidx.compose.foundation.shape.CircleShape)
             .border(1.dp, MumchitColors.Line, androidx.compose.foundation.shape.CircleShape)
@@ -165,7 +161,7 @@ private fun StepButton(symbol: String, label: String, enabled: Boolean, onClick:
             .clickable(enabled = enabled, onClickLabel = label, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick),
         contentAlignment = androidx.compose.ui.Alignment.Center,
     ) {
-        Text(symbol, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = if (enabled) MumchitColors.Fg else MumchitColors.Disabled)
+        UiIcon(symbol, if (enabled) MumchitColors.Fg else MumchitColors.Disabled, size = 20.dp)
     }
 }
 

@@ -278,7 +278,7 @@ private fun TermRow(label: String, required: Boolean, on: Boolean, onView: (() -
         Text(stringResource(if (required) R.string.required else R.string.optional), fontSize = 14.sp,
             color = if (required) MumchitColors.SkyText else MumchitColors.FgTertiary, modifier = Modifier.padding(end = 6.dp))
         Text(label, fontSize = 14.sp, modifier = Modifier.weight(1f))
-        if (onView != null) TextButton(onClick = onView) { Text("›", fontSize = 18.sp, color = MumchitColors.FgTertiary) }
+        if (onView != null) TextButton(onClick = onView) { app.mumchit.core.design.UiIcon(app.mumchit.core.design.MIcon.ChevronRight, MumchitColors.FgTertiary, size = 20.dp) }
     }
 }
 
