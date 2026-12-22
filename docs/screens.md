@@ -18,7 +18,8 @@
 | `Intro2` | 소개 2 |
 | `Intro3` | 소개 3 |
 | `Goal` | 목표 1/5 |
-| `Permission` | 권한 2/5 |
+| `Permission` | 권한 2/5: 필수 권한(접근성) 하나와 켜는 방법 그림, 공개 안내 |
+| `PermissionMore` | 권장 권한 한 번에 켜기(알림, 사용 기록, 배터리). 홈 "준비 마저 하기"에서도 열어요 |
 | `AccessDisclosure` | 접근성 권한 사전 안내 |
 | `PermissionSheet` | 권한 안내 시트 |
 | `AppSelect` | 앱 선택 3/5 |

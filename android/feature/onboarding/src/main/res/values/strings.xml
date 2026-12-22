@@ -94,4 +94,22 @@
     <string name="done_title">준비 끝!</string>
     <string name="done_body">이제 이 앱들을 열면\n내가 먼저 인사할게</string>
     <string name="done_rule_n">%1$d번까지는 그냥 열려요</string>
+    <string name="access_title">앱이 열리는 순간을\n알아챌 수 있게 해 주세요</string>
+    <string name="access_sub">필수 권한은 이것 하나예요. 켜면 멈칫으로 바로 돌아와요.</string>
+    <string name="guide_heading">설정에서 이렇게 눌러요</string>
+    <string name="guide_installed">설치된 앱</string>
+    <string name="guide_app">멈칫</string>
+    <string name="guide_toggle">사용 중</string>
+    <string name="guide_allow">허용 확인</string>
+    <string name="guide_allow_btn">허용</string>
+    <string name="access_cta">동의하고 접근성 켜기</string>
+    <string name="access_cta_again">설정 다시 열기</string>
+    <string name="access_missed_title">아직 꺼져 있어요</string>
+    <string name="access_missed_samsung">설정 > 접근성 > 설치된 앱 > 멈칫에서 사용 중을 켜 주세요.</string>
+    <string name="access_missed_other">설정 > 접근성 > 멈칫에서 사용 중을 켜 주세요. 기기에 따라 설치된 앱이나 다운로드한 앱 안에 있어요.</string>
+    <string name="more_title">더 잘 지키도록\n이것도 켜 둘까요?</string>
+    <string name="more_title_done">준비가 끝났어요</string>
+    <string name="more_sub">켜지 않아도 멈칫은 동작해요. 켜 두면 알림과 기록이 정확해지고 휴대폰이 멈칫을 끄지 않아요.</string>
+    <string name="more_cta">한 번에 켜기 (%1$d개)</string>
+    <string name="more_note">하나씩 켤 때마다 멈칫으로 돌아와서 다음 것을 이어서 열어요.</string>
 </resources>

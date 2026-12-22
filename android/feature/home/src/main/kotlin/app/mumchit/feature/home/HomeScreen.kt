@@ -61,7 +61,14 @@ private val sky = Brush.verticalGradient(listOf(MumchitColors.GradientTop, Mumch
 
 /** 홈. 캔버스의 Main, MainFirstDay, MainPermOff, MainPaused 상태를 한 화면에서 보여줘요. */
 @Composable
-fun HomeScreen(onOpenAccessibility: () -> Unit, onApp: (String) -> Unit, onAddApp: () -> Unit, onSettings: () -> Unit) {
+fun HomeScreen(
+    onOpenAccessibility: () -> Unit,
+    onApp: (String) -> Unit,
+    onAddApp: () -> Unit,
+    onSettings: () -> Unit,
+    missingRecommended: (android.content.Context) -> Int = { 0 },
+    onPermissionsMore: () -> Unit = {},
+) {
     val context = LocalContext.current
     val db = remember { MumchitDatabase.get(context) }
     val runtime = remember { EngineRuntime.get(context) }
@@ -72,9 +79,11 @@ fun HomeScreen(onOpenAccessibility: () -> Unit, onApp: (String) -> Unit, onAddAp
     val attempts by remember(dayKey) { db.attempts().observeDay(dayKey) }.collectAsState(initial = emptyList())
     var accessibilityOn by remember { mutableStateOf(AccessibilityStatus.isEnabled(context)) }
     var stuck by remember { mutableStateOf(false) }
+    var moreLeft by remember { mutableStateOf(0) }
     var resumes by remember { mutableStateOf(0) }
     LifecycleResumeEffect(Unit) {
         accessibilityOn = AccessibilityStatus.isEnabled(context)
+        moreLeft = missingRecommended(context)
         resumes++
         onPauseOrDispose { }
     }
@@ -122,6 +131,22 @@ fun HomeScreen(onOpenAccessibility: () -> Unit, onApp: (String) -> Unit, onAddAp
                     Text(stringResource(R.string.stuck_body), fontSize = 13.sp, color = MumchitColors.FgSecondary)
                     Gap(12)
                     UiButton(stringResource(R.string.stuck_action), { AccessibilitySettings.open(context) }, large = false)
+                }
+                Gap(12)
+            }
+            // 필수 권한은 켜져 있고 권장 권한이 남았으면, 한 번에 켜는 화면으로 가는 카드를 보여요.
+            if (accessibilityOn && !stuck && moreLeft > 0) {
+                Row(
+                    Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(MumchitColors.White)
+                        .clickable(onClick = onPermissionsMore).padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.more_card_title), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Gap(2)
+                        Text(stringResource(R.string.more_card_body, moreLeft), fontSize = 13.sp, color = MumchitColors.FgSecondary)
+                    }
+                    Text(stringResource(R.string.more_card_action), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MumchitColors.SkyText)
                 }
                 Gap(12)
             }

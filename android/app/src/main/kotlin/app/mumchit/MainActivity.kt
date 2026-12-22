@@ -65,6 +65,11 @@ import app.mumchit.core.data.Settings
 import app.mumchit.core.data.SettingsStore
 import app.mumchit.core.design.MumchitTheme
 import app.mumchit.feature.onboarding.OnboardingFlow
+import app.mumchit.feature.onboarding.missingRecommended
+import app.mumchit.feature.onboarding.PermissionStatus
+import app.mumchit.feature.onboarding.AccessSetupScreen
+import app.mumchit.feature.onboarding.RecommendedPermissionsScreen
+import app.mumchit.feature.onboarding.R as OnboardingR
 import app.mumchit.feature.onboarding.AccessDisclosureScreen
 import app.mumchit.engine.AccessibilitySettings
 import app.mumchit.core.design.MumchitBottomNav
@@ -169,6 +174,8 @@ private fun MainTabs(inviteSignal: Int) {
                     onApp = { pkg -> nav.navigate("AppRule/$pkg") },
                     onAddApp = { nav.navigate("AppAdd") },
                     onSettings = { nav.navigate("Settings") },
+                    missingRecommended = { PermissionStatus.read(it).missingRecommended().size },
+                    onPermissionsMore = { nav.navigate("PermissionMore") },
                 )
             }
             composable(Tab.Records.route) { RecordsScreen() }
@@ -212,11 +219,14 @@ private fun MainTabs(inviteSignal: Int) {
                 )
             }
             composable("AccessDisclosure") {
-                val context = LocalContext.current
-                AccessDisclosureScreen(onLater = { nav.popBackStack() }) {
-                    AccessibilitySettings.open(context)
-                    nav.popBackStack()
-                }
+                // 공개 안내와 켜는 방법을 한 화면에서 보여 주고, 켜지면 앞 화면으로 돌아가요.
+                AccessSetupScreen(onBack = { nav.popBackStack() }, step = null) { nav.popBackStack() }
+            }
+            composable("PermissionMore") {
+                RecommendedPermissionsScreen(
+                    onBack = { nav.popBackStack() }, step = null, onDone = { nav.popBackStack() },
+                    laterLabel = OnboardingR.string.later,
+                )
             }
             composable(Tab.Friends.route) { FriendsTab() }
             composable("AccountInfo") {
