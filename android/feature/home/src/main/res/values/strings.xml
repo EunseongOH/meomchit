@@ -61,4 +61,7 @@
     <string name="ch_engine">잠시 쉬는 중</string>
     <string name="pause_notif_title">%1$s까지 쉬는 중</string>
     <string name="pause_notif_body">제한한 앱이 그냥 열려요. 도전 중인 앱은 계속 멈칫해요.</string>
+    <string name="stuck_title">멈칫이 잠시 멈춰 있어요</string>
+    <string name="stuck_body">접근성은 켜져 있지만 휴대폰이 멈칫을 멈춰 두었어요. 접근성에서 멈칫을 껐다가 다시 켜 주세요.</string>
+    <string name="stuck_action">접근성 설정 열기</string>
 </resources>

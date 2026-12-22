@@ -21,6 +21,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,6 +50,7 @@ import app.mumchit.core.design.UiAppInitial
 import app.mumchit.core.design.UiBubble
 import app.mumchit.core.design.UiButton
 import app.mumchit.engine.AccessibilityStatus
+import app.mumchit.engine.AccessibilitySettings
 import app.mumchit.engine.EngineRuntime
 import app.mumchit.engine.TypeToConfirm
 import java.text.SimpleDateFormat
@@ -69,9 +71,16 @@ fun HomeScreen(onOpenAccessibility: () -> Unit, onApp: (String) -> Unit, onAddAp
     val dayKey = runtime.todayKey()
     val attempts by remember(dayKey) { db.attempts().observeDay(dayKey) }.collectAsState(initial = emptyList())
     var accessibilityOn by remember { mutableStateOf(AccessibilityStatus.isEnabled(context)) }
+    var stuck by remember { mutableStateOf(false) }
+    var resumes by remember { mutableStateOf(0) }
     LifecycleResumeEffect(Unit) {
         accessibilityOn = AccessibilityStatus.isEnabled(context)
+        resumes++
         onPauseOrDispose { }
+    }
+    LaunchedEffect(resumes) {
+        kotlinx.coroutines.delay(2_000)
+        stuck = AccessibilityStatus.isStuck(context)
     }
     var showPause by remember { mutableStateOf(false) }
     var strictPause by remember { mutableStateOf<Int?>(null) }
@@ -106,6 +115,16 @@ fun HomeScreen(onOpenAccessibility: () -> Unit, onApp: (String) -> Unit, onAddAp
                 }) { Text(stringResource(if (pause != null) R.string.resume else R.string.pause), color = MumchitColors.Fg) }
                 IconButton(onClick = onSettings) { Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.settings)) }
             }
+            if (accessibilityOn && stuck) {
+                Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(MumchitColors.White).padding(16.dp)) {
+                    Text(stringResource(R.string.stuck_title), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Gap(4)
+                    Text(stringResource(R.string.stuck_body), fontSize = 13.sp, color = MumchitColors.FgSecondary)
+                    Gap(12)
+                    UiButton(stringResource(R.string.stuck_action), { AccessibilitySettings.open(context) }, large = false)
+                }
+                Gap(12)
+            }
             if (!accessibilityOn) {
                 Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(MumchitColors.White).padding(16.dp)) {
                     Text(stringResource(R.string.perm_off_title), fontSize = 16.sp, fontWeight = FontWeight.Bold)
@@ -126,11 +145,11 @@ fun HomeScreen(onOpenAccessibility: () -> Unit, onApp: (String) -> Unit, onAddAp
                 fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
             )
             Gap(10)
-            Mascot(if (!accessibilityOn) Mood.WORRIED else if (pause != null) Mood.CALM else Mood.CHEER, 140)
+            Mascot(if (!accessibilityOn || stuck) Mood.WORRIED else if (pause != null) Mood.CALM else Mood.CHEER, 140)
             Gap(6)
             UiBubble(
                 when {
-                    !accessibilityOn -> stringResource(R.string.bubble_perm_off)
+                    !accessibilityOn || stuck -> stringResource(R.string.bubble_perm_off)
                     pause != null -> stringResource(R.string.bubble_paused, SimpleDateFormat("a h:mm", Locale.KOREAN).format(Date(pause.untilWall)))
                     else -> when (HomeModel.bubble(totals)) {
                         HomeModel.Bubble.FIRST -> stringResource(R.string.bubble_first)

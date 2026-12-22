@@ -25,13 +25,27 @@ class MumchitAccessibilityService : AccessibilityService() {
     private var lastPkg: String? = null
     private var lastAt = 0L
 
+    /** 키보드 창도 앱이 바뀐 것처럼 신호가 와요. 키보드는 앞에 나온 앱으로 보지 않아요. */
+    private var keyboards: Set<String> = emptySet()
+
     override fun onServiceConnected() {
         runtime = EngineRuntime.get(this)
         instance = this
+        keyboards = runCatching {
+            getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+                .enabledInputMethodList.map { it.packageName }.toSet()
+        }.getOrDefault(emptySet())
+        app.mumchit.core.data.DiagLog.add(this, "service connected")
+    }
+
+    override fun onUnbind(intent: Intent?): Boolean {
+        app.mumchit.core.data.DiagLog.add(this, "service unbind")
+        return super.onUnbind(intent)
     }
 
     override fun onDestroy() {
         instance = null
+        app.mumchit.core.data.DiagLog.add(this, "service destroyed")
         super.onDestroy()
     }
 
@@ -47,7 +61,7 @@ class MumchitAccessibilityService : AccessibilityService() {
     private fun handle(event: AccessibilityEvent) {
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
-        if (pkg == packageName || pkg in ignored) return
+        if (pkg == packageName || pkg in ignored || pkg in keyboards) return
         val t = SystemClock.elapsedRealtime()
         if (pkg == lastPkg && t - lastAt < 1_000) return // 1초 안 같은 앱은 한 번으로
         lastPkg = pkg
