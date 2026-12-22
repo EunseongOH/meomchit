@@ -40,6 +40,9 @@ class EngineRuntime private constructor(private val appContext: Context) {
     private val apps = MutableStateFlow<Map<String, RestrictedAppEntity>>(emptyMap())
     private val windows = MutableStateFlow<Map<String, List<TimeWindow>>>(emptyMap())
     private val sentences = MutableStateFlow<List<SentenceEntity>>(emptyList())
+    private val cheers = MutableStateFlow<List<app.mumchit.core.data.CheerCache>>(emptyList())
+    /** 같은 문장이 연달아 나오지 않게 최근에 쓴 문장 몇 개를 기억해요(기능 명세 6.3). */
+    private val recent = ArrayDeque<String>()
     private val settings = MutableStateFlow(Settings())
     private val mutex = Mutex()
 
@@ -52,6 +55,7 @@ class EngineRuntime private constructor(private val appContext: Context) {
         settingsStore.settings.onEach { settings.value = it }.launchIn(scope)
         db.timeWindows().observeAll().onEach { list -> windows.value = list.groupBy({ it.pkg }, { it.toModel() }) }.launchIn(scope)
         db.sentences().observeAll().onEach { sentences.value = it }.launchIn(scope)
+        settingsStore.cheers.onEach { cheers.value = it }.launchIn(scope)
     }
 
     fun now() = Now(wallMs = System.currentTimeMillis(), elapsedMs = SystemClock.elapsedRealtime())
@@ -124,18 +128,38 @@ class EngineRuntime private constructor(private val appContext: Context) {
     private fun snapshot() = SnapshotState(apps.value, counts.toMap(), session, settings.value.pause, windows.value, settings.value.zoneId, settings.value.challengeApps, settings.value.unlockGrants)
 
     /** 멈칫 화면에 쓸 문장과 명상 길이. 많이 열수록 길어지는 단계를 반영해요. */
-    data class Task(val sentence: String, val meditationSec: Int)
+    data class Task(val sentence: String, val meditationSec: Int, val cheer: app.mumchit.core.data.CheerCache? = null)
 
     suspend fun taskFor(pkg: String, defaults: List<String>): Task = mutex.withLock {
         ensureCounts()
         val a = apps.value[pkg]
         val step = Escalation.step(snapshot().interventionsToday(pkg), a?.escalate ?: false)
         val candidates = SentencePick.candidates(pkg, a?.sourceMine ?: true, a?.sourceDefault ?: true, sentences.value, defaults)
-        Task(
-            sentence = SentencePick.pick(candidates, Escalation.sentenceCount(step)),
-            meditationSec = Escalation.meditationSec(a?.meditationSec ?: 60, step),
-        )
+        val meditation = Escalation.meditationSec(a?.meditationSec ?: 60, step)
+        // 도전 중인 앱이면 친구 응원도 번갈아 나와요. 한 문장만 쓰는 단계에서만 섞어요.
+        val cheerPool = if (pkg in settings.value.challengeApps && step == 0) cheers.value.filter { it.text !in recent } else emptyList()
+        val useCheer = cheerPool.isNotEmpty() && kotlin.random.Random.nextInt(candidates.size + cheerPool.size) < cheerPool.size
+        if (useCheer) {
+            val c = cheerPool.random()
+            rememberSentence(c.text)
+            return@withLock Task(sentence = c.text, meditationSec = meditation, cheer = c)
+        }
+        val fresh = candidates.filter { it !in recent }.takeIf { it.size >= Escalation.sentenceCount(step) } ?: candidates
+        val sentence = SentencePick.pick(fresh, Escalation.sentenceCount(step))
+        rememberSentence(sentence)
+        Task(sentence = sentence, meditationSec = meditation)
     }
+
+    private fun rememberSentence(text: String) {
+        recent.addLast(text)
+        while (recent.size > 3) recent.removeFirst()
+    }
+
+    /** 멈칫 화면 더보기: 이 응원 숨기기 */
+    fun hideCheer(id: String) { scope.launch { settingsStore.hideCheer(id) } }
+
+    /** 멈칫 화면 더보기: 신고하기. 기기에 모아 두고 계정 모듈이 보내요. */
+    fun reportCheer(c: app.mumchit.core.data.CheerCache) { scope.launch { settingsStore.queueCheerReport(c.id, c.fromId) } }
 
     suspend fun finishEmergency(id: String, pkg: String, reason: String?, durationMs: Long) {
         finish(id, pkg, Outcome.EMERGENCY, durationMs)

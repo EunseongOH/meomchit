@@ -176,6 +176,11 @@ private fun MainTabs(inviteSignal: Int) {
                     onSettings = { nav.navigate("Settings") },
                     missingRecommended = { PermissionStatus.read(it).missingRecommended().size },
                     onPermissionsMore = { nav.navigate("PermissionMore") },
+                    challengeCard = {
+                        app.mumchit.feature.account.HomeChallengeCard(onOpen = {
+                            nav.navigate(Tab.Friends.route) { popUpTo(Tab.Home.route) { saveState = true }; launchSingleTop = true; restoreState = true }
+                        })
+                    },
                 )
             }
             composable(Tab.Records.route) {

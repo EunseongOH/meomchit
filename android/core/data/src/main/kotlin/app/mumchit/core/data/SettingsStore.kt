@@ -74,6 +74,16 @@ data class OnboardingDraft(
 @Serializable
 data class DraftApp(val pkg: String, val label: String)
 
+/**
+ * 도전 중에 친구가 보낸 응원. 멈칫 화면의 문장으로 써요(기능 명세 4.2, 6.3).
+ * 서버에서 받아 기기에 두고, 엔진은 네트워크 없이 이것만 읽어요.
+ */
+@Serializable
+data class CheerCache(val id: String, val fromId: String, val fromName: String, val text: String)
+
+@Serializable
+private data class CheerList(val items: List<CheerCache> = emptyList())
+
 private val Context.dataStore by preferencesDataStore(name = "settings")
 private val json = Json { ignoreUnknownKeys = true }
 
@@ -86,6 +96,39 @@ class SettingsStore(private val context: Context) {
     private val strictKey = booleanPreferencesKey("strict_mode")
     private val challengeAppsKey = stringSetPreferencesKey("challenge_apps")
     private val grantsKey = stringSetPreferencesKey("unlock_grants")
+    private val cheersKey = stringPreferencesKey("cheers")
+    private val hiddenCheersKey = stringSetPreferencesKey("hidden_cheers")
+    private val pendingReportsKey = stringSetPreferencesKey("pending_cheer_reports")
+
+    /** 숨기지 않은 응원만. 숨긴 응원은 다시 나오지 않아요. */
+    val cheers: Flow<List<CheerCache>> = context.dataStore.data.map { p ->
+        val hidden = p[hiddenCheersKey].orEmpty()
+        val list = p[cheersKey]?.let { runCatching { json.decodeFromString(CheerList.serializer(), it).items }.getOrNull() }.orEmpty()
+        list.filter { it.id !in hidden }
+    }
+
+    suspend fun setCheers(list: List<CheerCache>) {
+        context.dataStore.edit { it[cheersKey] = json.encodeToString(CheerList.serializer(), CheerList(list)) }
+    }
+
+    suspend fun hideCheer(id: String) {
+        context.dataStore.edit { it[hiddenCheersKey] = it[hiddenCheersKey].orEmpty() + id }
+    }
+
+    /** 멈칫 화면에서 누른 신고. 엔진은 서버를 부르지 않아서, 계정 모듈이 다음 동기화 때 보내요. */
+    suspend fun queueCheerReport(cheerId: String, fromId: String) {
+        context.dataStore.edit {
+            it[pendingReportsKey] = it[pendingReportsKey].orEmpty() + "$cheerId|$fromId"
+            it[hiddenCheersKey] = it[hiddenCheersKey].orEmpty() + cheerId
+        }
+    }
+
+    /** 보낼 신고를 꺼내요. 보낸 뒤 doneReports로 지워요. */
+    suspend fun pendingCheerReports(): Set<String> = context.dataStore.data.first()[pendingReportsKey].orEmpty()
+
+    suspend fun doneCheerReports(sent: Set<String>) {
+        context.dataStore.edit { it[pendingReportsKey] = it[pendingReportsKey].orEmpty() - sent }
+    }
 
     val settings: Flow<Settings> = context.dataStore.data.map { p ->
         Settings(
