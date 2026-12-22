@@ -26,3 +26,14 @@
 
 # 테스트 기간에는 이름을 바꾸지 않아요. 설정의 오류 기록을 그대로 읽을 수 있어요. 코드 줄이기는 그대로 해요.
 -dontobfuscate
+
+# 테스트 기간: 최적화(클래스 합치기, 인라인)를 꺼요. 합쳐진 람다 안에서 초기화 오류가
+# 잘못된 형변환으로 바뀌어 앱이 꺼지는 일이 있었어요(DataStore 수집 중). 원인을 찾으면 다시 켜요.
+-dontoptimize
+
+# 로그인 SDK는 리플렉션과 정적 초기화를 써요. 줄이지 않고 그대로 둬요.
+-keep class com.navercorp.nid.** { *; }
+-keep class com.kakao.sdk.** { *; }
+-keep class com.google.android.libraries.identity.googleid.** { *; }
+-keep class androidx.credentials.** { *; }
+-dontwarn com.navercorp.nid.**
