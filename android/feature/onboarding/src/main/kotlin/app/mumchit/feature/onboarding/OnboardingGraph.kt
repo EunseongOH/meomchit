@@ -18,6 +18,7 @@ object OnboardingRoutes {
     const val INTRO = "Intro"
     const val GOAL = "Goal"
     const val PERMISSION = "Permission"
+    const val PERMISSION_MORE = "PermissionMore"
     const val ACCESS_DISCLOSURE = "AccessDisclosure"
     const val PERMISSION_SHEET = "PermissionSheet"
     const val APP_SELECT = "AppSelect"
@@ -27,7 +28,7 @@ object OnboardingRoutes {
     const val DONE = "Done"
 
     /** 이어서 할 때 돌아갈 수 있는 단계. 안내 화면과 시트는 빼요. */
-    val resumable = listOf(SPLASH, INTRO, GOAL, PERMISSION, APP_SELECT, RULE_FIRST, METHOD_PICK, PREVIEW, DONE)
+    val resumable = listOf(SPLASH, INTRO, GOAL, PERMISSION, PERMISSION_MORE, APP_SELECT, RULE_FIRST, METHOD_PICK, PREVIEW, DONE)
 }
 
 @Composable
@@ -49,16 +50,14 @@ fun OnboardingFlow(onFinished: () -> Unit, onPaywall: () -> Unit) {
         composable(OnboardingRoutes.INTRO) { IntroScreen { go(OnboardingRoutes.GOAL) } }
         composable(OnboardingRoutes.GOAL) { GoalScreen(d, vm::update, back) { go(OnboardingRoutes.PERMISSION) } }
         composable(OnboardingRoutes.PERMISSION) {
-            PermissionScreen(back, onDisclosure = { go(OnboardingRoutes.ACCESS_DISCLOSURE) },
-                onUsageGuide = { go(OnboardingRoutes.PERMISSION_SHEET) }) { go(OnboardingRoutes.APP_SELECT) }
-        }
-        composable(OnboardingRoutes.ACCESS_DISCLOSURE) {
-            val context = androidx.compose.ui.platform.LocalContext.current
-            AccessDisclosureScreen(onLater = back) {
-                // 동의한 뒤에만 시스템 설정으로 보내요(Play 접근성 정책).
-                app.mumchit.engine.AccessibilitySettings.open(context)
-                nav.popBackStack()
+            // 필수 권한(접근성) 하나만 받아요. 켜지면 권장 권한 화면으로 넘어가고, 뒤로 가도 이 화면으로 돌아오지 않아요.
+            AccessSetupScreen(back, step = "2/5") {
+                vm.update { it.copy(route = OnboardingRoutes.PERMISSION_MORE) }
+                nav.navigate(OnboardingRoutes.PERMISSION_MORE) { popUpTo(OnboardingRoutes.PERMISSION) { inclusive = true } }
             }
+        }
+        composable(OnboardingRoutes.PERMISSION_MORE) {
+            RecommendedPermissionsScreen(back, step = "2/5") { go(OnboardingRoutes.APP_SELECT) }
         }
         composable(OnboardingRoutes.PERMISSION_SHEET) { UsageGuideScreen(back) }
         composable(OnboardingRoutes.APP_SELECT) { AppSelectScreen(vm, d, back, onPaywall) { go(OnboardingRoutes.RULE_FIRST) } }

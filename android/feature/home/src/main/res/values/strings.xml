@@ -64,4 +64,7 @@
     <string name="stuck_title">멈칫이 잠시 멈춰 있어요</string>
     <string name="stuck_body">접근성은 켜져 있지만 휴대폰이 멈칫을 멈춰 두었어요. 접근성에서 멈칫을 껐다가 다시 켜 주세요.</string>
     <string name="stuck_action">접근성 설정 열기</string>
+    <string name="more_card_title">준비 마저 하기</string>
+    <string name="more_card_body">권장 권한 %1$d개를 켜면 멈칫이 더 잘 지켜요</string>
+    <string name="more_card_action">켜기</string>
 </resources>

@@ -36,6 +36,7 @@ class MumchitAccessibilityService : AccessibilityService() {
                 .enabledInputMethodList.map { it.packageName }.toSet()
         }.getOrDefault(emptySet())
         app.mumchit.core.data.DiagLog.add(this, "service connected")
+        PermissionWatch.onAccessibilityConnected(this)
     }
 
     override fun onUnbind(intent: Intent?): Boolean {

@@ -38,7 +38,8 @@ object AccessibilitySettings {
     }
 
     /** 사용자가 공개 안내에 동의한 뒤에만 불러요(Play 접근성 정책). */
-    fun open(context: Context) {
+    fun open(context: Context, comeBack: Boolean = true) {
+        if (comeBack) PermissionWatch.expectAccessibility()
         for (intent in intents(context)) {
             try {
                 context.startActivity(intent)
