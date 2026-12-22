@@ -107,7 +107,10 @@ fun FriendStartScreen(onResult: (AfterLogin) -> Unit) {
                 // 창을 닫았으면 아무 말도 하지 않아요.
             } catch (e: Exception) {
                 // 테스트 중 원인을 알 수 있게 오류 종류를 작게 덧붙여요. 토큰이나 개인정보는 들어 있지 않아요.
-                error = failed + "\n(" + (e::class.simpleName ?: "Error") + (e.message?.let { ": " + it.take(80) } ?: "") + ")"
+                error = failed + "\n(" + (e::class.simpleName ?: "Error") + (e.message?.let { ": " + it.take(80) } ?: "") + ")" +
+                    // 카카오 키 해시가 등록되지 않았으면 이 기기에 깔린 앱의 실제 값을 보여 줘요(공개 값이에요).
+                    (if (e.message?.contains("keyHash", ignoreCase = true) == true)
+                        "\nkeyHash: " + runCatching { com.kakao.sdk.common.util.Utility.getKeyHash(context) }.getOrDefault("?") else "")
             } finally {
                 busy = false
             }
@@ -144,7 +147,7 @@ fun FriendStartScreen(onResult: (AfterLogin) -> Unit) {
             RoundProvider(stringResource(R.string.naver), BrandMark.NAVER, AccountConfig.naverReady && !busy) { login(LoginProvider.NAVER) }
             RoundProvider(stringResource(R.string.google), BrandMark.GOOGLE, AccountConfig.googleReady && !busy) { login(LoginProvider.GOOGLE) }
         }
-        error?.let { Gap(8); Text(it, fontSize = 13.sp, color = MumchitColors.CriticalText, textAlign = TextAlign.Center) }
+        error?.let { Gap(8); androidx.compose.foundation.text.selection.SelectionContainer { Text(it, fontSize = 13.sp, color = MumchitColors.CriticalText, textAlign = TextAlign.Center) } }
         if (!AccountConfig.serverReady) {
             Gap(12)
             Text(stringResource(R.string.not_ready), fontSize = 13.sp, color = MumchitColors.FgTertiary, textAlign = TextAlign.Center)
@@ -466,7 +469,7 @@ fun DeleteAccountScreen(onBack: () -> Unit, onDone: () -> Unit) {
                         Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.delete_input)) }, singleLine = true,
                     )
                     Text(stringResource(R.string.no_paste), fontSize = 13.sp, color = MumchitColors.FgTertiary)
-                    error?.let { Gap(8); Text(it, fontSize = 13.sp, color = MumchitColors.CriticalText, textAlign = TextAlign.Center) }
+                    error?.let { Gap(8); androidx.compose.foundation.text.selection.SelectionContainer { Text(it, fontSize = 13.sp, color = MumchitColors.CriticalText, textAlign = TextAlign.Center) } }
                     Gap(24)
                     UiButton(stringResource(R.string.delete_do), {
                         busy = true

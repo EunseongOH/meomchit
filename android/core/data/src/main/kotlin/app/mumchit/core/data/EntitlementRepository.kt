@@ -21,7 +21,7 @@ class EntitlementRepository private constructor(context: Context) {
         context.assets.open("entitlements_default.json").bufferedReader().use { json.decodeFromString(it.readText()) }
 
     private val _current = MutableStateFlow(
-        runCatching { json.decodeFromString<Entitlements>(cacheFile.readText()) }.getOrNull() ?: bundled,
+        runCatching { json.decodeFromString(Entitlements.serializer(), cacheFile.readText()) }.getOrNull() ?: bundled,
     )
     val current: StateFlow<Entitlements> = _current
 
