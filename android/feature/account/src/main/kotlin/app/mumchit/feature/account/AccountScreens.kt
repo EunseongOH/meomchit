@@ -206,16 +206,21 @@ private enum class BrandMark(val viewport: Float, val paths: List<Pair<Long, Str
 @Composable
 private fun RoundProvider(label: String, mark: BrandMark, enabled: Boolean, onClick: () -> Unit) {
     val naver = mark == BrandMark.NAVER
+    // 로고는 한 번만 만들어 두고, 눌리지 않을 때도 그래픽 레이어(alpha) 없이 색만 옅게 해요.
+    // 레이어를 쓰면 일부 기기에서 로그인 창을 오가는 사이 원이 통째로 안 그려지는 일이 있었어요.
+    val vector = androidx.compose.runtime.remember(mark) { mark.vector() }
+    val dim = if (enabled) 1f else 0.4f
     Box(
-        Modifier.size(48.dp).clip(androidx.compose.foundation.shape.CircleShape)
-            .background(if (naver) Color(0xFF03C75A) else MumchitColors.White)
+        Modifier.size(48.dp)
+            .background(if (naver) Color(0xFF03C75A).copy(alpha = dim) else MumchitColors.White, androidx.compose.foundation.shape.CircleShape)
             .then(if (naver) Modifier else Modifier.border(1.dp, Color(0x23000F33), androidx.compose.foundation.shape.CircleShape))
+            .clip(androidx.compose.foundation.shape.CircleShape)
             .clickable(enabled = enabled, onClickLabel = label, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
-            .semantics { contentDescription = label }
-            .alpha(if (enabled) 1f else 0.4f),
+            .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(mark.vector(), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(if (naver) 18.dp else 20.dp))
+        Icon(vector, contentDescription = null, tint = if (naver) Color.White.copy(alpha = if (enabled) 1f else 0.8f) else Color.Unspecified,
+            modifier = Modifier.size(if (naver) 18.dp else 20.dp))
     }
 }
 
