@@ -41,6 +41,18 @@ data class PauseState(
 ) {
     fun isActive(wallMs: Long, elapsedMs: Long): Boolean =
         wallMs < untilWall && elapsedMs >= startedElapsed && elapsedMs - startedElapsed < durationMs
+
+    /** 설정 저장용 글자. 직렬화 라이브러리를 거치지 않아 설정 읽기가 늘 가벼워요. */
+    fun encode(): String = "v1|$untilWall|$startedElapsed|$durationMs"
+
+    companion object {
+        /** 예전 JSON 형식이나 깨진 값은 쉬기가 없는 것으로 봐요. */
+        fun decode(s: String): PauseState? {
+            val p = s.split('|')
+            if (p.size != 4 || p[0] != "v1") return null
+            return PauseState(p[1].toLongOrNull() ?: return null, p[2].toLongOrNull() ?: return null, p[3].toLongOrNull() ?: return null)
+        }
+    }
 }
 
 /**
@@ -86,7 +98,7 @@ class SettingsStore(private val context: Context) {
                 val i = e.lastIndexOf('|')
                 if (i <= 0) null else e.substring(0, i) to (e.substring(i + 1).toLongOrNull() ?: return@mapNotNull null)
             }.toMap(),
-            pause = p[pauseKey]?.let { runCatching { json.decodeFromString<PauseState>(it) }.getOrNull() },
+            pause = p[pauseKey]?.let(PauseState::decode),
         )
     }
 
@@ -112,7 +124,7 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setPause(pause: PauseState?) {
         context.dataStore.edit {
-            if (pause == null) it.remove(pauseKey) else it[pauseKey] = json.encodeToString(PauseState.serializer(), pause)
+            if (pause == null) it.remove(pauseKey) else it[pauseKey] = pause.encode()
         }
     }
 
@@ -122,7 +134,7 @@ class SettingsStore(private val context: Context) {
     }
 
     suspend fun draft(): OnboardingDraft =
-        context.dataStore.data.first()[draftKey]?.let { runCatching { json.decodeFromString<OnboardingDraft>(it) }.getOrNull() }
+        context.dataStore.data.first()[draftKey]?.let { runCatching { json.decodeFromString(OnboardingDraft.serializer(), it) }.getOrNull() }
             ?: OnboardingDraft()
 
     suspend fun saveDraft(draft: OnboardingDraft) {
