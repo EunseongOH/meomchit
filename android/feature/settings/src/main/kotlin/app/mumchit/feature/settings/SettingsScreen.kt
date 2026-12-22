@@ -130,6 +130,19 @@ fun SettingsScreen(onBack: () -> Unit, versionName: String, onAccount: () -> Uni
         if (loggedIn) UiListRow(stringResource(R.string.backup), onClick = onBackup)
         UiListRow(stringResource(R.string.reset), onClick = { confirmReset = true })
         UiListRow(stringResource(R.string.version), value = versionName)
+        // 테스트 중 멈춘 원인을 전해 받을 수 있게, 기록이 있을 때만 보여요.
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        var errorLog by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(app.mumchit.core.data.CrashLog.read(ctx)) }
+        errorLog?.let { log ->
+            val copied = stringResource(R.string.error_log_copied)
+            UiListRow(stringResource(R.string.error_log), stringResource(R.string.error_log_detail), onClick = {
+                val cm = ctx.getSystemService(android.content.ClipboardManager::class.java)
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("mumchit", log))
+                android.widget.Toast.makeText(ctx, copied, android.widget.Toast.LENGTH_SHORT).show()
+                app.mumchit.core.data.CrashLog.clear(ctx)
+                errorLog = null
+            })
+        }
         Gap(24)
     }
 
