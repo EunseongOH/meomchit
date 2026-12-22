@@ -32,7 +32,7 @@ object OnboardingRoutes {
 }
 
 @Composable
-fun OnboardingFlow(onFinished: () -> Unit, onPaywall: () -> Unit) {
+fun OnboardingFlow(onFinished: () -> Unit, onPaywall: () -> Unit, invited: Boolean = false) {
     val vm: OnboardingViewModel = viewModel()
     val draft by vm.draft.collectAsState()
     val d = draft ?: return Box(Modifier.fillMaxSize())
@@ -64,6 +64,6 @@ fun OnboardingFlow(onFinished: () -> Unit, onPaywall: () -> Unit) {
         composable(OnboardingRoutes.RULE_FIRST) { RuleFirstScreen(d, vm::update, back) { go(OnboardingRoutes.METHOD_PICK) } }
         composable(OnboardingRoutes.METHOD_PICK) { MethodPickScreen(d, vm::update, back) { go(OnboardingRoutes.PREVIEW) } }
         composable(OnboardingRoutes.PREVIEW) { PreviewScreen(d, back) { go(OnboardingRoutes.DONE) } }
-        composable(OnboardingRoutes.DONE) { DoneScreen(d) { vm.finish(onFinished) } }
+        composable(OnboardingRoutes.DONE) { DoneScreen(d, invited) { vm.finish(onFinished) } }
     }
 }

@@ -327,14 +327,15 @@ fun PreviewScreen(draft: OnboardingDraft, onBack: () -> Unit, onNext: () -> Unit
 }
 
 @Composable
-fun DoneScreen(draft: OnboardingDraft, onStart: () -> Unit) {
+fun DoneScreen(draft: OnboardingDraft, invited: Boolean = false, onStart: () -> Unit) {
     Column(Modifier.fillMaxSize().background(skyGradient)) {
         Column(Modifier.weight(1f).fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             Mascot(Mood.CHEER2, 160)
             Gap(16)
+            // DoneInvited: 초대 링크로 들어왔으면 친구의 도전을 받으러 간다고 알려요.
             Text(stringResource(R.string.done_title), fontSize = 26.sp, fontWeight = FontWeight.Bold)
             Gap(8)
-            Text(stringResource(R.string.done_body), fontSize = 16.sp, color = MumchitColors.FgSecondary, textAlign = TextAlign.Center)
+            Text(stringResource(if (invited) R.string.done_body_invited else R.string.done_body), fontSize = 16.sp, color = MumchitColors.FgSecondary, textAlign = TextAlign.Center)
             Gap(20)
             draft.apps.forEach { a ->
                 UiSelectCard(a.label, {}, detail = if (draft.rule == RestrictedAppEntity.RULE_EVERY) stringResource(R.string.rule_every)
@@ -342,6 +343,6 @@ fun DoneScreen(draft: OnboardingDraft, onStart: () -> Unit) {
                     modifier = Modifier.padding(vertical = 3.dp))
             }
         }
-        BottomArea { UiButton(stringResource(R.string.start), onStart) }
+        BottomArea { UiButton(stringResource(if (invited) R.string.start_invited else R.string.start), onStart) }
     }
 }

@@ -130,7 +130,7 @@ private fun MumchitRoot(inviteSignal: Int) {
     }
     when {
         paywall -> PaywallScreen(onBack = { paywall = false })
-        !s.onboardingDone -> OnboardingFlow(onFinished = {}, onPaywall = { paywall = true })
+        !s.onboardingDone -> OnboardingFlow(onFinished = {}, onPaywall = { paywall = true }, invited = inviteSignal > 0)
         // 남길 앱을 고르기 전까지는 모든 앱이 그대로 멈칫해요(기능 명세 8장).
         appLimit != null && Overflow.needsAppChoice(apps, s.challengeApps, appLimit) -> KeepAppsScreen(appLimit, onPlus = { paywall = true })
         else -> MainTabs(inviteSignal)
