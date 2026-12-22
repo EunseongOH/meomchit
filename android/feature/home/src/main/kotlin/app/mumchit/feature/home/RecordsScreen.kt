@@ -60,25 +60,38 @@ fun RecordsScreen() {
         Text(stringResource(R.string.records_gave_up, totals.gaveUp), fontSize = 28.sp, fontWeight = FontWeight.Bold, color = MumchitColors.SkyText)
         Text(stringResource(R.string.records_of, totals.attempts), fontSize = 14.sp, color = MumchitColors.FgSecondary)
         Gap(20)
-        Row(Modifier.fillMaxWidth().height(140.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
+        // 막대 영역과 요일 줄의 높이를 고정해서 숫자가 생기거나 커져도 요일 줄이 늘 같은 자리에 있어요.
+        val barMax = 96.dp
+        val today = days.last()
+        Row(Modifier.fillMaxWidth()) {
             days.forEach { d ->
                 val list = byDay[d.toString()].orEmpty()
                 val all = list.count { it.outcome != "PENDING" }
                 val gave = list.count { it.outcome == "GAVE_UP" }
+                val isToday = d == today
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("$all", fontSize = 11.sp, color = MumchitColors.FgTertiary)
-                    Box(Modifier.width(18.dp).height((100f * all / max).dp.coerceAtLeast(2.dp)).clip(RoundedCornerShape(6.dp)).background(MumchitColors.Line)) {
-                        Box(Modifier.fillMaxWidth().fillMaxHeight(if (all == 0) 0f else gave.toFloat() / all).align(Alignment.BottomCenter).background(MumchitColors.Sky))
+                    Box(Modifier.height(barMax + 20.dp).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("$all", Modifier.height(16.dp), fontSize = 11.sp, lineHeight = 16.sp,
+                                color = if (isToday && all > 0) MumchitColors.Fg else MumchitColors.FgTertiary)
+                            Gap(4)
+                            Box(Modifier.width(20.dp).height(if (all == 0) 4.dp else barMax * (all.toFloat() / max)).clip(RoundedCornerShape(6.dp)).background(MumchitColors.Gray100)) {
+                                Box(Modifier.fillMaxWidth().fillMaxHeight(if (all == 0) 0f else gave.toFloat() / all).align(Alignment.BottomCenter).background(MumchitColors.Sky))
+                            }
+                        }
                     }
-                    Text(stringResource(WEEKDAYS[d.dayOfWeek.ordinal]), fontSize = 12.sp, color = MumchitColors.FgSecondary)
+                    Gap(8)
+                    Text(stringResource(WEEKDAYS[d.dayOfWeek.ordinal]), Modifier.height(18.dp), fontSize = 12.sp, lineHeight = 18.sp,
+                        fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
+                        color = if (isToday) MumchitColors.Fg else MumchitColors.FgSecondary)
                 }
             }
         }
         Gap(8)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.width(10.dp).height(10.dp).background(MumchitColors.Sky))
+            Box(Modifier.width(10.dp).height(10.dp).clip(RoundedCornerShape(3.dp)).background(MumchitColors.Sky))
             Text(" " + stringResource(R.string.legend_gave_up) + "   ", fontSize = 12.sp, color = MumchitColors.FgSecondary)
-            Box(Modifier.width(10.dp).height(10.dp).background(MumchitColors.Line))
+            Box(Modifier.width(10.dp).height(10.dp).clip(RoundedCornerShape(3.dp)).background(MumchitColors.Gray100))
             Text(" " + stringResource(R.string.legend_opened), fontSize = 12.sp, color = MumchitColors.FgSecondary)
         }
         Gap(24)

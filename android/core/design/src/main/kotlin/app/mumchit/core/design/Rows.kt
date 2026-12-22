@@ -1,7 +1,12 @@
 package app.mumchit.core.design
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -72,19 +77,88 @@ fun UiOptionSheet(
     selected: Int,
     saveLabel: String,
     onDismiss: () -> Unit,
+    extra: (@Composable () -> Unit)? = null,
     onSave: (Int) -> Unit,
 ) {
     var pick by remember { mutableIntStateOf(selected.coerceAtLeast(0)) }
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MumchitColors.White) {
-        Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    MumchitSheet(onDismiss, footer = { extra?.invoke(); UiButton(saveLabel, { onSave(pick) }) }) {
+        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             if (description != null) Text(description, fontSize = 14.sp, color = MumchitColors.FgSecondary)
             Gap(4)
             options.forEachIndexed { i, label ->
                 UiSelectCard(label, { pick = i }, on = pick == i, detail = details.getOrNull(i), mode = SelectMode.RADIO)
             }
-            Gap(8)
-            UiButton(saveLabel, { onSave(pick) })
         }
+    }
+}
+
+/**
+ * 멈칫의 아래 시트. 열리면 바로 끝까지 올라와서 아래 버튼이 늘 보여요(반만 열린 상태를 쓰지 않아요).
+ * 내용이 화면보다 길면 내용만 스크롤되고 footer는 아래에 붙어 있어요.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MumchitSheet(
+    onDismissRequest: () -> Unit,
+    footer: (@Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit)? = null,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+) {
+    val state = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismissRequest,
+        sheetState = state,
+        containerColor = MumchitColors.White,
+        dragHandle = {
+            androidx.compose.foundation.layout.Box(
+                Modifier.padding(top = 12.dp, bottom = 16.dp).size(width = 36.dp, height = 4.dp)
+                    .background(MumchitColors.Disabled, androidx.compose.foundation.shape.RoundedCornerShape(2.dp)),
+            )
+        },
+    ) {
+        Column(Modifier.weight(1f, fill = false).verticalScroll(androidx.compose.foundation.rememberScrollState()), content = content)
+        if (footer != null) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 12.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = footer)
+        }
+    }
+}
+
+/**
+ * 값을 한 칸씩 올리고 내리는 조절기. 가운데 값은 너비를 고정해서 숫자가 바뀌어도 버튼이 움직이지 않아요.
+ */
+@Composable
+fun UiStepper(
+    value: String,
+    onMinus: () -> Unit,
+    onPlus: () -> Unit,
+    minusEnabled: Boolean,
+    plusEnabled: Boolean,
+    minusLabel: String,
+    plusLabel: String,
+    modifier: Modifier = Modifier,
+) {
+    androidx.compose.foundation.layout.Row(
+        modifier.fillMaxWidth().background(MumchitColors.Gray50, androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).padding(8.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    ) {
+        StepButton("−", minusLabel, minusEnabled, onMinus)
+        Text(
+            value, Modifier.weight(1f), fontSize = 18.sp, fontWeight = FontWeight.Bold,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center, color = MumchitColors.Fg, maxLines = 1,
+        )
+        StepButton("+", plusLabel, plusEnabled, onPlus)
+    }
+}
+
+@Composable
+private fun StepButton(symbol: String, label: String, enabled: Boolean, onClick: () -> Unit) {
+    androidx.compose.foundation.layout.Box(
+        Modifier.size(44.dp).background(MumchitColors.White, androidx.compose.foundation.shape.CircleShape)
+            .border(1.dp, MumchitColors.Line, androidx.compose.foundation.shape.CircleShape)
+            .clip(androidx.compose.foundation.shape.CircleShape)
+            .clickable(enabled = enabled, onClickLabel = label, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick),
+        contentAlignment = androidx.compose.ui.Alignment.Center,
+    ) {
+        Text(symbol, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = if (enabled) MumchitColors.Fg else MumchitColors.Disabled)
     }
 }
