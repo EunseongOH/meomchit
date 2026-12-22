@@ -38,7 +38,10 @@
     <string name="perm_notif_detail">사용 시간이 끝나면 알려드려요</string>
     <string name="perm_battery">배터리 최적화 제외</string>
     <string name="perm_battery_detail">삼성, 샤오미에서 꺼지지 않게</string>
-    <string name="perm_auto_next">허용하고 돌아오면 바로 확인해요</string>
+    <string name="perm_auto_next">버튼을 누르면 설정 화면이 바로 열려요. 켜고 돌아오면 다음 권한으로 이어져요</string>
+    <string name="perm_cta_access">접근성 권한 켜기</string>
+    <string name="perm_cta_next">%1$s 켜기</string>
+    <string name="perm_skip">나머지는 나중에 할게요</string>
     <string name="perm_left">필수 권한 %1$d개 남았어요</string>
     <string name="disclosure_nav">접근성 권한 안내</string>
     <string name="disclosure_title">접근성 권한을 쓰는 이유</string>
@@ -48,6 +51,7 @@
     <string name="disclosure_keep_title">기록이 저장되는 곳</string>
     <string name="disclosure_keep_body">앱 사용 기록은 이 기기에 저장돼요. 백업을 켜면 내 계정에도 보관되고, 친구에게는 같이 줄이기 중인 앱의 횟수만 보내요.</string>
     <string name="usage_guide_title">사용 정보 접근 켜는 법</string>
+    <string name="usage_guide_link">설정 화면에서 못 찾겠다면</string>
     <string name="usage_guide_sub">설정 화면으로 이동하면 아래 순서대로 눌러 주세요</string>
     <string name="usage_step1">목록에서 멈칫을 찾아 눌러요</string>
     <string name="usage_step2">사용 정보 접근 허용을 켜요</string>

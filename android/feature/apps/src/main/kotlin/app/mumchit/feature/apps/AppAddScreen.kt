@@ -34,6 +34,7 @@ import app.mumchit.core.data.MumchitDatabase
 import app.mumchit.core.data.RestrictedAppEntity
 import app.mumchit.core.design.Gap
 import app.mumchit.core.design.MumchitColors
+import app.mumchit.core.design.UiAppIcon
 import app.mumchit.core.design.UiAppInitial
 import app.mumchit.core.design.UiCallout
 import app.mumchit.core.design.UiCheckbox
@@ -93,7 +94,7 @@ fun AppAddScreen(onBack: () -> Unit, onRemove: (String) -> Unit, onPlus: () -> U
                     }.padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    UiAppInitial(app.label)
+                    UiAppIcon(app.pkg, app.label)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(app.label, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = if (disabled) MumchitColors.Disabled else MumchitColors.Fg)

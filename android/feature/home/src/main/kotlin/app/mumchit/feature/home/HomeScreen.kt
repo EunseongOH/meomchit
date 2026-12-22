@@ -44,6 +44,7 @@ import app.mumchit.core.design.Gap
 import app.mumchit.core.design.Mascot
 import app.mumchit.core.design.Mood
 import app.mumchit.core.design.MumchitColors
+import app.mumchit.core.design.UiAppIcon
 import app.mumchit.core.design.UiAppInitial
 import app.mumchit.core.design.UiBubble
 import app.mumchit.core.design.UiButton
@@ -152,7 +153,7 @@ fun HomeScreen(onOpenAccessibility: () -> Unit, onApp: (String) -> Unit, onAddAp
         }
         rows.forEach { r ->
             Row(Modifier.fillMaxWidth().clickable { onApp(r.app.pkg) }.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                UiAppInitial(r.app.label)
+                UiAppIcon(r.app.pkg, r.app.label)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(r.app.label, fontSize = 16.sp, fontWeight = FontWeight.Bold)

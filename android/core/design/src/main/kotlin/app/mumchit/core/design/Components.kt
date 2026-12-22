@@ -3,6 +3,9 @@ package app.mumchit.core.design
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.graphics.drawable.toBitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -226,6 +229,24 @@ fun Mascot(mood: Mood, sizeDp: Int, modifier: Modifier = Modifier) {
 fun UiAppInitial(label: String, color: Color = MumchitColors.Gray100, sizeDp: Int = 40) {
     Box(Modifier.size(sizeDp.dp).clip(RoundedCornerShape(10.dp)).background(color), contentAlignment = Alignment.Center) {
         Text(label.take(1), fontWeight = FontWeight.Bold, color = MumchitColors.FgSecondary)
+    }
+}
+
+/** 설치된 앱의 실제 아이콘. 못 불러오면(지운 앱 등) 첫 글자 칸을 보여줘요. */
+@Composable
+fun UiAppIcon(pkg: String, label: String, sizeDp: Int = 40) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val px = with(androidx.compose.ui.platform.LocalDensity.current) { sizeDp.dp.roundToPx() }
+    val icon by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, pkg, px) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { context.packageManager.getApplicationIcon(pkg).toBitmap(px, px).asImageBitmap() }.getOrNull()
+        }
+    }
+    val bmp = icon
+    if (bmp != null) {
+        Image(bmp, contentDescription = null, modifier = Modifier.size(sizeDp.dp).clip(RoundedCornerShape((sizeDp * 0.27f).dp)))
+    } else {
+        UiAppInitial(label, sizeDp = sizeDp)
     }
 }
 

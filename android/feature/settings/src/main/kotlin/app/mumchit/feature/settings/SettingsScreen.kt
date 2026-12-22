@@ -61,7 +61,7 @@ private enum class Sheet { DAY_START, EMERGENCY }
 
 /** Settings. 계정, 친구, 멈칫 플러스, 백업 줄은 그 단계에서 더해요. */
 @Composable
-fun SettingsScreen(onBack: () -> Unit, versionName: String, onAccount: () -> Unit, onLogin: () -> Unit, onBackup: () -> Unit, onPlus: () -> Unit = {}) {
+fun SettingsScreen(onBack: () -> Unit, versionName: String, onAccount: () -> Unit, onLogin: () -> Unit, onBackup: () -> Unit, onPlus: () -> Unit = {}, onAccessibility: () -> Unit = {}) {
     val context = LocalContext.current
     val store = remember { SettingsStore(context) }
     val scope = rememberCoroutineScope()
@@ -124,7 +124,7 @@ fun SettingsScreen(onBack: () -> Unit, versionName: String, onAccount: () -> Uni
         UiListRow(
             stringResource(R.string.permission),
             value = stringResource(if (accessibilityOn) R.string.permission_ok else R.string.permission_off),
-            onClick = { context.startActivity(Intent(AndroidSettings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) },
+            onClick = onAccessibility,
         )
         UiListRow(stringResource(R.string.plus_row), onClick = onPlus)
         if (loggedIn) UiListRow(stringResource(R.string.backup), onClick = onBackup)

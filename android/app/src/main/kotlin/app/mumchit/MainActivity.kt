@@ -16,11 +16,6 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -70,6 +65,11 @@ import app.mumchit.core.data.Settings
 import app.mumchit.core.data.SettingsStore
 import app.mumchit.core.design.MumchitTheme
 import app.mumchit.feature.onboarding.OnboardingFlow
+import app.mumchit.feature.onboarding.AccessDisclosureScreen
+import app.mumchit.engine.AccessibilitySettings
+import app.mumchit.core.design.MumchitBottomNav
+import app.mumchit.core.design.NavIcon
+import app.mumchit.core.design.NavItem
 
 class MainActivity : ComponentActivity() {
     /** 초대 링크로 열리면 올라가요. 친구 탭으로 옮겨요. */
@@ -132,11 +132,11 @@ private fun MumchitRoot(inviteSignal: Int) {
     }
 }
 
-private enum class Tab(val route: String, @StringRes val label: Int) {
-    Home("Main", R.string.tab_home),
-    Records("Records", R.string.tab_records),
-    Sentences("Sentences", R.string.tab_sentences),
-    Friends("FriendInvite", R.string.tab_friends),
+private enum class Tab(val route: String, @StringRes val label: Int, val icon: NavIcon) {
+    Home("Main", R.string.tab_home, NavIcon.Home),
+    Records("Records", R.string.tab_records, NavIcon.Records),
+    Sentences("Sentences", R.string.tab_sentences, NavIcon.Sentences),
+    Friends("FriendInvite", R.string.tab_friends, NavIcon.Friends),
 }
 
 @Composable
@@ -148,26 +148,23 @@ private fun MainTabs(inviteSignal: Int) {
     val current = nav.currentBackStackEntryAsState().value?.destination?.route
     Scaffold(
         bottomBar = {
-            NavigationBar {
-                Tab.entries.forEach { tab ->
-                    NavigationBarItem(
-                        selected = current == tab.route,
-                        onClick = { nav.navigate(tab.route) { launchSingleTop = true } },
-                        icon = { Icon(Icons.Outlined.Home, contentDescription = null) },
-                        label = { Text(stringResource(tab.label)) },
-                    )
+            MumchitBottomNav(Tab.entries.map { tab ->
+                NavItem(tab.icon, stringResource(tab.label), selected = current == tab.route) {
+                    nav.navigate(tab.route) {
+                        popUpTo(Tab.Home.route) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
                 }
-            }
+            })
         },
     ) { padding ->
         NavHost(nav, startDestination = Tab.Home.route, modifier = Modifier.padding(padding)) {
             composable(Tab.Home.route) {
                 val context = LocalContext.current
                 HomeScreen(
-                    onOpenAccessibility = {
-                        context.startActivity(android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)
-                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
-                    },
+                    // 접근성은 공개 안내에 다시 동의한 뒤에 설정으로 보내요(Play 접근성 정책).
+                    onOpenAccessibility = { nav.navigate("AccessDisclosure") },
                     onApp = { pkg -> nav.navigate("AppRule/$pkg") },
                     onAddApp = { nav.navigate("AppAdd") },
                     onSettings = { nav.navigate("Settings") },
@@ -210,7 +207,15 @@ private fun MainTabs(inviteSignal: Int) {
                     onAccount = { nav.navigate("AccountInfo") },
                     onLogin = { nav.navigate(Tab.Friends.route) { launchSingleTop = true } },
                     onBackup = { nav.navigate("Backup") },
+                    onAccessibility = { nav.navigate("AccessDisclosure") },
                 )
+            }
+            composable("AccessDisclosure") {
+                val context = LocalContext.current
+                AccessDisclosureScreen(onLater = { nav.popBackStack() }) {
+                    AccessibilitySettings.open(context)
+                    nav.popBackStack()
+                }
             }
             composable(Tab.Friends.route) { FriendsTab() }
             composable("AccountInfo") {
