@@ -73,8 +73,11 @@ fun MumchitTheme(content: @Composable () -> Unit) {
         // 글자 크기마다 줄 높이를 비율로 맞춰요. Material 기본(16sp 글자에 24sp 줄)을 그대로 두면
         // 작은 글자는 위아래가 벌어지고 큰 제목은 줄이 좁아져서 위계가 흐려져요.
         androidx.compose.runtime.CompositionLocalProvider(
+            // 글자색은 여기서 정하지 않아요. 정하면 버튼 안 글자가 버튼 글자색 대신 이 색을 써서
+            // 어두운 버튼에 어두운 글자가 올라가요. 기본 글자색은 LocalContentColor로 줘요.
+            androidx.compose.material3.LocalContentColor provides MumchitColors.Fg,
             androidx.compose.material3.LocalTextStyle provides TextStyle(
-                fontFamily = Pretendard, fontSize = 16.sp, lineHeight = 1.4.em, color = MumchitColors.Fg,
+                fontFamily = Pretendard, fontSize = 16.sp, lineHeight = 1.4.em,
                 lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(
                     androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center,
                     androidx.compose.ui.text.style.LineHeightStyle.Trim.None,
