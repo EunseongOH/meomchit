@@ -1,5 +1,9 @@
 package app.mumchit.core.design
 
+import androidx.compose.ui.unit.em
+
+import androidx.compose.ui.unit.sp
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -66,6 +70,33 @@ fun MumchitTheme(content: @Composable () -> Unit) {
     ) {
         // Android 15부터 화면이 상태 표시줄과 내비게이션 바 아래까지 그려져요(대상 SDK 35 이상에서 강제).
         // 모든 화면이 시스템 바와 키보드에 가리지 않게 여기서 한 번에 여백을 줘요.
-        Box(Modifier.fillMaxSize().background(MumchitColors.White).safeDrawingPadding()) { content() }
+        // 글자 크기마다 줄 높이를 비율로 맞춰요. Material 기본(16sp 글자에 24sp 줄)을 그대로 두면
+        // 작은 글자는 위아래가 벌어지고 큰 제목은 줄이 좁아져서 위계가 흐려져요.
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.material3.LocalTextStyle provides TextStyle(
+                fontFamily = Pretendard, fontSize = 16.sp, lineHeight = 1.4.em, color = MumchitColors.Fg,
+                lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(
+                    androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center,
+                    androidx.compose.ui.text.style.LineHeightStyle.Trim.None,
+                ),
+            ),
+        ) {
+            Box(Modifier.fillMaxSize().background(MumchitColors.White).safeDrawingPadding()) { content() }
+        }
     }
+}
+
+
+/**
+ * 글자 크기 단계. 당근 Seed의 단계(12, 13, 14, 16, 18, 20, 24)를 따라요.
+ * 화면 제목 24 굵게, 시트와 카드 제목 20 굵게, 구역 제목 18 굵게, 본문 16, 보조 14, 설명 13, 작은 글 12.
+ */
+object MumchitType {
+    val Title1 = 24.sp
+    val Title2 = 20.sp
+    val Title3 = 18.sp
+    val Body1 = 16.sp
+    val Body2 = 14.sp
+    val Caption1 = 13.sp
+    val Caption2 = 12.sp
 }

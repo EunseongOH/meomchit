@@ -66,11 +66,11 @@ fun PaywallScreen(onBack: () -> Unit) {
         return
     }
     Column(Modifier.fillMaxSize()) {
+        UiTopNav(onBack = onBack, title = stringResource(R.string.plus_name))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            UiTopNav(onBack = onBack, title = stringResource(R.string.plus_name))
-            Column(Modifier.padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Column(Modifier.padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Mascot(Mood.CHEER2, 110)
-                Text(stringResource(R.string.plus_head), fontSize = 22.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, lineHeight = 30.sp)
+                Text(stringResource(R.string.plus_head), fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, lineHeight = 30.sp)
             }
             Gap(12)
             free.limitOf(Feature.RESTRICTED_APPS)?.let { UiListRow(stringResource(R.string.plus_apps), stringResource(R.string.plus_free_n, it)) }
@@ -122,7 +122,7 @@ fun PlusWelcomeScreen(offer: PlusOffer?, onDone: () -> Unit) {
         Text(stringResource(R.string.welcome_title), fontSize = 24.sp, fontWeight = FontWeight.Bold)
         if (offer?.freeTrial == true) {
             Gap(6)
-            Text(stringResource(R.string.welcome_trial, offer.product.trialDays), fontSize = 15.sp, color = MumchitColors.FgSecondary, textAlign = TextAlign.Center)
+            Text(stringResource(R.string.welcome_trial, offer.product.trialDays), fontSize = 14.sp, color = MumchitColors.FgSecondary, textAlign = TextAlign.Center)
         }
         Gap(24)
         Box(Modifier.padding(horizontal = 16.dp)) { UiButton(stringResource(R.string.ok), onDone) }

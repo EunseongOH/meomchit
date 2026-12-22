@@ -89,47 +89,49 @@ fun FriendsHomeScreen(onChallenge: (Friend) -> Unit, onOpen: (Challenge) -> Unit
         runCatching { challengeRepo.list() }.onSuccess { challenges = it }
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    Column(Modifier.fillMaxSize()) {
         UiTopNav(title = stringResource(R.string.friends_title))
-        Column(Modifier.padding(horizontal = 16.dp)) {
-            UiCallout(stringResource(R.string.invite_card_title), stringResource(R.string.invite_card_body), brand = true)
-            Gap(8)
-            UiButton(stringResource(R.string.invite_send), {
-                scope.launch {
-                    runCatching { social.createInvite() }
-                        .onSuccess { inv ->
-                            val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "$shareText ${inv.url}")
-                            context.startActivity(Intent.createChooser(send, shareTitle).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                        }
-                        .onFailure { message = offline }
-                }
-            })
-        }
-        if (myId != null) ChallengeSections(challenges, myId, onOpen)
-        Gap(12)
-        UiTextLink(stringResource(R.string.pick_many), { onPickMany() }, Modifier.padding(horizontal = 16.dp))
-        UiTextLink(stringResource(R.string.link_challenge), { onLinkChallenge() }, Modifier.padding(horizontal = 16.dp))
-        Gap(20)
-        val list = friends
-        Text(stringResource(R.string.my_friends, list?.size ?: 0), fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 16.dp))
-        Gap(4)
-        when {
-            loadFailed && list == null -> Text(offline, fontSize = 14.sp, color = MumchitColors.FgSecondary, modifier = Modifier.padding(16.dp))
-            list == null -> Unit
-            list.isEmpty() -> Text(stringResource(R.string.no_friends), fontSize = 14.sp, color = MumchitColors.FgSecondary, modifier = Modifier.padding(16.dp))
-            else -> list.forEach { f ->
-                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    UiAppInitial(f.nickname)
-                    Spacer(Modifier.width(12.dp))
-                    Text(f.nickname, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    TextButton(onClick = { onChallenge(f) }) { Text(stringResource(R.string.challenge), color = MumchitColors.SkyText) }
-                    TextButton(onClick = { cheerTo = f }) { Text(stringResource(R.string.cheer), color = MumchitColors.FgSecondary) }
-                    TextButton(onClick = { manage = f }) { Text(stringResource(R.string.manage), color = MumchitColors.FgSecondary) }
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            Column(Modifier.padding(horizontal = 16.dp)) {
+                UiCallout(stringResource(R.string.invite_card_title), stringResource(R.string.invite_card_body), brand = true)
+                Gap(8)
+                UiButton(stringResource(R.string.invite_send), {
+                    scope.launch {
+                        runCatching { social.createInvite() }
+                            .onSuccess { inv ->
+                                val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "$shareText ${inv.url}")
+                                context.startActivity(Intent.createChooser(send, shareTitle).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                            }
+                            .onFailure { message = offline }
+                    }
+                })
+            }
+            if (myId != null) ChallengeSections(challenges, myId, onOpen)
+            Gap(12)
+            UiTextLink(stringResource(R.string.pick_many), { onPickMany() }, Modifier.padding(horizontal = 16.dp))
+            UiTextLink(stringResource(R.string.link_challenge), { onLinkChallenge() }, Modifier.padding(horizontal = 16.dp))
+            Gap(20)
+            val list = friends
+            Text(stringResource(R.string.my_friends, list?.size ?: 0), fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 16.dp))
+            Gap(4)
+            when {
+                loadFailed && list == null -> Text(offline, fontSize = 14.sp, color = MumchitColors.FgSecondary, modifier = Modifier.padding(16.dp))
+                list == null -> Unit
+                list.isEmpty() -> Text(stringResource(R.string.no_friends), fontSize = 14.sp, color = MumchitColors.FgSecondary, modifier = Modifier.padding(16.dp))
+                else -> list.forEach { f ->
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        UiAppInitial(f.nickname)
+                        Spacer(Modifier.width(12.dp))
+                        Text(f.nickname, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        TextButton(onClick = { onChallenge(f) }) { Text(stringResource(R.string.challenge), color = MumchitColors.SkyText) }
+                        TextButton(onClick = { cheerTo = f }) { Text(stringResource(R.string.cheer), color = MumchitColors.FgSecondary) }
+                        TextButton(onClick = { manage = f }) { Text(stringResource(R.string.manage), color = MumchitColors.FgSecondary) }
+                    }
                 }
             }
+            message?.let { Text(it, fontSize = 13.sp, color = MumchitColors.FgSecondary, modifier = Modifier.padding(16.dp)) }
+            Gap(24)
         }
-        message?.let { Text(it, fontSize = 13.sp, color = MumchitColors.FgSecondary, modifier = Modifier.padding(16.dp)) }
-        Gap(24)
     }
 
     manage?.let { f -> FriendManageSheet(f, onDismiss = { manage = null }, onChanged = { manage = null; reload++ }) }
@@ -147,7 +149,7 @@ private fun ChallengeSections(list: List<Challenge>, myId: String, onOpen: (Chal
     fun section(title: Int, items: List<Challenge>, line: @Composable (Challenge) -> String) {
         if (items.isEmpty()) return
         Gap(16)
-        Text(stringResource(title), fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 16.dp))
+        Text(stringResource(title), fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 16.dp))
         items.forEach { c ->
             val other = c.others(myId).firstOrNull()
             Row(Modifier.fillMaxWidth().clickable { onOpen(c) }.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -350,9 +352,9 @@ fun InviteReceivedScreen(code: String, onDone: () -> Unit) {
             p.kind == "challenge" -> ChallengeLinkInvite(code, p, onDone) { errorCode = it }
             else -> {
                 val name = p.inviterNickname.orEmpty()
-                Text(stringResource(R.string.invite_from, name), fontSize = 22.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                Text(stringResource(R.string.invite_from, name), fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 Gap(8)
-                Text(stringResource(R.string.invite_from_body), fontSize = 15.sp, color = MumchitColors.FgSecondary, textAlign = TextAlign.Center)
+                Text(stringResource(R.string.invite_from_body), fontSize = 14.sp, color = MumchitColors.FgSecondary, textAlign = TextAlign.Center)
                 Gap(24)
                 UiButton(stringResource(R.string.invite_accept, Josa.gwaWa(name)), {
                     busy = true
@@ -406,12 +408,12 @@ private fun ChallengeLinkInvite(code: String, p: InvitePreview, onDone: () -> Un
         }
     }
 
-    Text(stringResource(R.string.link_invite_head, name, p.days ?: 0), fontSize = 22.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+    Text(stringResource(R.string.link_invite_head, name, p.days ?: 0), fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
     Gap(8)
     val bet = p.bet
     Text(
         if (bet != null) stringResource(R.string.link_invite_line_bet, label, bet) else stringResource(R.string.link_invite_line, label),
-        fontSize = 15.sp, color = MumchitColors.FgSecondary, textAlign = TextAlign.Center,
+        fontSize = 14.sp, color = MumchitColors.FgSecondary, textAlign = TextAlign.Center,
     )
     p.criterion?.let { Gap(4); Text(criterionName(it), fontSize = 14.sp, color = MumchitColors.FgTertiary) }
     Gap(24)

@@ -236,9 +236,9 @@ fun AccessDisclosureScreen(onLater: () -> Unit, onAgree: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         UiTopNav(onBack = onLater, title = stringResource(R.string.disclosure_nav))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-            Text(stringResource(R.string.disclosure_title), fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.disclosure_title), fontSize = 24.sp, fontWeight = FontWeight.Bold)
             Gap(12)
-            Text(stringResource(R.string.disclosure_body), fontSize = 15.sp, lineHeight = 23.sp, color = MumchitColors.FgSecondary)
+            Text(stringResource(R.string.disclosure_body), fontSize = 14.sp, lineHeight = 23.sp, color = MumchitColors.FgSecondary)
             Gap(20)
             UiCallout(stringResource(R.string.disclosure_not_title), stringResource(R.string.disclosure_not_body))
             Gap(8)
@@ -257,12 +257,12 @@ fun UsageGuideScreen(onBack: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         UiTopNav(onBack = onBack, title = stringResource(R.string.usage_guide_title))
         Column(Modifier.weight(1f).padding(horizontal = 16.dp)) {
-            Text(stringResource(R.string.usage_guide_sub), fontSize = 15.sp, color = MumchitColors.FgSecondary)
+            Text(stringResource(R.string.usage_guide_sub), fontSize = 14.sp, color = MumchitColors.FgSecondary)
             Gap(16)
             listOf(R.string.usage_step1, R.string.usage_step2, R.string.usage_step3).forEachIndexed { i, s ->
                 Row(Modifier.padding(vertical = 8.dp)) {
                     Text("${i + 1}", fontWeight = FontWeight.Bold, color = MumchitColors.SkyText, modifier = Modifier.padding(end = 12.dp))
-                    Text(stringResource(s), fontSize = 15.sp)
+                    Text(stringResource(s), fontSize = 14.sp)
                 }
             }
             Gap(8)

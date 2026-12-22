@@ -6,6 +6,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -33,17 +36,20 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun UiListRow(title: String, detail: String? = null, value: String? = null, onClick: (() -> Unit)? = null, titleColor: androidx.compose.ui.graphics.Color = MumchitColors.Fg) {
     Row(
-        Modifier.fillMaxWidth().let { if (onClick != null) it.clickable(onClick = onClick) else it }.padding(horizontal = 16.dp, vertical = 14.dp),
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).let { if (onClick != null) it.clickable(onClick = onClick) else it }.padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(title, fontSize = 16.sp, color = titleColor)
-            if (detail != null) Text(detail, fontSize = 13.sp, color = MumchitColors.FgTertiary)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, fontSize = MumchitType.Body1, fontWeight = FontWeight.Medium, color = titleColor)
+            if (detail != null) Text(detail, fontSize = MumchitType.Caption1, color = MumchitColors.FgTertiary)
         }
-        if (value != null) Text(value, fontSize = 15.sp, color = MumchitColors.FgSecondary)
+        if (value != null) Text(value, Modifier.padding(start = 12.dp), fontSize = MumchitType.Body2, color = MumchitColors.FgSecondary)
         if (onClick != null) {
-            Spacer(Modifier.width(6.dp))
-            Text("›", fontSize = 18.sp, color = MumchitColors.FgTertiary)
+            Spacer(Modifier.width(4.dp))
+            androidx.compose.material3.Icon(
+                androidx.compose.material.icons.Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null,
+                tint = MumchitColors.FgTertiary, modifier = Modifier.size(20.dp),
+            )
         }
     }
 }
@@ -52,12 +58,12 @@ fun UiListRow(title: String, detail: String? = null, value: String? = null, onCl
 @Composable
 fun UiSwitchRow(title: String, detail: String? = null, on: Boolean, onChange: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clickable { onChange(!on) }.padding(horizontal = 16.dp, vertical = 12.dp),
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable { onChange(!on) }.padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(title, fontSize = 16.sp)
-            if (detail != null) Text(detail, fontSize = 13.sp, color = MumchitColors.FgTertiary)
+        Column(Modifier.weight(1f).padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, fontSize = MumchitType.Body1, fontWeight = FontWeight.Medium)
+            if (detail != null) Text(detail, fontSize = MumchitType.Caption1, color = MumchitColors.FgTertiary)
         }
         Switch(
             checked = on, onCheckedChange = onChange,
@@ -83,9 +89,9 @@ fun UiOptionSheet(
     var pick by remember { mutableIntStateOf(selected.coerceAtLeast(0)) }
     MumchitSheet(onDismiss, footer = { extra?.invoke(); UiButton(saveLabel, { onSave(pick) }) }) {
         Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(title, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            if (description != null) Text(description, fontSize = 14.sp, color = MumchitColors.FgSecondary)
-            Gap(4)
+            Text(title, fontSize = MumchitType.Title2, fontWeight = FontWeight.Bold)
+            if (description != null) Text(description, fontSize = MumchitType.Body2, color = MumchitColors.FgSecondary)
+            Gap(8)
             options.forEachIndexed { i, label ->
                 UiSelectCard(label, { pick = i }, on = pick == i, detail = details.getOrNull(i), mode = SelectMode.RADIO)
             }
@@ -159,6 +165,15 @@ private fun StepButton(symbol: String, label: String, enabled: Boolean, onClick:
             .clickable(enabled = enabled, onClickLabel = label, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick),
         contentAlignment = androidx.compose.ui.Alignment.Center,
     ) {
-        Text(symbol, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = if (enabled) MumchitColors.Fg else MumchitColors.Disabled)
+        Text(symbol, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = if (enabled) MumchitColors.Fg else MumchitColors.Disabled)
     }
+}
+
+
+/** 구역 사이 구분선. 위아래 여백을 같이 줘서 구역끼리는 떨어져 보이고, 구역 안 줄끼리는 붙어 보여요. */
+@Composable
+fun UiSectionDivider() {
+    androidx.compose.foundation.layout.Box(
+        Modifier.fillMaxWidth().padding(vertical = 12.dp).height(8.dp).background(MumchitColors.Gray50),
+    )
 }

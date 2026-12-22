@@ -54,7 +54,7 @@ fun RecordsScreen() {
     val max = days.maxOf { d -> byDay[d.toString()].orEmpty().count { it.outcome != "PENDING" } }.coerceAtLeast(1)
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-        Text(stringResource(R.string.records_title), fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.records_title), fontSize = 24.sp, fontWeight = FontWeight.Bold)
         Text(stringResource(R.string.records_range), fontSize = 14.sp, color = MumchitColors.FgSecondary)
         Gap(16)
         Text(stringResource(R.string.records_gave_up, totals.gaveUp), fontSize = 28.sp, fontWeight = FontWeight.Bold, color = MumchitColors.SkyText)
@@ -95,7 +95,7 @@ fun RecordsScreen() {
             Text(" " + stringResource(R.string.legend_opened), fontSize = 12.sp, color = MumchitColors.FgSecondary)
         }
         Gap(24)
-        Text(stringResource(R.string.records_by_app), fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.records_by_app), fontSize = 18.sp, fontWeight = FontWeight.Bold)
         HomeModel.rows(apps, attempts).forEach { r ->
             val all = attempts.count { it.pkg == r.app.pkg && it.outcome != "PENDING" }
             Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {

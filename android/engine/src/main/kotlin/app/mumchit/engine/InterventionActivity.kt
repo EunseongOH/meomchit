@@ -253,7 +253,7 @@ private fun InterventionFlow(
             }
             Step.EMERGENCY -> {
                 var reason by remember { mutableStateOf<String?>(null) }
-                Text(stringResource(R.string.emergency_title), fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.emergency_title), fontSize = 24.sp, fontWeight = FontWeight.Bold)
                 Gap(8)
                 Text(stringResource(R.string.emergency_body, today?.emergencyLeft ?: 0), color = MumchitColors.FgSecondary, textAlign = TextAlign.Center)
                 Gap(20)
@@ -273,7 +273,7 @@ private fun InterventionFlow(
                 else -> MeditationTask(task.meditationSec, onDone = afterTask)
             }
             Step.TIME -> {
-                Text(stringResource(R.string.time_select_title), fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.time_select_title), fontSize = 24.sp, fontWeight = FontWeight.Bold)
                 Gap(24)
                 PASS_CHOICES.forEach { m ->
                     UiSelectCard(stringResource(R.string.minutes, m), { onPass(m) }, mode = SelectMode.NONE, modifier = Modifier.padding(vertical = 4.dp))
@@ -290,7 +290,7 @@ private fun InterventionFlow(
                     color = MumchitColors.FgSecondary, textAlign = TextAlign.Center)
                 if (today != null) {
                     Gap(16)
-                    Text(stringResource(R.string.success_count, today.gaveUp + 1), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = MumchitColors.SkyText)
+                    Text(stringResource(R.string.success_count, today.gaveUp + 1), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MumchitColors.SkyText)
                 }
                 Gap(24)
                 Text(stringResource(R.string.success_home), fontSize = 13.sp, color = MumchitColors.FgTertiary)
@@ -302,7 +302,7 @@ private fun InterventionFlow(
 @Composable
 private fun TypingTask(sentence: String, onDone: () -> Unit) {
     var typed by remember { mutableStateOf("") }
-    Text(stringResource(R.string.typing_title), fontSize = 15.sp, color = MumchitColors.FgSecondary)
+    Text(stringResource(R.string.typing_title), fontSize = 14.sp, color = MumchitColors.FgSecondary)
     Gap(12)
     // 기능 명세 4.3: 40자까지 22sp, 넘으면 18sp, 최대 7줄
     Text(sentence, fontSize = if (sentence.length <= 40) 22.sp else 18.sp, fontWeight = FontWeight.Bold, maxLines = 7, textAlign = TextAlign.Center)
@@ -329,7 +329,7 @@ private fun MeditationTask(seconds: Int, onDone: () -> Unit) {
     }
     Mascot(Mood.BREATHE, 160)
     Gap(16)
-    Text(stringResource(R.string.meditation_title), fontSize = 22.sp, fontWeight = FontWeight.Bold)
+    Text(stringResource(R.string.meditation_title), fontSize = 24.sp, fontWeight = FontWeight.Bold)
     Gap(12)
     Text(stringResource(R.string.seconds_left, left), fontSize = 40.sp, color = MumchitColors.SkyText)
     Gap(24)

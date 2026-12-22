@@ -76,9 +76,9 @@ fun SentenceWriteScreen(id: String?, onBack: () -> Unit) {
     val atLimit = id == null && gate.check(Feature.SENTENCES, SentenceRules.enabledCount(all)) is GateResult.AtLimit
 
     Column(Modifier.fillMaxSize()) {
+        UiTopNav(onBack = onBack, title = stringResource(if (id == null) R.string.write else R.string.edit_title))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            UiTopNav(onBack = onBack, title = stringResource(if (id == null) R.string.write else R.string.edit_title))
-            Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Mascot(Mood.CALM, 64)
                 UiBubble(stringResource(R.string.write_bubble))
             }

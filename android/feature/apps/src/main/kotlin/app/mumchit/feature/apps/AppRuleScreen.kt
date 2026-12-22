@@ -118,9 +118,9 @@ fun AppRuleScreen(pkg: String, onBack: () -> Unit, onWindows: () -> Unit, onRemo
 
     val todayAttempts = attempts.filter { it.pkg == pkg && it.outcome != "PENDING" }
     Column(Modifier.fillMaxSize()) {
+        UiTopNav(onBack = onBack, title = label)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            UiTopNav(onBack = onBack, title = label)
-            Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 UiAppIcon(pkg, label, sizeDp = 48)
                 Spacer(Modifier.width(12.dp))
                 Column {
@@ -136,7 +136,7 @@ fun AppRuleScreen(pkg: String, onBack: () -> Unit, onWindows: () -> Unit, onRemo
                 Box(Modifier.padding(horizontal = 16.dp)) { UiCallout(stringResource(R.string.challenge_lock_title), stringResource(R.string.challenge_lock_body), brand = true) }
             }
             Gap(20)
-            UiSectionLabel(stringResource(R.string.rule_when), Modifier.padding(horizontal = 16.dp))
+            UiSectionLabel(stringResource(R.string.rule_when))
             Column(Modifier.padding(horizontal = 16.dp)) {
                 UiSelectCard(stringResource(R.string.rule_every), { draft = d.copy(rule = RestrictedAppEntity.RULE_EVERY) },
                     detail = stringResource(R.string.rule_every_detail), on = d.rule == RestrictedAppEntity.RULE_EVERY)
@@ -152,7 +152,7 @@ fun AppRuleScreen(pkg: String, onBack: () -> Unit, onWindows: () -> Unit, onRemo
                 UiSwitchRow(stringResource(R.string.rule_notify), stringResource(R.string.rule_notify_detail), d.notifyFree) { draft = d.copy(notifyFree = it) }
             }
             Divider()
-            UiSectionLabel(stringResource(R.string.method_title), Modifier.padding(horizontal = 16.dp))
+            UiSectionLabel(stringResource(R.string.method_title))
             Text(stringResource(R.string.method_detail), fontSize = 13.sp, color = MumchitColors.FgTertiary, modifier = Modifier.padding(horizontal = 16.dp))
             Gap(8)
             val typing = d.method != RestrictedAppEntity.METHOD_MEDITATION

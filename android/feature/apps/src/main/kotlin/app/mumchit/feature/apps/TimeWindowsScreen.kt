@@ -105,47 +105,49 @@ fun TimeWindowsScreen(pkg: String, onBack: () -> Unit) {
     }
 
     val limitHit = gate.check(Feature.TIME_WINDOWS, windows.size) as? GateResult.AtLimit
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    Column(Modifier.fillMaxSize()) {
         UiTopNav(onBack = onBack, title = stringResource(R.string.opt_windows))
-        UiSectionLabel(stringResource(R.string.windows_apply), Modifier.padding(horizontal = 16.dp))
-        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            UiSelectCard(stringResource(R.string.windows_always), {
-                scope.launch { db.restrictedApps().upsert(a.copy(windowMode = RestrictedAppEntity.WINDOW_ALWAYS)) }
-            }, detail = stringResource(R.string.windows_always_detail), on = !windowsMode)
-            UiSelectCard(stringResource(R.string.windows_only), { if (!windowsMode) request(Pending.ToWindows, looser = true) },
-                detail = stringResource(R.string.windows_only_detail), on = windowsMode)
-        }
-        if (windowsMode) {
-            Gap(20)
-            UiSectionLabel(stringResource(R.string.windows_list), Modifier.padding(horizontal = 16.dp))
-            Text(stringResource(R.string.windows_merge), fontSize = 13.sp, color = MumchitColors.FgTertiary, modifier = Modifier.padding(horizontal = 16.dp))
-            windows.forEach { w ->
-                val m = w.toModel()
-                Row(Modifier.fillMaxWidth().padding(start = 16.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(WindowText.title(context, m), fontSize = 16.sp)
-                        Text(WindowText.detail(context, m), fontSize = 13.sp, color = MumchitColors.FgTertiary)
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            UiSectionLabel(stringResource(R.string.windows_apply))
+            Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                UiSelectCard(stringResource(R.string.windows_always), {
+                    scope.launch { db.restrictedApps().upsert(a.copy(windowMode = RestrictedAppEntity.WINDOW_ALWAYS)) }
+                }, detail = stringResource(R.string.windows_always_detail), on = !windowsMode)
+                UiSelectCard(stringResource(R.string.windows_only), { if (!windowsMode) request(Pending.ToWindows, looser = true) },
+                    detail = stringResource(R.string.windows_only_detail), on = windowsMode)
+            }
+            if (windowsMode) {
+                Gap(20)
+                UiSectionLabel(stringResource(R.string.windows_list))
+                Text(stringResource(R.string.windows_merge), fontSize = 13.sp, color = MumchitColors.FgTertiary, modifier = Modifier.padding(horizontal = 16.dp))
+                windows.forEach { w ->
+                    val m = w.toModel()
+                    Row(Modifier.fillMaxWidth().padding(start = 16.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(WindowText.title(context, m), fontSize = 16.sp)
+                            Text(WindowText.detail(context, m), fontSize = 13.sp, color = MumchitColors.FgTertiary)
+                        }
+                        IconButton(onClick = { menuFor = w }) { Text("⋯", fontSize = 20.sp, color = MumchitColors.FgSecondary) }
                     }
-                    IconButton(onClick = { menuFor = w }) { Text("⋯", fontSize = 20.sp, color = MumchitColors.FgSecondary) }
+                }
+                if (windows.isEmpty()) {
+                    Text(stringResource(R.string.windows_empty), fontSize = 14.sp, color = MumchitColors.FgSecondary, modifier = Modifier.padding(16.dp))
+                }
+                Gap(8)
+                Column(Modifier.padding(horizontal = 16.dp)) {
+                    if (limitHit != null) {
+                        UiCallout(null, stringResource(R.string.windows_limit, limitHit.limit))
+                    } else {
+                        UiButton(stringResource(R.string.windows_add), {
+                            editing = TimeWindowEntity(pkg = pkg, days = TimeWindow.WEEKDAYS, startMin = 22 * 60, endMin = 7 * 60)
+                        }, variant = ButtonVariant.WEAK, large = false)
+                    }
                 }
             }
-            if (windows.isEmpty()) {
-                Text(stringResource(R.string.windows_empty), fontSize = 14.sp, color = MumchitColors.FgSecondary, modifier = Modifier.padding(16.dp))
-            }
-            Gap(8)
-            Column(Modifier.padding(horizontal = 16.dp)) {
-                if (limitHit != null) {
-                    UiCallout(null, stringResource(R.string.windows_limit, limitHit.limit))
-                } else {
-                    UiButton(stringResource(R.string.windows_add), {
-                        editing = TimeWindowEntity(pkg = pkg, days = TimeWindow.WEEKDAYS, startMin = 22 * 60, endMin = 7 * 60)
-                    }, variant = ButtonVariant.WEAK, large = false)
-                }
-            }
+            Gap(16)
+            Text(stringResource(R.string.windows_challenge_note), fontSize = 13.sp, color = MumchitColors.FgTertiary, modifier = Modifier.padding(horizontal = 16.dp))
+            Gap(24)
         }
-        Gap(16)
-        Text(stringResource(R.string.windows_challenge_note), fontSize = 13.sp, color = MumchitColors.FgTertiary, modifier = Modifier.padding(horizontal = 16.dp))
-        Gap(24)
     }
 
     editing?.let { w ->
@@ -158,7 +160,7 @@ fun TimeWindowsScreen(pkg: String, onBack: () -> Unit) {
     menuFor?.let { w ->
         MumchitSheet(onDismissRequest = { menuFor = null }) {
             Column(Modifier.padding(bottom = 24.dp)) {
-                Text(WindowText.title(context, w.toModel()), fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
+                Text(WindowText.title(context, w.toModel()), fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
                 Text(stringResource(R.string.edit), fontSize = 16.sp, modifier = Modifier.fillMaxWidth().clickable { menuFor = null; editing = w }.padding(16.dp))
                 Text(stringResource(R.string.delete), fontSize = 16.sp, modifier = Modifier.fillMaxWidth().clickable {
                     menuFor = null; request(Pending.Remove(w.id), looser = true)
