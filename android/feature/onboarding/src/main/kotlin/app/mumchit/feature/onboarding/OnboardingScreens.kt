@@ -77,7 +77,7 @@ fun SplashScreen(onStart: () -> Unit) {
                 Text(stringResource(R.string.splash_sub), fontSize = 16.sp, color = MumchitColors.FgSecondary)
             }
         }
-        BottomArea { UiButton(stringResource(if (invited) R.string.start_invited else R.string.start), onStart) }
+        BottomArea { UiButton(stringResource(R.string.start), onStart) }
     }
 }
 
@@ -343,6 +343,6 @@ fun DoneScreen(draft: OnboardingDraft, invited: Boolean = false, onStart: () -> 
                     modifier = Modifier.padding(vertical = 3.dp))
             }
         }
-        BottomArea { UiButton(stringResource(R.string.start), onStart) }
+        BottomArea { UiButton(stringResource(if (invited) R.string.start_invited else R.string.start), onStart) }
     }
 }
