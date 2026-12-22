@@ -178,7 +178,7 @@ class ChallengeRepository private constructor(private val context: Context) {
      * 도전 중일 때 친구가 보낸 응원을 기기에 받아 둬요. 멈칫 화면의 문장으로 쓰여요(기능 명세 6.3).
      * 도전이 없으면 비워요. 멈칫 화면에서 누른 신고도 여기서 보내요(엔진은 서버를 부르지 않아요).
      */
-    private suspend fun syncCheers(list: List<Challenge>, names: Map<String, String>) {
+    private suspend fun syncCheers(list: List<Challenge>, names: Map<String, String?>) {
         val me = myId() ?: return
         val live = list.filter { it.status == "active" }
         val partners = live.flatMap { c -> c.others(me).map { it.userId } }.toSet()
