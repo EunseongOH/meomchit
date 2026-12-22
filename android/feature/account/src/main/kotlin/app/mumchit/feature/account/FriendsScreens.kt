@@ -1,5 +1,6 @@
 package app.mumchit.feature.account
 
+import app.mumchit.core.design.MumchitSheet
 import android.content.Intent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -187,7 +188,7 @@ private fun FriendManageSheet(friend: Friend, onDismiss: () -> Unit, onChanged: 
         scope.launch { runCatching { block() }.onSuccess { onChanged() }.onFailure { error = offline } }
     }
 
-    app.mumchit.core.design.MumchitSheet(onDismissRequest = onDismiss) {
+    MumchitSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(bottom = 24.dp)) {
             Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 UiAppInitial(name, sizeDp = 48)
@@ -246,7 +247,7 @@ private fun ReportSheet(friend: Friend, cheerId: String? = null, onDismiss: () -
     var alsoBlock by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val offline = stringResource(R.string.offline)
-    app.mumchit.core.design.MumchitSheet(onDismissRequest = onDismiss) {
+    MumchitSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.report_q, friend.nickname), fontSize = 20.sp, fontWeight = FontWeight.Bold)
             REPORT_REASONS.forEach { (key, res) ->
@@ -282,7 +283,7 @@ internal fun CheerSheet(friend: Friend, onDismiss: () -> Unit, onSent: (String) 
     val sent = stringResource(R.string.cheer_sent, friend.nickname)
     val limit = stringResource(R.string.cheer_limit)
     val offline = stringResource(R.string.offline)
-    app.mumchit.core.design.MumchitSheet(onDismissRequest = onDismiss) {
+    MumchitSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
             Text(stringResource(R.string.cheer_title, friend.nickname), fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Gap(4)
@@ -421,7 +422,7 @@ private fun ChallengeLinkInvite(code: String, p: InvitePreview, onDone: () -> Un
     if (pick) {
         var chosen by remember { mutableStateOf(p.appPackage) }
         var goal by remember { mutableIntStateOf(5) }
-        app.mumchit.core.design.MumchitSheet(onDismissRequest = { pick = false }) {
+        MumchitSheet(onDismissRequest = { pick = false }) {
             Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.create_app), fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 val options = listOfNotNull(p.appPackage?.let { it to label }) + apps.filter { it.enabled && it.pkg != p.appPackage }.map { it.pkg to it.label }

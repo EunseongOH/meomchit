@@ -1,5 +1,6 @@
 package app.mumchit.feature.account
 
+import app.mumchit.core.design.MumchitSheet
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -263,7 +264,7 @@ fun ChallengeInviteScreen(challenge: Challenge, myId: String, onBack: () -> Unit
     if (pick) {
         var chosen by remember { mutableStateOf(theirApp) }
         var goal by remember { mutableIntStateOf(GOAL_DEFAULT) }
-        app.mumchit.core.design.MumchitSheet(onDismissRequest = { pick = false }) {
+        MumchitSheet(onDismissRequest = { pick = false }) {
             Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.create_app), fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 Text(stringResource(R.string.pick_note, name, theirLabel), fontSize = 14.sp, color = MumchitColors.FgSecondary)

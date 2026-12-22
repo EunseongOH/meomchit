@@ -1,5 +1,6 @@
 package app.mumchit.feature.home
 
+import app.mumchit.core.design.MumchitSheet
 import android.os.SystemClock
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -73,7 +74,7 @@ fun pauseNow(option: Int, settings: Settings): PauseState =
 fun PauseSheet(settings: Settings, onDismiss: () -> Unit, onConfirm: (option: Int) -> Unit) {
     var option by remember { mutableIntStateOf(PauseOptions.HOUR_1) }
     val labels = listOf(R.string.pause_15m, R.string.pause_1h, R.string.pause_today)
-    app.mumchit.core.design.MumchitSheet(onDismissRequest = onDismiss) {
+    MumchitSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.pause_title), fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Text(stringResource(R.string.pause_body), fontSize = 14.sp, color = MumchitColors.FgSecondary)

@@ -1,5 +1,6 @@
 package app.mumchit.feature.sentences
 
+import app.mumchit.core.design.MumchitSheet
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -140,7 +141,7 @@ fun MySentencesScreen(onBack: () -> Unit, onWrite: () -> Unit, onEdit: (String) 
     }
 
     menuFor?.let { s ->
-        app.mumchit.core.design.MumchitSheet(onDismissRequest = { menuFor = null }) {
+        MumchitSheet(onDismissRequest = { menuFor = null }) {
             Column(Modifier.padding(bottom = 24.dp)) {
                 Text(stringResource(R.string.edit), fontSize = 16.sp, modifier = Modifier.fillMaxWidth().clickable { menuFor = null; onEdit(s.id) }.padding(16.dp))
                 val canTurnOn = s.enabled || gate.check(Feature.SENTENCES, SentenceRules.enabledCount(mine)) == GateResult.Allowed

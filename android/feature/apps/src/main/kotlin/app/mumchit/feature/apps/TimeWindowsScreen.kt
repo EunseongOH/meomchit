@@ -1,5 +1,6 @@
 package app.mumchit.feature.apps
 
+import app.mumchit.core.design.MumchitSheet
 import android.app.TimePickerDialog
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -155,7 +156,7 @@ fun TimeWindowsScreen(pkg: String, onBack: () -> Unit) {
         }
     }
     menuFor?.let { w ->
-        app.mumchit.core.design.MumchitSheet(onDismissRequest = { menuFor = null }) {
+        MumchitSheet(onDismissRequest = { menuFor = null }) {
             Column(Modifier.padding(bottom = 24.dp)) {
                 Text(WindowText.title(context, w.toModel()), fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(16.dp))
                 Text(stringResource(R.string.edit), fontSize = 16.sp, modifier = Modifier.fillMaxWidth().clickable { menuFor = null; editing = w }.padding(16.dp))
@@ -179,7 +180,7 @@ private fun WindowSheet(initial: TimeWindowEntity, onDismiss: () -> Unit, onSave
     fun pick(current: Int, set: (Int) -> Unit) {
         TimePickerDialog(context, { _, h, m -> set(h * 60 + m) }, current / 60, current % 60, false).show()
     }
-    app.mumchit.core.design.MumchitSheet(onDismissRequest = onDismiss) {
+    MumchitSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
             Text(stringResource(if (initial.id == 0L) R.string.windows_add else R.string.windows_edit), fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Gap(16)

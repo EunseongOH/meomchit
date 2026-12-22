@@ -1,5 +1,6 @@
 package app.mumchit.feature.apps
 
+import app.mumchit.core.design.MumchitSheet
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -260,7 +261,7 @@ internal fun reentryText(sec: Int): String = when (sec) {
 private fun SourceSheet(d: RestrictedAppEntity, onDismiss: () -> Unit, onSave: (Boolean, Boolean) -> Unit) {
     var mine by remember { mutableStateOf(d.sourceMine) }
     var def by remember { mutableStateOf(d.sourceDefault) }
-    app.mumchit.core.design.MumchitSheet(onDismissRequest = onDismiss) {
+    MumchitSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
             Text(stringResource(R.string.opt_source), fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Gap(6)

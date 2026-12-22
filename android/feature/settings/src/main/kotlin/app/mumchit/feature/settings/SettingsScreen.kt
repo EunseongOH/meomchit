@@ -1,5 +1,6 @@
 package app.mumchit.feature.settings
 
+import app.mumchit.core.design.MumchitSheet
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -196,7 +197,7 @@ private fun DayStartSheet(current: Int, onDismiss: () -> Unit, onSave: (Int) -> 
     var custom by remember { mutableStateOf(current !in presets) }
     var pick by remember { mutableStateOf(current) }
     var customMin by remember { mutableStateOf(if (current in presets) 240 else current) }
-    app.mumchit.core.design.MumchitSheet(onDismiss, footer = {
+    MumchitSheet(onDismiss, footer = {
         UiButton(stringResource(R.string.save), { onSave(if (custom) customMin else pick) })
     }) {
         Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
