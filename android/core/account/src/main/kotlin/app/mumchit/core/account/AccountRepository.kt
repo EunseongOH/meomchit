@@ -79,6 +79,7 @@ class AccountRepository private constructor(private val context: Context) {
     private val otherDeviceKey = booleanPreferencesKey("other_device")
     private val inviteKey = stringPreferencesKey("pending_invite")
     private val fcmKey = stringPreferencesKey("fcm_token")
+    private val visibilityKey = stringPreferencesKey("visibility")
     private val json = Json { ignoreUnknownKeys = true }
     private val http by lazy { HttpClient(OkHttp) }
 
@@ -108,6 +109,19 @@ class AccountRepository private constructor(private val context: Context) {
 
     /** 다른 휴대폰에서 로그인해서 이 기기가 기록 기기가 아니게 됐어요(OtherDeviceLogin). */
     val otherDevice: Flow<Boolean> = context.accountStore.data.map { it[otherDeviceKey] ?: false }
+
+    /** 친구에게 보여줄 기록(기능 명세 7.3). 서버에 올린 마지막 값을 기기에도 둬요. */
+    val visibility: Flow<String> = context.accountStore.data.map { it[visibilityKey] ?: "challenge_only" }
+
+    /** 공개 범위, 하루 시작 시간, 시간대를 서버에 올려요. 서버 쓰기는 Edge Function으로만 해요. */
+    suspend fun updateSettings(visibility: String? = null, dayStartMin: Int? = null, tz: String? = null) {
+        call("settings-update", buildJsonObject {
+            visibility?.let { put("visibility", it) }
+            dayStartMin?.let { put("day_start_min", it) }
+            tz?.let { put("tz", it) }
+        })
+        if (visibility != null) context.accountStore.edit { it[visibilityKey] = visibility }
+    }
 
     suspend fun setAutoBackup(on: Boolean) { context.accountStore.edit { it[autoBackupKey] = on } }
     suspend fun clearOtherDevice() { context.accountStore.edit { it.remove(otherDeviceKey) } }

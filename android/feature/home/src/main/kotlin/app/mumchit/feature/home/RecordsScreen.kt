@@ -1,6 +1,7 @@
 package app.mumchit.feature.home
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,7 +42,33 @@ import kotlinx.datetime.minus
 
 /** 기록. 최근 7일(오늘 포함)의 요일별 시도와 앱별 합계예요. 지난 기록 한도는 이후 Gate(history.days)로 정해요. */
 @Composable
-fun RecordsScreen() {
+fun RecordsScreen(onApp: (String) -> Unit = {}, together: (@Composable () -> Unit)? = null) {
+    // 혼자, 같이 두 갈래. 같이는 계정 모듈이 채워 넣어요(RecordsTogether, RecordsTogetherEmpty).
+    var tab by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
+    Column(Modifier.fillMaxSize()) {
+        if (together != null) {
+            Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                .background(MumchitColors.Gray100).padding(3.dp)) {
+                listOf(R.string.records_solo, R.string.records_together).forEachIndexed { i, label ->
+                    val on = tab == i
+                    Box(
+                        Modifier.weight(1f).height(36.dp).clip(RoundedCornerShape(8.dp))
+                            .background(if (on) MumchitColors.White else androidx.compose.ui.graphics.Color.Transparent)
+                            .clickable(role = androidx.compose.ui.semantics.Role.Tab) { tab = i },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(stringResource(label), fontSize = 14.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
+                            color = if (on) MumchitColors.Fg else MumchitColors.FgSecondary)
+                    }
+                }
+            }
+        }
+        if (tab == 1 && together != null) together() else SoloRecords(onApp)
+    }
+}
+
+@Composable
+private fun SoloRecords(onApp: (String) -> Unit) {
     val context = LocalContext.current
     val db = remember { MumchitDatabase.get(context) }
     val runtime = remember { EngineRuntime.get(context) }
@@ -98,13 +126,14 @@ fun RecordsScreen() {
         Text(stringResource(R.string.records_by_app), fontSize = 18.sp, fontWeight = FontWeight.Bold)
         HomeModel.rows(apps, attempts).forEach { r ->
             val all = attempts.count { it.pkg == r.app.pkg && it.outcome != "PENDING" }
-            Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().clickable { onApp(r.app.pkg) }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 UiAppIcon(r.app.pkg, r.app.label)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(r.app.label, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     Text(stringResource(R.string.records_app_line, all, r.gaveUp), fontSize = 13.sp, color = MumchitColors.FgTertiary)
                 }
+                app.mumchit.core.design.UiIcon(app.mumchit.core.design.MIcon.ChevronRight, MumchitColors.FgTertiary, size = 20.dp)
             }
         }
     }

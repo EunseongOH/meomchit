@@ -1,5 +1,9 @@
 package app.mumchit.feature.sentences
 
+import androidx.compose.foundation.layout.width
+
+import kotlinx.coroutines.flow.first
+
 import app.mumchit.core.design.MumchitSheet
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -61,7 +65,7 @@ private fun appsLine(s: SentenceEntity, apps: List<RestrictedAppEntity>): String
 
 /** Sentences: 문장 탭 */
 @Composable
-fun SentencesScreen(onAll: () -> Unit, onWrite: () -> Unit, onEdit: (String) -> Unit) {
+fun SentencesScreen(onAll: () -> Unit, onWrite: () -> Unit, onEdit: (String) -> Unit, onPack: () -> Unit = {}) {
     val context = LocalContext.current
     val db = remember { MumchitDatabase.get(context) }
     val mine by db.sentences().observeAll().collectAsState(initial = emptyList())
@@ -98,8 +102,11 @@ fun SentencesScreen(onAll: () -> Unit, onWrite: () -> Unit, onEdit: (String) -> 
             Text(stringResource(R.string.packs), fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 16.dp))
             Text(stringResource(R.string.packs_detail), fontSize = 13.sp, color = MumchitColors.FgTertiary, modifier = Modifier.padding(horizontal = 16.dp))
             Gap(12)
-            Column(Modifier.padding(horizontal = 16.dp)) {
-                Text(stringResource(R.string.pack_default), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Column(Modifier.fillMaxWidth().clickable(onClick = onPack).padding(horizontal = 16.dp, vertical = 4.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.pack_default), fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    app.mumchit.core.design.UiIcon(app.mumchit.core.design.MIcon.ChevronRight, MumchitColors.FgTertiary, size = 20.dp)
+                }
                 Text(stringResource(R.string.pack_default_detail, defaults.size), fontSize = 13.sp, color = MumchitColors.FgTertiary)
                 Gap(8)
                 defaults.take(3).forEach { Text("“$it”", fontSize = 14.sp, color = MumchitColors.FgSecondary, modifier = Modifier.padding(vertical = 2.dp)) }
@@ -109,7 +116,7 @@ fun SentencesScreen(onAll: () -> Unit, onWrite: () -> Unit, onEdit: (String) -> 
     }
 }
 
-/** MySentences: 내 문장 전체. 더보기에서 고치기, 끄기, 지우기(되돌리기 가능). */
+/** MySentences: 내 문장 전체. 더보기에서 고치기, 끄기, 지우기(되돌리기 가능). 편집에서 여러 개를 지워요(MySentencesEdit). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MySentencesScreen(onBack: () -> Unit, onWrite: () -> Unit, onEdit: (String) -> Unit) {
@@ -120,26 +127,77 @@ fun MySentencesScreen(onBack: () -> Unit, onWrite: () -> Unit, onEdit: (String) 
     val mine by db.sentences().observeAll().collectAsState(initial = emptyList())
     val apps by db.restrictedApps().observeAll().collectAsState(initial = emptyList())
     var menuFor by remember { mutableStateOf<SentenceEntity?>(null) }
+    var editing by remember { mutableStateOf(false) }
+    var picked by remember { mutableStateOf(setOf<String>()) }
     val snackbar = remember { SnackbarHostState() }
     val deletedMsg = stringResource(R.string.deleted)
+    val deletedN = stringResource(R.string.deleted_n)
     val undo = stringResource(R.string.undo)
+    val switchedMsg = stringResource(R.string.switched_to_default)
     val limitMsg = gate.limitOf(Feature.SENTENCES)?.let { stringResource(R.string.limit_note, it) }
+
+    /** 지운 뒤: 되돌리기 스낵바. 내 문장만 쓰던 앱에 남은 문장이 없으면 기본 문장 모음으로 바꾸고 알려요(기능 명세 6.3). */
+    fun deleteAll(list: List<SentenceEntity>) {
+        scope.launch {
+            list.forEach { db.sentences().delete(it.id) }
+            val left = db.sentences().observeAll().first()
+            val orphaned = apps.filter { a ->
+                a.sourceMine && !a.sourceDefault && left.none { it.enabled && it.appliesTo(a.pkg) }
+            }
+            orphaned.forEach { db.restrictedApps().upsert(it.copy(sourceDefault = true)) }
+            val msg = if (list.size == 1) deletedMsg else deletedN.format(list.size)
+            val r = snackbar.showSnackbar(msg, actionLabel = undo, duration = SnackbarDuration.Short)
+            if (r == SnackbarResult.ActionPerformed) {
+                list.forEach { db.sentences().upsert(it) }
+                orphaned.forEach { db.restrictedApps().upsert(it) }
+            } else if (orphaned.isNotEmpty()) {
+                snackbar.showSnackbar(switchedMsg.format(orphaned.joinToString(", ") { it.label }), duration = SnackbarDuration.Short)
+            }
+        }
+    }
 
     Scaffold(snackbarHost = { SnackbarHost(snackbar) }, containerColor = MumchitColors.White) { pad ->
         Column(Modifier.fillMaxSize().padding(pad)) {
-            UiTopNav(onBack = onBack, title = stringResource(R.string.mine))
+            UiTopNav(
+                onBack = if (editing) ({ editing = false; picked = emptySet() }) else onBack,
+                title = if (editing) stringResource(R.string.picked_n, picked.size) else stringResource(R.string.mine),
+                action = if (mine.isEmpty()) null else stringResource(if (editing) R.string.done else R.string.edit_mode),
+                onAction = { editing = !editing; picked = emptySet() },
+            )
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                Text(stringResource(R.string.mine_all_detail), fontSize = 13.sp, color = MumchitColors.FgTertiary, modifier = Modifier.padding(horizontal = 16.dp))
+                if (!editing) Text(stringResource(R.string.mine_all_detail), fontSize = 13.sp, color = MumchitColors.FgTertiary, modifier = Modifier.padding(horizontal = 16.dp))
                 mine.forEach { s ->
-                    Row(Modifier.fillMaxWidth().padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f).clickable { onEdit(s.id) }.padding(vertical = 12.dp)) {
+                    val on = s.id in picked
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .then(if (editing) Modifier.clickable { picked = if (on) picked - s.id else picked + s.id } else Modifier)
+                            .padding(start = 16.dp, end = if (editing) 16.dp else 0.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (editing) {
+                            app.mumchit.core.design.UiCheckbox(on = on)
+                            Box(Modifier.width(12.dp))
+                        }
+                        Column(Modifier.weight(1f).then(if (editing) Modifier else Modifier.clickable { onEdit(s.id) }).padding(vertical = 12.dp)) {
                             Text(s.text, fontSize = 16.sp, lineHeight = 23.sp, color = if (s.enabled) MumchitColors.Fg else MumchitColors.FgTertiary)
                             Text(if (s.enabled) appsLine(s, apps) else stringResource(R.string.off), fontSize = 13.sp, color = MumchitColors.FgTertiary)
                         }
-                        IconButton(onClick = { menuFor = s }) { Text("⋯", fontSize = 20.sp, color = MumchitColors.FgSecondary) }
+                        if (!editing) IconButton(onClick = { menuFor = s }) {
+                            app.mumchit.core.design.UiIcon(app.mumchit.core.design.MIcon.More, MumchitColors.FgSecondary, size = 20.dp,
+                                contentDescription = stringResource(R.string.more))
+                        }
                     }
                 }
-                Box(Modifier.padding(16.dp)) { UiButton(stringResource(R.string.write), onWrite, variant = ButtonVariant.WEAK, large = false) }
+                if (!editing) Box(Modifier.padding(16.dp)) { UiButton(stringResource(R.string.write), onWrite, variant = ButtonVariant.WEAK, large = false) }
+            }
+            if (editing) {
+                app.mumchit.core.design.BottomArea {
+                    UiButton(stringResource(R.string.delete_n, picked.size), {
+                        val list = mine.filter { it.id in picked }
+                        editing = false; picked = emptySet()
+                        deleteAll(list)
+                    }, variant = ButtonVariant.CRITICAL, enabled = picked.isNotEmpty())
+                }
             }
         }
     }
@@ -159,15 +217,31 @@ fun MySentencesScreen(onBack: () -> Unit, onWrite: () -> Unit, onEdit: (String) 
                     }.padding(16.dp),
                 )
                 if (!canTurnOn && limitMsg != null) Text(limitMsg, fontSize = 13.sp, color = MumchitColors.FgTertiary, modifier = Modifier.padding(horizontal = 16.dp))
-                Text(stringResource(R.string.delete), fontSize = 16.sp, modifier = Modifier.fillMaxWidth().clickable {
+                Text(stringResource(R.string.delete), fontSize = 16.sp, color = MumchitColors.CriticalWeakFg, modifier = Modifier.fillMaxWidth().clickable {
                     menuFor = null
-                    scope.launch {
-                        db.sentences().delete(s.id)
-                        val r = snackbar.showSnackbar(deletedMsg, actionLabel = undo, duration = SnackbarDuration.Short)
-                        if (r == SnackbarResult.ActionPerformed) db.sentences().upsert(s)
-                    }
+                    deleteAll(listOf(s))
                 }.padding(16.dp))
             }
+        }
+    }
+}
+
+/** PackDetail: 문장 모음 상세. 기본 문장 모음의 문장을 모두 보여줘요. */
+@Composable
+fun PackDetailScreen(onBack: () -> Unit) {
+    val defaults = stringArrayResource(app.mumchit.engine.R.array.default_sentences)
+    Column(Modifier.fillMaxSize()) {
+        UiTopNav(onBack = onBack, title = stringResource(R.string.pack_default))
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            Text(stringResource(R.string.pack_default_detail, defaults.size), fontSize = 14.sp, color = MumchitColors.FgSecondary,
+                modifier = Modifier.padding(horizontal = 16.dp))
+            Gap(8)
+            Text(stringResource(R.string.pack_how), fontSize = 13.sp, color = MumchitColors.FgTertiary, modifier = Modifier.padding(horizontal = 16.dp))
+            Gap(8)
+            defaults.forEach { t ->
+                Text(t, fontSize = 16.sp, lineHeight = 23.sp, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp))
+            }
+            Gap(24)
         }
     }
 }

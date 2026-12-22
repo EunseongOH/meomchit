@@ -65,7 +65,20 @@ private enum class Sheet { DAY_START, EMERGENCY }
 
 /** Settings. 계정, 친구, 멈칫 플러스, 백업 줄은 그 단계에서 더해요. */
 @Composable
-fun SettingsScreen(onBack: () -> Unit, versionName: String, onAccount: () -> Unit, onLogin: () -> Unit, onBackup: () -> Unit, onPlus: () -> Unit = {}, onAccessibility: () -> Unit = {}) {
+fun SettingsScreen(
+    onBack: () -> Unit,
+    versionName: String,
+    onAccount: () -> Unit,
+    onLogin: () -> Unit,
+    onBackup: () -> Unit,
+    onPlus: () -> Unit = {},
+    onAccessibility: () -> Unit = {},
+    onVisibility: () -> Unit = {},
+    onTerms: () -> Unit = {},
+    onSupport: () -> Unit = {},
+    onVersion: () -> Unit = {},
+    onBattery: () -> Unit = {},
+) {
     val context = LocalContext.current
     val store = remember { SettingsStore(context) }
     val scope = rememberCoroutineScope()
@@ -103,7 +116,7 @@ fun SettingsScreen(onBack: () -> Unit, versionName: String, onAccount: () -> Uni
                 Column(Modifier.padding(horizontal = 16.dp)) {
                     UiCallout(stringResource(R.string.battery_title), stringResource(R.string.battery_body))
                     Gap(8)
-                    UiButton(stringResource(R.string.battery_fix), { openBattery(context) }, variant = ButtonVariant.WEAK, large = false)
+                    UiButton(stringResource(R.string.battery_fix), onBattery, variant = ButtonVariant.WEAK, large = false)
                 }
             }
             Gap(8)
@@ -119,6 +132,12 @@ fun SettingsScreen(onBack: () -> Unit, versionName: String, onAccount: () -> Uni
             UiSectionLabel(stringResource(R.string.section_account))
             if (loggedIn) {
                 UiListRow(stringResource(R.string.account_row), onClick = onAccount)
+                val vis by account.visibility.collectAsState(initial = "challenge_only")
+                UiListRow(stringResource(R.string.visibility_title), value = stringResource(when (vis) {
+                    "all_apps" -> R.string.visibility_all_short
+                    "hidden" -> R.string.visibility_hidden_short
+                    else -> R.string.visibility_challenge_short
+                }), onClick = onVisibility)
             } else {
                 UiListRow(stringResource(R.string.login_row), stringResource(R.string.login_row_detail), stringResource(R.string.login_none), onLogin)
             }
@@ -135,8 +154,13 @@ fun SettingsScreen(onBack: () -> Unit, versionName: String, onAccount: () -> Uni
             )
             UiListRow(stringResource(R.string.plus_row), onClick = onPlus)
             if (loggedIn) UiListRow(stringResource(R.string.backup), onClick = onBackup)
+            UiListRow(stringResource(R.string.battery_guide_row), onClick = onBattery)
             UiListRow(stringResource(R.string.reset), onClick = { confirmReset = true })
-            UiListRow(stringResource(R.string.version), value = versionName)
+            app.mumchit.core.design.UiSectionDivider()
+            UiSectionLabel(stringResource(R.string.section_info))
+            UiListRow(stringResource(R.string.terms_title), onClick = onTerms)
+            UiListRow(stringResource(R.string.support_title), onClick = onSupport)
+            UiListRow(stringResource(R.string.version), value = versionName, onClick = onVersion)
             // 테스트 기간 진단: 판정 기록과 오류 기록을 복사해서 전해 줄 수 있어요.
             val ctx = androidx.compose.ui.platform.LocalContext.current
             val copied = stringResource(R.string.error_log_copied)
@@ -170,7 +194,12 @@ fun SettingsScreen(onBack: () -> Unit, versionName: String, onAccount: () -> Uni
 
     when (sheet) {
         Sheet.DAY_START -> DayStartSheet(settings.dayStartMin, onDismiss = { sheet = null }) { m ->
-            scope.launch { store.setDayStart(m) }; sheet = null
+            scope.launch {
+                store.setDayStart(m)
+                // 도전 시작 시각은 서버가 정해서 하루 시작 시간을 서버에도 알려요. 실패해도 기기 설정은 그대로예요.
+                if (loggedIn) runCatching { account.updateSettings(dayStartMin = m, tz = java.util.TimeZone.getDefault().id) }
+            }
+            sheet = null
         }
         Sheet.EMERGENCY -> UiOptionSheet(
             stringResource(R.string.emergency), stringResource(R.string.emergency_desc),

@@ -177,7 +177,7 @@ private fun FakeSwitch() {
  * 하나가 켜져서 돌아오면 다음 것을 바로 열어요. 켜지 않고 돌아오면 멈춰서 이용자가 고르게 해요.
  */
 @Composable
-fun RecommendedPermissionsScreen(onBack: () -> Unit, step: String?, onDone: () -> Unit, laterLabel: Int = R.string.perm_skip) {
+fun RecommendedPermissionsScreen(onBack: () -> Unit, step: String?, onDone: () -> Unit, laterLabel: Int = R.string.perm_skip, onBatteryGuide: (() -> Unit)? = null) {
     val context = LocalContext.current
     var status by remember { mutableStateOf(PermissionStatus.read(context)) }
     var chaining by remember { mutableStateOf(false) }
@@ -244,6 +244,7 @@ fun RecommendedPermissionsScreen(onBack: () -> Unit, step: String?, onDone: () -
             Gap(12)
             Text(stringResource(R.string.more_note), Modifier.padding(horizontal = 16.dp),
                 fontSize = MumchitType.Caption1, color = MumchitColors.FgSecondary)
+            if (onBatteryGuide != null) app.mumchit.core.design.UiTextLink(stringResource(R.string.battery_more), onBatteryGuide)
         }
         BottomArea {
             if (missing.isEmpty()) {

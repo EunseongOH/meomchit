@@ -37,7 +37,8 @@ select throws_ok($$ select unlock_request('00000000-0000-0000-0000-00000000000b'
   'com.instagram.android', 'unlock', '1h', null, '2026-12-20 05:30+00') $$, 'P0001', 'REQUEST_COOLDOWN', '거절되면 1시간 뒤에 다시 요청해요');
 
 -- 밤에는 급하지 않은 알림을 아침 8시로 미뤄요(서울 23시 = 14시 UTC).
-insert into notify_queue (user_id, type, payload) values ('00000000-0000-0000-0000-00000000000d', 'cheer', '{}');
+-- 테스트가 실제 시각에 따라 달라지지 않게 보낼 시각을 정해 둬요.
+insert into notify_queue (user_id, type, payload, send_after) values ('00000000-0000-0000-0000-00000000000d', 'cheer', '{}', '2026-12-20 13:59+00');
 select notify_claim(100, '2026-12-20 14:00+00');
 select is((select send_after from notify_queue where type = 'cheer'), '2026-12-20 23:00+00'::timestamptz, '응원은 다음 날 아침 8시에 보내요');
 
