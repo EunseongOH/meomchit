@@ -162,7 +162,48 @@ class ChallengeRepository private constructor(private val context: Context) {
             )
         }.sortedByDescending { it.createdAt }
         syncLocal(result)
+        runCatching { syncCheers(result, names) }
         return result
+    }
+
+    @kotlinx.serialization.Serializable
+    private data class CheerRow(
+        val id: String,
+        @kotlinx.serialization.SerialName("from_user") val fromUser: String,
+        val text: String,
+        @kotlinx.serialization.SerialName("created_at") val createdAt: String,
+    )
+
+    /**
+     * 도전 중일 때 친구가 보낸 응원을 기기에 받아 둬요. 멈칫 화면의 문장으로 쓰여요(기능 명세 6.3).
+     * 도전이 없으면 비워요. 멈칫 화면에서 누른 신고도 여기서 보내요(엔진은 서버를 부르지 않아요).
+     */
+    private suspend fun syncCheers(list: List<Challenge>, names: Map<String, String?>) {
+        val me = myId() ?: return
+        val live = list.filter { it.status == "active" }
+        val partners = live.flatMap { c -> c.others(me).map { it.userId } }.toSet()
+        if (partners.isEmpty()) {
+            store.setCheers(emptyList())
+        } else {
+            val since = (Clock.System.now() - kotlin.time.Duration.parse("7d")).toString()
+            val rows = account.requireSupabase().from("cheers").select {
+                filter { eq("to_user", me); gte("created_at", since) }
+            }.decodeList<CheerRow>()
+            store.setCheers(rows.filter { it.fromUser in partners }.map { r ->
+                app.mumchit.core.data.CheerCache(r.id, r.fromUser, names[r.fromUser] ?: context.getString(R.string.unknown_user), r.text)
+            })
+        }
+        val reports = store.pendingCheerReports()
+        if (reports.isNotEmpty()) {
+            val sent = mutableSetOf<String>()
+            reports.forEach { line ->
+                val (cheerId, fromId) = line.split('|').let { (it.getOrNull(0) ?: "") to (it.getOrNull(1) ?: "") }
+                runCatching {
+                    account.invoke("report", buildJsonObject { put("target_user", fromId); put("reason", "offensive"); put("cheer_id", cheerId) })
+                }.onSuccess { sent += line }
+            }
+            store.doneCheerReports(sent)
+        }
     }
 
     /**

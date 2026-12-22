@@ -70,6 +70,7 @@ fun HomeScreen(
     onSettings: () -> Unit,
     missingRecommended: (android.content.Context) -> Int = { 0 },
     onPermissionsMore: () -> Unit = {},
+    challengeCard: (@Composable () -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val db = remember { MumchitDatabase.get(context) }
@@ -192,6 +193,8 @@ fun HomeScreen(
                 Stat(stringResource(R.string.stat_gave_up), stringResource(R.string.times, totals.gaveUp), Modifier.weight(1f), highlight = true)
                 Stat(stringResource(R.string.stat_opened), stringResource(R.string.times, totals.opened), Modifier.weight(1f))
             }
+            // MainSolo, MainGroup: 진행 중인 도전이 있으면 카드로 보여줘요. 없으면 아무것도 그리지 않아요.
+            challengeCard?.invoke()
         }
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.apps_title), fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))

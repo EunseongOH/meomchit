@@ -38,6 +38,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Row
 import app.mumchit.core.design.ButtonVariant
 import app.mumchit.core.design.Gap
 import app.mumchit.core.design.Mascot
@@ -269,7 +271,7 @@ private fun InterventionFlow(
             }
             Step.TASK -> when {
                 task == null -> Unit
-                method == Method.TYPING -> TypingTask(task.sentence, onDone = afterTask)
+                method == Method.TYPING -> TypingTask(task.sentence, task.cheer, onDone = afterTask)
                 else -> MeditationTask(task.meditationSec, onDone = afterTask)
             }
             Step.TIME -> {
@@ -300,9 +302,34 @@ private fun InterventionFlow(
 }
 
 @Composable
-private fun TypingTask(sentence: String, onDone: () -> Unit) {
+private fun TypingTask(sentence: String, cheer: app.mumchit.core.data.CheerCache?, onDone: () -> Unit) {
     var typed by remember { mutableStateOf("") }
-    Text(stringResource(R.string.typing_title), fontSize = 14.sp, color = MumchitColors.FgSecondary)
+    var menu by remember { mutableStateOf(false) }
+    var notice by remember { mutableStateOf<Int?>(null) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    if (cheer != null) {
+        // CheerMenuSheet: 친구 응원은 고칠 수 없고 숨기기와 신고만 돼요(기능 명세 6.3).
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.cheer_from, cheer.fromName), fontSize = 14.sp, color = MumchitColors.SkyText, fontWeight = FontWeight.Bold)
+            androidx.compose.material3.IconButton(onClick = { menu = true }) {
+                app.mumchit.core.design.UiIcon(app.mumchit.core.design.MIcon.More, MumchitColors.FgSecondary, size = 20.dp,
+                    contentDescription = stringResource(R.string.cheer_more))
+            }
+        }
+    } else {
+        Text(stringResource(R.string.typing_title), fontSize = 14.sp, color = MumchitColors.FgSecondary)
+    }
+    notice?.let { Text(stringResource(it), fontSize = 13.sp, color = MumchitColors.FgSecondary) }
+    if (menu && cheer != null) {
+        app.mumchit.core.design.MumchitSheet(onDismissRequest = { menu = false }) {
+            Column(Modifier.padding(bottom = 16.dp)) {
+                Text(stringResource(R.string.cheer_hide), fontSize = 16.sp, modifier = Modifier.fillMaxWidth()
+                    .clickable { menu = false; EngineRuntime.get(context).hideCheer(cheer.id); notice = R.string.cheer_hidden }.padding(16.dp))
+                Text(stringResource(R.string.cheer_report), fontSize = 16.sp, color = MumchitColors.CriticalWeakFg, modifier = Modifier.fillMaxWidth()
+                    .clickable { menu = false; EngineRuntime.get(context).reportCheer(cheer); notice = R.string.cheer_reported }.padding(16.dp))
+            }
+        }
+    }
     Gap(12)
     // 기능 명세 4.3: 40자까지 22sp, 넘으면 18sp, 최대 7줄
     Text(sentence, fontSize = if (sentence.length <= 40) 22.sp else 18.sp, fontWeight = FontWeight.Bold, maxLines = 7, textAlign = TextAlign.Center)

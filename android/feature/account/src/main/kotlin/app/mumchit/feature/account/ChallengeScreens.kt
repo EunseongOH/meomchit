@@ -108,6 +108,8 @@ internal fun rangeText(first: LocalDate?, days: Int): String {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ChallengeCreateScreen(friends: List<Friend>, onBack: () -> Unit, onSent: () -> Unit) {
+    var linkShare by remember { mutableStateOf<LinkShare?>(null) }
+    linkShare?.let { ChallengeLinkShareScreen(it, onDone = onSent); return }
     val ctx = LocalContext.current
     val social = remember { app.mumchit.core.account.SocialRepository.get(ctx) }
     val shareTitle = stringResource(R.string.link_share_title)
@@ -193,13 +195,8 @@ fun ChallengeCreateScreen(friends: List<Friend>, onBack: () -> Unit, onSent: () 
                 scope.launch {
                     runCatching {
                         val id = repo.create(friends.map { it.id }, if (group) "group" else "duel", a.pkg, a.label, days, criterion, if (criterion == "goal_days") goal else null, bet.trim().ifEmpty { null })
-                        if (linkMode) {
-                            val inv = social.createInvite(id)
-                            val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
-                                .putExtra(android.content.Intent.EXTRA_TEXT, "$shareText ${inv.url}")
-                            context.startActivity(android.content.Intent.createChooser(send, shareTitle).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
-                        }
-                    }.onSuccess { onSent() }.onFailure { error = it }
+                        if (linkMode) linkShare = LinkShare(a.label, days, criterion, social.createInvite(id).url)
+                    }.onSuccess { if (!linkMode) onSent() }.onFailure { error = it }
                     busy = false
                 }
             }, enabled = app != null && !busy)
@@ -317,6 +314,8 @@ private fun LiveView(c: Challenge, myId: String, label: String, onBack: () -> Un
     var requesting by remember { mutableStateOf(false) }
     var unlockRefresh by remember { mutableIntStateOf(0) }
     val mine = c.creatorId == myId
+    var resend by remember { mutableStateOf<LinkShare?>(null) }
+    resend?.let { ChallengeLinkShareScreen(it) { resend = null }; return }
     if (requesting) {
         UnlockRequestScreen(c, myId, onBack = { requesting = false }) { requesting = false; unlockRefresh++ }
         return
@@ -365,6 +364,15 @@ private fun LiveView(c: Challenge, myId: String, label: String, onBack: () -> Un
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (other != null && c.status == "active") UiButton(stringResource(R.string.cheer_to, other.nickname), { cheerTo = Friend(other.userId, other.nickname) })
                 notice?.let { Text(it, fontSize = 13.sp, color = MumchitColors.FgSecondary) }
+                if (mine && c.viaLink && c.status == "sent") {
+                    // ChallengeLinkSentSheet: 링크 다시 보내기, 링크 복사(공유 화면에 함께 있어요)
+                    UiButton(stringResource(R.string.link_resend), {
+                        scope.launch {
+                            runCatching { app.mumchit.core.account.SocialRepository.get(context).createInvite(c.id).url }
+                                .onSuccess { url -> resend = LinkShare(label, c.days, c.criterion, url) }.onFailure { error = it }
+                        }
+                    })
+                }
                 if (mine && (c.status == "sent" || c.status == "waiting")) UiButton(stringResource(R.string.cancel_challenge), { confirm = "cancel" }, variant = ButtonVariant.WEAK)
                 if (c.status == "active") UiButton(stringResource(R.string.forfeit), { confirm = "forfeit" }, variant = ButtonVariant.GHOST, large = false)
                 if (c.status == "waiting") Text(stringResource(R.string.wait_cancel_note), fontSize = 13.sp, color = MumchitColors.FgTertiary)
@@ -602,6 +610,58 @@ fun ChallengeFriendPickScreen(onBack: () -> Unit, onNext: (List<Friend>) -> Unit
                 },
                 { onNext(picked) }, enabled = picked.isNotEmpty(),
             )
+        }
+    }
+}
+
+
+/** 링크로 보낼 도전 카드에 들어갈 값 */
+internal data class LinkShare(val appLabel: String, val days: Int, val criterion: String, val url: String)
+
+/**
+ * ChallengeLinkShare: 친구가 받을 카드를 미리 보여주고 보내는 방법 세 가지(기능 명세 8.6).
+ * 카카오톡이 없으면 다른 앱으로 공유로 넘겨요. 링크는 7일 동안 열 수 있어요.
+ */
+@Composable
+internal fun ChallengeLinkShareScreen(share: LinkShare, onDone: () -> Unit) {
+    val context = LocalContext.current
+    val text = stringResource(R.string.link_share_text, share.appLabel, share.days) + " " + share.url
+    val chooserTitle = stringResource(R.string.link_share_title)
+    val copied = stringResource(R.string.link_copied)
+    var notice by remember { mutableStateOf<String?>(null) }
+    fun send(pkg: String?) {
+        val intent = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, text)
+        val ok = pkg != null && runCatching { context.startActivity(android.content.Intent(intent).setPackage(pkg).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
+        if (!ok) runCatching { context.startActivity(android.content.Intent.createChooser(intent, chooserTitle).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    }
+    Column(Modifier.fillMaxSize()) {
+        UiTopNav(onBack = onDone, title = stringResource(R.string.link_share_nav))
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+            Text(stringResource(R.string.link_share_head), fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Gap(6)
+            Text(stringResource(R.string.link_share_sub), fontSize = 14.sp, color = MumchitColors.FgSecondary)
+            Gap(20)
+            // 친구가 받을 카드 미리 보기
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MumchitColors.SelectedBg).padding(20.dp)) {
+                Text(stringResource(R.string.link_card_title, share.appLabel, share.days), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Gap(4)
+                Text(stringResource(R.string.link_card_rule, criterionName(share.criterion)), fontSize = 14.sp, color = MumchitColors.FgSecondary)
+                Gap(12)
+                Text(share.url, fontSize = 13.sp, color = MumchitColors.SkyText)
+            }
+            Gap(8)
+            Text(stringResource(R.string.link_valid), fontSize = 13.sp, color = MumchitColors.FgSecondary)
+            notice?.let { Gap(8); Text(it, fontSize = 13.sp, color = MumchitColors.FgSecondary) }
+        }
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            UiButton(stringResource(R.string.link_kakao), { send("com.kakao.talk") })
+            UiButton(stringResource(R.string.link_copy), {
+                val cm = context.getSystemService(android.content.ClipboardManager::class.java)
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("mumchit", text))
+                notice = copied
+            }, variant = ButtonVariant.WEAK)
+            UiButton(stringResource(R.string.link_other), { send(null) }, variant = ButtonVariant.WEAK)
+            UiButton(stringResource(R.string.done), onDone, variant = ButtonVariant.GHOST, large = false)
         }
     }
 }

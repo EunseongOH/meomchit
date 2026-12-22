@@ -386,4 +386,22 @@
     <string name="together_rank">%1$d위</string>
     <string name="together_line_title">%1$s %2$d일 도전</string>
     <string name="n_count">%1$d개</string>
+    <string name="link_share_nav">도전 초대 보내기</string>
+    <string name="link_share_head">친구에게 도전을 보내요</string>
+    <string name="link_share_sub">친구가 링크를 열면 받은 도전 화면이 바로 열려요.</string>
+    <string name="link_card_title">%1$s %2$d일 도전</string>
+    <string name="link_card_rule">%1$s이 이겨요</string>
+    <string name="link_valid">링크는 7일 동안 열 수 있어요.</string>
+    <string name="link_kakao">카카오톡으로 보내기</string>
+    <string name="link_copy">링크 복사</string>
+    <string name="link_other">다른 앱으로</string>
+    <string name="link_copied">링크를 복사했어요</string>
+    <string name="link_resend">링크 다시 보내기</string>
+    <string name="done">완료</string>
+    <string name="home_ch_label">같이 줄이는 중</string>
+    <string name="home_ch_duel">%1$s와 %2$s 도전</string>
+    <string name="home_ch_group">%1$d명이 %2$s 도전</string>
+    <string name="home_ch_waiting">다음 하루 시작 시간에 시작해요</string>
+    <string name="home_ch_rank">지금까지 %1$d명 중 %2$d위</string>
+    <string name="home_ch_vs">지금까지 나 %1$d번, %2$s %3$d번</string>
 </resources>

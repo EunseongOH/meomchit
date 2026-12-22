@@ -43,4 +43,10 @@
         <item>잠시 멈추면 하고 싶은 일이 보여요</item>
         <item>오늘의 나에게 시간을 조금 더 줄게요</item>
     </string-array>
+    <string name="cheer_from">%1$s님의 응원을 따라 써요</string>
+    <string name="cheer_more">응원 더보기</string>
+    <string name="cheer_hide">이 응원 숨기기</string>
+    <string name="cheer_report">신고하기</string>
+    <string name="cheer_hidden">이 응원은 다시 나오지 않아요</string>
+    <string name="cheer_reported">신고했어요. 이 응원은 다시 나오지 않아요</string>
 </resources>
