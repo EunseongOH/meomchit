@@ -66,14 +66,14 @@ fun UnlockRequestScreen(challenge: Challenge, myId: String, onBack: () -> Unit, 
     val label = me?.appLabel ?: me?.app.orEmpty()
     val needed = others.size / 2 + 1
     Column(Modifier.fillMaxSize()) {
+        UiTopNav(onBack = onBack, title = stringResource(R.string.unlock_title))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            UiTopNav(onBack = onBack, title = stringResource(R.string.unlock_title))
-            Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.unlock_head, label), fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.unlock_head, label), fontSize = 24.sp, fontWeight = FontWeight.Bold)
                 Text(
                     if (others.size <= 1) stringResource(R.string.unlock_who_one, others.firstOrNull()?.nickname.orEmpty())
                     else stringResource(R.string.unlock_who_many, others.size, needed),
-                    fontSize = 15.sp, color = MumchitColors.FgSecondary,
+                    fontSize = 14.sp, color = MumchitColors.FgSecondary,
                 )
                 Gap(8)
                 DURATIONS.forEach { (key, res) -> UiSelectCard(stringResource(res), { duration = key }, on = duration == key, mode = SelectMode.RADIO) }
@@ -145,11 +145,11 @@ fun UnlockCards(challenge: Challenge, myId: String, refreshKey: Int, onRequest: 
         }
         when {
             granted != null -> Card {
-                Text(stringResource(R.string.granted_until, fmt.format(Date(granted.grantUntil!!.toEpochMilliseconds()))), fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.granted_until, fmt.format(Date(granted.grantUntil!!.toEpochMilliseconds()))), fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 Text(stringResource(R.string.unlock_counts), fontSize = 13.sp, color = MumchitColors.FgTertiary)
             }
             waiting != null -> Card {
-                Text(stringResource(R.string.waiting_head), fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.waiting_head), fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 Text(stringResource(R.string.waiting_until, fmt.format(Date(waiting.expiresAt.toEpochMilliseconds()))), fontSize = 13.sp, color = MumchitColors.FgTertiary)
                 UiButton(stringResource(R.string.cancel_request), {
                     scope.launch { runCatching { repo.cancelUnlock(waiting.id) }.onSuccess { reload++ }.onFailure { error = offline } }

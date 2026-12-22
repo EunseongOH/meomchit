@@ -96,58 +96,58 @@ fun SettingsScreen(onBack: () -> Unit, versionName: String, onAccount: () -> Uni
         return
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    Column(Modifier.fillMaxSize()) {
         UiTopNav(onBack = onBack, title = stringResource(R.string.settings_title))
-        if (!batteryOk) {
-            Column(Modifier.padding(horizontal = 16.dp)) {
-                UiCallout(stringResource(R.string.battery_title), stringResource(R.string.battery_body))
-                Gap(8)
-                UiButton(stringResource(R.string.battery_fix), { openBattery(context) }, variant = ButtonVariant.WEAK, large = false)
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            if (!batteryOk) {
+                Column(Modifier.padding(horizontal = 16.dp)) {
+                    UiCallout(stringResource(R.string.battery_title), stringResource(R.string.battery_body))
+                    Gap(8)
+                    UiButton(stringResource(R.string.battery_fix), { openBattery(context) }, variant = ButtonVariant.WEAK, large = false)
+                }
             }
+            Gap(8)
+            UiSectionLabel(stringResource(R.string.section_limit))
+            UiSwitchRow(stringResource(R.string.strict), stringResource(R.string.strict_detail), settings.strictMode) { on ->
+                // 엄격 모드를 켜는 건 바로, 끄는 건 문장을 따라 써야 해요.
+                if (on) scope.launch { store.setStrictMode(true) } else confirmStrictOff = true
+            }
+            UiListRow(stringResource(R.string.day_start), stringResource(R.string.day_start_detail), dayStartText(settings.dayStartMin), { sheet = Sheet.DAY_START })
+            UiListRow(stringResource(R.string.emergency), stringResource(R.string.emergency_detail, settings.emergencyPerDay),
+                emergencyText(settings.emergencyPerDay), { sheet = Sheet.EMERGENCY })
+            app.mumchit.core.design.UiSectionDivider()
+            UiSectionLabel(stringResource(R.string.section_account))
+            if (loggedIn) {
+                UiListRow(stringResource(R.string.account_row), onClick = onAccount)
+            } else {
+                UiListRow(stringResource(R.string.login_row), stringResource(R.string.login_row_detail), stringResource(R.string.login_none), onLogin)
+            }
+            app.mumchit.core.design.UiSectionDivider()
+            UiSectionLabel(stringResource(R.string.section_etc))
+            UiListRow(
+                stringResource(R.string.permission),
+                value = stringResource(if (accessibilityOn) R.string.permission_ok else R.string.permission_off),
+                onClick = onAccessibility,
+            )
+            UiListRow(stringResource(R.string.plus_row), onClick = onPlus)
+            if (loggedIn) UiListRow(stringResource(R.string.backup), onClick = onBackup)
+            UiListRow(stringResource(R.string.reset), onClick = { confirmReset = true })
+            UiListRow(stringResource(R.string.version), value = versionName)
+            // 테스트 중 멈춘 원인을 전해 받을 수 있게, 기록이 있을 때만 보여요.
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            var errorLog by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(app.mumchit.core.data.CrashLog.read(ctx)) }
+            errorLog?.let { log ->
+                val copied = stringResource(R.string.error_log_copied)
+                UiListRow(stringResource(R.string.error_log), stringResource(R.string.error_log_detail), onClick = {
+                    val cm = ctx.getSystemService(android.content.ClipboardManager::class.java)
+                    cm.setPrimaryClip(android.content.ClipData.newPlainText("mumchit", log))
+                    android.widget.Toast.makeText(ctx, copied, android.widget.Toast.LENGTH_SHORT).show()
+                    app.mumchit.core.data.CrashLog.clear(ctx)
+                    errorLog = null
+                })
+            }
+            Gap(24)
         }
-        Gap(16)
-        UiSectionLabel(stringResource(R.string.section_limit), Modifier.padding(horizontal = 16.dp))
-        UiSwitchRow(stringResource(R.string.strict), stringResource(R.string.strict_detail), settings.strictMode) { on ->
-            // 엄격 모드를 켜는 건 바로, 끄는 건 문장을 따라 써야 해요.
-            if (on) scope.launch { store.setStrictMode(true) } else confirmStrictOff = true
-        }
-        UiListRow(stringResource(R.string.day_start), stringResource(R.string.day_start_detail), dayStartText(settings.dayStartMin), { sheet = Sheet.DAY_START })
-        UiListRow(stringResource(R.string.emergency), stringResource(R.string.emergency_detail, settings.emergencyPerDay),
-            emergencyText(settings.emergencyPerDay), { sheet = Sheet.EMERGENCY })
-        Gap(8)
-        Box(Modifier.fillMaxWidth().height(1.dp).padding(horizontal = 16.dp).background(MumchitColors.Line))
-        Gap(16)
-        UiSectionLabel(stringResource(R.string.section_account), Modifier.padding(horizontal = 16.dp))
-        if (loggedIn) {
-            UiListRow(stringResource(R.string.account_row), onClick = onAccount)
-        } else {
-            UiListRow(stringResource(R.string.login_row), stringResource(R.string.login_row_detail), stringResource(R.string.login_none), onLogin)
-        }
-        Gap(8)
-        UiSectionLabel(stringResource(R.string.section_etc), Modifier.padding(horizontal = 16.dp))
-        UiListRow(
-            stringResource(R.string.permission),
-            value = stringResource(if (accessibilityOn) R.string.permission_ok else R.string.permission_off),
-            onClick = onAccessibility,
-        )
-        UiListRow(stringResource(R.string.plus_row), onClick = onPlus)
-        if (loggedIn) UiListRow(stringResource(R.string.backup), onClick = onBackup)
-        UiListRow(stringResource(R.string.reset), onClick = { confirmReset = true })
-        UiListRow(stringResource(R.string.version), value = versionName)
-        // 테스트 중 멈춘 원인을 전해 받을 수 있게, 기록이 있을 때만 보여요.
-        val ctx = androidx.compose.ui.platform.LocalContext.current
-        var errorLog by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(app.mumchit.core.data.CrashLog.read(ctx)) }
-        errorLog?.let { log ->
-            val copied = stringResource(R.string.error_log_copied)
-            UiListRow(stringResource(R.string.error_log), stringResource(R.string.error_log_detail), onClick = {
-                val cm = ctx.getSystemService(android.content.ClipboardManager::class.java)
-                cm.setPrimaryClip(android.content.ClipData.newPlainText("mumchit", log))
-                android.widget.Toast.makeText(ctx, copied, android.widget.Toast.LENGTH_SHORT).show()
-                app.mumchit.core.data.CrashLog.clear(ctx)
-                errorLog = null
-            })
-        }
-        Gap(24)
     }
 
     if (confirmReset) {

@@ -50,7 +50,7 @@ fun KeepAppsScreen(limit: Int, onPlus: () -> Unit) {
             Gap(24)
             Text(stringResource(R.string.keep_title, limit), fontSize = 24.sp, fontWeight = FontWeight.Bold, lineHeight = 32.sp)
             Gap(6)
-            Text(stringResource(R.string.keep_body, limit), fontSize = 15.sp, color = MumchitColors.FgSecondary)
+            Text(stringResource(R.string.keep_body, limit), fontSize = 14.sp, color = MumchitColors.FgSecondary)
             Gap(16)
             apps.filter { it.enabled && it.pkg in settings.challengeApps }.forEach { a ->
                 UiSelectCard(a.label, {}, detail = stringResource(R.string.keep_in_challenge), on = true, mode = SelectMode.CHECK, disabled = true,

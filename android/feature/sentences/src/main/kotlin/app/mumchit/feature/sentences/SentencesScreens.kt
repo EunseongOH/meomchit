@@ -69,41 +69,43 @@ fun SentencesScreen(onAll: () -> Unit, onWrite: () -> Unit, onEdit: (String) -> 
     val defaults = stringArrayResource(app.mumchit.engine.R.array.default_sentences)
     val enabled = mine.filter { it.enabled }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    Column(Modifier.fillMaxSize()) {
         UiTopNav(title = stringResource(R.string.sentences_title))
-        Column(Modifier.padding(horizontal = 16.dp)) {
-            UiCallout(stringResource(R.string.sentences_head), stringResource(R.string.sentences_head_detail, enabled.size), brand = true)
-        }
-        Gap(20)
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.mine), fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            if (mine.isNotEmpty()) TextButton(onClick = onAll) { Text(stringResource(R.string.all_n, mine.size), color = MumchitColors.FgSecondary) }
-        }
-        if (mine.isEmpty()) {
-            Text(stringResource(R.string.mine_empty), fontSize = 14.sp, color = MumchitColors.FgSecondary, modifier = Modifier.padding(16.dp))
-        }
-        enabled.take(3).forEach { s ->
-            Column(Modifier.fillMaxWidth().clickable { onEdit(s.id) }.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                Text(s.text, fontSize = 16.sp, lineHeight = 23.sp)
-                Text(appsLine(s, apps), fontSize = 13.sp, color = MumchitColors.FgTertiary)
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            Column(Modifier.padding(horizontal = 16.dp)) {
+                UiCallout(stringResource(R.string.sentences_head), stringResource(R.string.sentences_head_detail, enabled.size), brand = true)
             }
+            Gap(20)
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.mine), fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                if (mine.isNotEmpty()) TextButton(onClick = onAll) { Text(stringResource(R.string.all_n, mine.size), color = MumchitColors.FgSecondary) }
+            }
+            if (mine.isEmpty()) {
+                Text(stringResource(R.string.mine_empty), fontSize = 14.sp, color = MumchitColors.FgSecondary, modifier = Modifier.padding(16.dp))
+            }
+            enabled.take(3).forEach { s ->
+                Column(Modifier.fillMaxWidth().clickable { onEdit(s.id) }.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Text(s.text, fontSize = 16.sp, lineHeight = 23.sp)
+                    Text(appsLine(s, apps), fontSize = 13.sp, color = MumchitColors.FgTertiary)
+                }
+            }
+            Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                UiButton(stringResource(R.string.write), onWrite, variant = ButtonVariant.WEAK, large = false)
+            }
+            Gap(16)
+            Box(Modifier.fillMaxWidth().height(8.dp).background(MumchitColors.Gray50))
+            Gap(20)
+            Text(stringResource(R.string.packs), fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 16.dp))
+            Text(stringResource(R.string.packs_detail), fontSize = 13.sp, color = MumchitColors.FgTertiary, modifier = Modifier.padding(horizontal = 16.dp))
+            Gap(12)
+            Column(Modifier.padding(horizontal = 16.dp)) {
+                Text(stringResource(R.string.pack_default), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.pack_default_detail, defaults.size), fontSize = 13.sp, color = MumchitColors.FgTertiary)
+                Gap(8)
+                defaults.take(3).forEach { Text("“$it”", fontSize = 14.sp, color = MumchitColors.FgSecondary, modifier = Modifier.padding(vertical = 2.dp)) }
+            }
+            Gap(24)
         }
-        Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-            UiButton(stringResource(R.string.write), onWrite, variant = ButtonVariant.WEAK, large = false)
-        }
-        Gap(16)
-        Box(Modifier.fillMaxWidth().height(8.dp).background(MumchitColors.Gray50))
-        Gap(20)
-        Text(stringResource(R.string.packs), fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 16.dp))
-        Text(stringResource(R.string.packs_detail), fontSize = 13.sp, color = MumchitColors.FgTertiary, modifier = Modifier.padding(horizontal = 16.dp))
-        Gap(12)
-        Column(Modifier.padding(horizontal = 16.dp)) {
-            Text(stringResource(R.string.pack_default), fontSize = 16.sp, fontWeight = FontWeight.Bold)
-            Text(stringResource(R.string.pack_default_detail, defaults.size), fontSize = 13.sp, color = MumchitColors.FgTertiary)
-            Gap(8)
-            defaults.take(3).forEach { Text("“$it”", fontSize = 14.sp, color = MumchitColors.FgSecondary, modifier = Modifier.padding(vertical = 2.dp)) }
-        }
-        Gap(24)
     }
 }
 
@@ -124,19 +126,21 @@ fun MySentencesScreen(onBack: () -> Unit, onWrite: () -> Unit, onEdit: (String) 
     val limitMsg = gate.limitOf(Feature.SENTENCES)?.let { stringResource(R.string.limit_note, it) }
 
     Scaffold(snackbarHost = { SnackbarHost(snackbar) }, containerColor = MumchitColors.White) { pad ->
-        Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState())) {
+        Column(Modifier.fillMaxSize().padding(pad)) {
             UiTopNav(onBack = onBack, title = stringResource(R.string.mine))
-            Text(stringResource(R.string.mine_all_detail), fontSize = 13.sp, color = MumchitColors.FgTertiary, modifier = Modifier.padding(horizontal = 16.dp))
-            mine.forEach { s ->
-                Row(Modifier.fillMaxWidth().padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f).clickable { onEdit(s.id) }.padding(vertical = 12.dp)) {
-                        Text(s.text, fontSize = 16.sp, lineHeight = 23.sp, color = if (s.enabled) MumchitColors.Fg else MumchitColors.FgTertiary)
-                        Text(if (s.enabled) appsLine(s, apps) else stringResource(R.string.off), fontSize = 13.sp, color = MumchitColors.FgTertiary)
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                Text(stringResource(R.string.mine_all_detail), fontSize = 13.sp, color = MumchitColors.FgTertiary, modifier = Modifier.padding(horizontal = 16.dp))
+                mine.forEach { s ->
+                    Row(Modifier.fillMaxWidth().padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f).clickable { onEdit(s.id) }.padding(vertical = 12.dp)) {
+                            Text(s.text, fontSize = 16.sp, lineHeight = 23.sp, color = if (s.enabled) MumchitColors.Fg else MumchitColors.FgTertiary)
+                            Text(if (s.enabled) appsLine(s, apps) else stringResource(R.string.off), fontSize = 13.sp, color = MumchitColors.FgTertiary)
+                        }
+                        IconButton(onClick = { menuFor = s }) { Text("⋯", fontSize = 20.sp, color = MumchitColors.FgSecondary) }
                     }
-                    IconButton(onClick = { menuFor = s }) { Text("⋯", fontSize = 20.sp, color = MumchitColors.FgSecondary) }
                 }
+                Box(Modifier.padding(16.dp)) { UiButton(stringResource(R.string.write), onWrite, variant = ButtonVariant.WEAK, large = false) }
             }
-            Box(Modifier.padding(16.dp)) { UiButton(stringResource(R.string.write), onWrite, variant = ButtonVariant.WEAK, large = false) }
         }
     }
 

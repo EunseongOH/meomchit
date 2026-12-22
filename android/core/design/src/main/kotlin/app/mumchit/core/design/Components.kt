@@ -96,7 +96,7 @@ fun UiTopNav(
         if (onBack != null) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = null, tint = MumchitColors.Fg) }
         } else Spacer(Modifier.width(16.dp))
-        Text(title, Modifier.weight(1f), fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(title, Modifier.weight(1f).padding(start = if (onBack != null) 4.dp else 0.dp), fontSize = MumchitType.Title3, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (step != null) Text(step, fontSize = 13.sp, color = MumchitColors.FgTertiary, modifier = Modifier.padding(end = 16.dp))
         if (action != null) TextButton(onClick = onAction) { Text(action, color = MumchitColors.FgSecondary, fontSize = 14.sp) }
     }
@@ -108,14 +108,16 @@ fun UiPageHeading(title: String, sub: String? = null, modifier: Modifier = Modif
         Text(title, fontSize = 24.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold, color = MumchitColors.Fg)
         if (sub != null) {
             Spacer(Modifier.height(8.dp))
-            Text(sub, fontSize = 15.sp, lineHeight = 22.sp, color = MumchitColors.FgSecondary)
+            Text(sub, fontSize = 14.sp, lineHeight = 22.sp, color = MumchitColors.FgSecondary)
         }
     }
 }
 
 @Composable
 fun UiSectionLabel(text: String, modifier: Modifier = Modifier) {
-    Text(text, modifier.padding(horizontal = 16.dp, vertical = 6.dp), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MumchitColors.FgSecondary)
+    // 목록 줄과 같은 16dp 안쪽 여백에 맞춰서 제목과 줄의 왼쪽 끝이 같은 선에 있어요.
+    Text(text, modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
+        fontSize = MumchitType.Body2, fontWeight = FontWeight.Bold, color = MumchitColors.FgTertiary)
 }
 
 enum class SelectMode { RADIO, CHECK, NONE }
@@ -142,9 +144,9 @@ fun UiSelectCard(
     ) {
         if (leading != null) { leading(); Spacer(Modifier.width(12.dp)) }
         Column(Modifier.weight(1f)) {
-            Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = if (disabled) MumchitColors.FgTertiary else MumchitColors.Fg,
+            Text(title, fontSize = MumchitType.Body1, fontWeight = FontWeight.Bold, color = if (disabled) MumchitColors.FgTertiary else MumchitColors.Fg,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (detail != null) Text(detail, fontSize = 13.sp, color = MumchitColors.FgTertiary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (detail != null) Text(detail, Modifier.padding(top = 2.dp), fontSize = MumchitType.Caption1, color = MumchitColors.FgTertiary, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         if (meta != null) Text(meta, fontSize = 13.sp, color = MumchitColors.FgTertiary, modifier = Modifier.padding(start = 8.dp))
         if (mode != SelectMode.NONE) { Spacer(Modifier.width(12.dp)); UiCheckbox(on = on, round = mode == SelectMode.RADIO, disabled = disabled) }
@@ -169,9 +171,9 @@ fun UiCheckbox(on: Boolean, round: Boolean = false, disabled: Boolean = false) {
 fun UiStepper(label: String, value: Int, onChange: (Int) -> Unit, min: Int, max: Int, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MumchitColors.Gray50).padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f), fontSize = 15.sp, color = MumchitColors.Fg)
+        Text(label, Modifier.weight(1f), fontSize = 14.sp, color = MumchitColors.Fg)
         TextButton(onClick = { onChange((value - 1).coerceAtLeast(min)) }, enabled = value > min) { Text("−", fontSize = 20.sp) }
-        Text("$value", fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(32.dp), textAlign = TextAlign.Center)
+        Text("$value", fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(32.dp), textAlign = TextAlign.Center)
         TextButton(onClick = { onChange((value + 1).coerceAtMost(max)) }, enabled = value < max) { Text("+", fontSize = 20.sp) }
     }
 }
@@ -209,7 +211,7 @@ fun UiCallout(title: String?, body: String, modifier: Modifier = Modifier, brand
 @Composable
 fun UiBubble(text: String, modifier: Modifier = Modifier) {
     Box(modifier.clip(RoundedCornerShape(16.dp)).background(MumchitColors.White).padding(horizontal = 16.dp, vertical = 10.dp)) {
-        Text(text, fontSize = 15.sp, color = MumchitColors.Fg, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+        Text(text, fontSize = 14.sp, color = MumchitColors.Fg, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
     }
 }
 

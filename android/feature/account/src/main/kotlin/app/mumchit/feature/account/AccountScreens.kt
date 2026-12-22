@@ -120,13 +120,13 @@ fun FriendStartScreen(onResult: (AfterLogin) -> Unit) {
         Gap(16)
         Text(stringResource(R.string.start_title), fontSize = 24.sp, fontWeight = FontWeight.Bold)
         Gap(8)
-        Text(stringResource(R.string.start_body), fontSize = 15.sp, color = MumchitColors.FgSecondary, textAlign = TextAlign.Center)
+        Text(stringResource(R.string.start_body), fontSize = 14.sp, color = MumchitColors.FgSecondary, textAlign = TextAlign.Center)
         Gap(24)
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             listOf(R.string.point1, R.string.point2, R.string.point3).forEachIndexed { i, res ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("${i + 1}", fontWeight = FontWeight.Bold, color = MumchitColors.SkyText, modifier = Modifier.padding(end = 12.dp))
-                    Text(stringResource(res), fontSize = 15.sp)
+                    Text(stringResource(res), fontSize = 14.sp)
                 }
             }
         }
@@ -171,7 +171,7 @@ private fun ProviderButton(label: String, ready: Boolean, busy: Boolean, kakao: 
             Icon(BrandMark.KAKAO.vector(), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
         }
-        Text(if (ready) label else stringResource(R.string.provider_not_ready, label), fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        Text(if (ready) label else stringResource(R.string.provider_not_ready, label), fontSize = 18.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -227,19 +227,19 @@ fun TermsAgreeScreen(onBack: () -> Unit, onAgree: (List<Consent>) -> Unit) {
     val all = age && terms && privacy && marketing
     val required = age && terms && privacy
     Column(Modifier.fillMaxSize()) {
+        UiTopNav(onBack = onBack)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            UiTopNav(onBack = onBack)
-            Column(Modifier.padding(horizontal = 16.dp)) {
+                        Column(Modifier.padding(horizontal = 16.dp)) {
                 Text(stringResource(R.string.terms_title), fontSize = 24.sp, fontWeight = FontWeight.Bold, lineHeight = 32.sp)
                 Gap(6)
-                Text(stringResource(R.string.terms_sub), fontSize = 15.sp, color = MumchitColors.FgSecondary)
+                Text(stringResource(R.string.terms_sub), fontSize = 14.sp, color = MumchitColors.FgSecondary)
                 Gap(24)
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(MumchitColors.Gray50)
                     .padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.padding(end = 12.dp)) { TextButton(onClick = {
                         val v = !all; age = v; terms = v; privacy = v; marketing = v
                     }) { UiCheckbox(all, round = true) } }
-                    Text(stringResource(R.string.terms_all), fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.terms_all), fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 }
             }
             Gap(8)
@@ -269,7 +269,7 @@ private fun TermRow(label: String, required: Boolean, on: Boolean, onView: (() -
         TextButton(onClick = onToggle) { UiCheckbox(on) }
         Text(stringResource(if (required) R.string.required else R.string.optional), fontSize = 14.sp,
             color = if (required) MumchitColors.SkyText else MumchitColors.FgTertiary, modifier = Modifier.padding(end = 6.dp))
-        Text(label, fontSize = 15.sp, modifier = Modifier.weight(1f))
+        Text(label, fontSize = 14.sp, modifier = Modifier.weight(1f))
         if (onView != null) TextButton(onClick = onView) { Text("›", fontSize = 18.sp, color = MumchitColors.FgTertiary) }
     }
 }
@@ -363,13 +363,13 @@ private fun NicknameForm(
     }
     val canSubmit = !busy && (problem == null || (allowEmpty && name.isEmpty()))
     Column(Modifier.fillMaxSize()) {
+        UiTopNav(onBack = onBack)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            UiTopNav(onBack = onBack)
-            Column(Modifier.padding(horizontal = 16.dp)) {
+                        Column(Modifier.padding(horizontal = 16.dp)) {
                 Text(title, fontSize = 24.sp, fontWeight = FontWeight.Bold, lineHeight = 32.sp)
                 if (lead != null) {
                     Gap(6)
-                    Text(lead, fontSize = 15.sp, color = MumchitColors.FgSecondary)
+                    Text(lead, fontSize = 14.sp, color = MumchitColors.FgSecondary)
                 }
                 Gap(24)
                 OutlinedTextField(
@@ -411,18 +411,20 @@ fun AccountInfoScreen(onBack: () -> Unit, onNickname: () -> Unit, onDelete: () -
     val provider by repo.provider.collectAsState(initial = null)
     val nickname by repo.nickname.collectAsState(initial = null)
     var confirmLogout by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    Column(Modifier.fillMaxSize()) {
         UiTopNav(onBack = onBack, title = stringResource(R.string.account_title))
-        provider?.let {
-            Text(stringResource(R.string.logged_in_with, stringResource(providerName(it))), fontSize = 17.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            provider?.let {
+                Text(stringResource(R.string.logged_in_with, stringResource(providerName(it))), fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+            }
+            UiListRow(stringResource(R.string.visible_name), value = nickname ?: "", onClick = onNickname)
+            UiListRow(stringResource(R.string.backup_title), onClick = onBackup)
+            UiListRow(stringResource(R.string.export_title), stringResource(R.string.export_row_detail), onClick = onExport)
+            UiListRow(stringResource(R.string.logout), stringResource(R.string.logout_detail), onClick = { confirmLogout = true })
+            UiListRow(stringResource(R.string.delete_account), onClick = onDelete)
+            Text(stringResource(R.string.account_note), fontSize = 13.sp, color = MumchitColors.FgTertiary, modifier = Modifier.padding(16.dp))
         }
-        UiListRow(stringResource(R.string.visible_name), value = nickname ?: "", onClick = onNickname)
-        UiListRow(stringResource(R.string.backup_title), onClick = onBackup)
-        UiListRow(stringResource(R.string.export_title), stringResource(R.string.export_row_detail), onClick = onExport)
-        UiListRow(stringResource(R.string.logout), stringResource(R.string.logout_detail), onClick = { confirmLogout = true })
-        UiListRow(stringResource(R.string.delete_account), onClick = onDelete)
-        Text(stringResource(R.string.account_note), fontSize = 13.sp, color = MumchitColors.FgTertiary, modifier = Modifier.padding(16.dp))
     }
     if (confirmLogout) {
         AlertDialog(
@@ -451,48 +453,50 @@ fun DeleteAccountScreen(onBack: () -> Unit, onDone: () -> Unit) {
     val failed = stringResource(R.string.delete_failed)
 
     if (confirming) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Column(Modifier.fillMaxSize()) {
             UiTopNav(onBack = { confirming = false })
-            Column(Modifier.padding(horizontal = 16.dp)) {
-                Text(stringResource(R.string.delete_q), fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                Gap(8)
-                Text(stringResource(R.string.delete_q_body, AccountRules.DELETE_CONFIRM), fontSize = 15.sp, color = MumchitColors.FgSecondary)
-                Gap(16)
-                OutlinedTextField(
-                    typed, { new -> if (Typing.acceptChange(typed, new)) typed = new },
-                    Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.delete_input)) }, singleLine = true,
-                )
-                Text(stringResource(R.string.no_paste), fontSize = 13.sp, color = MumchitColors.FgTertiary)
-                error?.let { Gap(8); Text(it, fontSize = 13.sp, color = MumchitColors.CriticalText, textAlign = TextAlign.Center) }
-                Gap(24)
-                UiButton(stringResource(R.string.delete_do), {
-                    busy = true
-                    error = null
-                    scope.launch {
-                        try {
-                            repo.deleteAccount(typed)
-                            if (wipeLocal) wipeDevice(context)
-                            onDone()
-                        } catch (e: ApiException) {
-                            error = failed
-                        } catch (_: Exception) {
-                            error = failed
-                        } finally {
-                            busy = false
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                Column(Modifier.padding(horizontal = 16.dp)) {
+                    Text(stringResource(R.string.delete_q), fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                    Gap(8)
+                    Text(stringResource(R.string.delete_q_body, AccountRules.DELETE_CONFIRM), fontSize = 14.sp, color = MumchitColors.FgSecondary)
+                    Gap(16)
+                    OutlinedTextField(
+                        typed, { new -> if (Typing.acceptChange(typed, new)) typed = new },
+                        Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.delete_input)) }, singleLine = true,
+                    )
+                    Text(stringResource(R.string.no_paste), fontSize = 13.sp, color = MumchitColors.FgTertiary)
+                    error?.let { Gap(8); Text(it, fontSize = 13.sp, color = MumchitColors.CriticalText, textAlign = TextAlign.Center) }
+                    Gap(24)
+                    UiButton(stringResource(R.string.delete_do), {
+                        busy = true
+                        error = null
+                        scope.launch {
+                            try {
+                                repo.deleteAccount(typed)
+                                if (wipeLocal) wipeDevice(context)
+                                onDone()
+                            } catch (e: ApiException) {
+                                error = failed
+                            } catch (_: Exception) {
+                                error = failed
+                            } finally {
+                                busy = false
+                            }
                         }
-                    }
-                }, enabled = AccountRules.deleteConfirmed(typed) && !busy, variant = ButtonVariant.CRITICAL)
-                UiButton(stringResource(R.string.cancel), { confirming = false }, variant = ButtonVariant.GHOST, large = false)
+                    }, enabled = AccountRules.deleteConfirmed(typed) && !busy, variant = ButtonVariant.CRITICAL)
+                    UiButton(stringResource(R.string.cancel), { confirming = false }, variant = ButtonVariant.GHOST, large = false)
+                }
             }
         }
         return
     }
 
     Column(Modifier.fillMaxSize()) {
+        UiTopNav(onBack = onBack, title = stringResource(R.string.delete_account))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            UiTopNav(onBack = onBack, title = stringResource(R.string.delete_account))
-            Column(Modifier.padding(horizontal = 16.dp)) {
-                Text(stringResource(R.string.delete_title), fontSize = 22.sp, fontWeight = FontWeight.Bold, lineHeight = 30.sp)
+                        Column(Modifier.padding(horizontal = 16.dp)) {
+                Text(stringResource(R.string.delete_title), fontSize = 24.sp, fontWeight = FontWeight.Bold, lineHeight = 30.sp)
                 Gap(20)
                 Text(stringResource(R.string.delete_gone), fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 listOf(R.string.delete_gone1, R.string.delete_gone2, R.string.delete_gone3).forEach {
@@ -506,11 +510,11 @@ fun DeleteAccountScreen(onBack: () -> Unit, onDone: () -> Unit) {
                 Gap(16)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = { wipeLocal = !wipeLocal }) { UiCheckbox(wipeLocal) }
-                    Text(stringResource(R.string.delete_wipe), fontSize = 15.sp)
+                    Text(stringResource(R.string.delete_wipe), fontSize = 14.sp)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = { checked = !checked }) { UiCheckbox(checked) }
-                    Text(stringResource(R.string.delete_checked), fontSize = 15.sp)
+                    Text(stringResource(R.string.delete_checked), fontSize = 14.sp)
                 }
             }
         }
@@ -537,7 +541,7 @@ fun DeleteDoneScreen(onHome: () -> Unit) {
         Text(stringResource(R.string.done_title), fontSize = 24.sp, fontWeight = FontWeight.Bold)
         Gap(8)
         Text(stringResource(R.string.done_bubble), fontSize = 16.sp, color = MumchitColors.FgSecondary)
-        Text(stringResource(R.string.done_body), fontSize = 15.sp, color = MumchitColors.FgSecondary)
+        Text(stringResource(R.string.done_body), fontSize = 14.sp, color = MumchitColors.FgSecondary)
         Gap(24)
         UiButton(stringResource(R.string.done_home), onHome)
         UiTextLink(stringResource(R.string.done_subs), {

@@ -46,9 +46,9 @@ fun TypeToConfirm(
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         UiTopNav(onBack = onBack)
         Column(Modifier.padding(horizontal = 16.dp)) {
-            Text(title, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text(title, fontSize = 24.sp, fontWeight = FontWeight.Bold)
             Gap(6)
-            Text(body, fontSize = 15.sp, color = MumchitColors.FgSecondary)
+            Text(body, fontSize = 14.sp, color = MumchitColors.FgSecondary)
             Gap(20)
             Text(target, fontSize = 18.sp, lineHeight = 27.sp, fontWeight = FontWeight.Bold)
             Gap(16)

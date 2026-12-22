@@ -58,31 +58,33 @@ fun BackupScreen(onBack: () -> Unit) {
     val failed = stringResource(R.string.backup_failed)
     val none = stringResource(R.string.no_backup)
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    Column(Modifier.fillMaxSize()) {
         UiTopNav(onBack = onBack, title = stringResource(R.string.backup_title))
-        Column(Modifier.padding(horizontal = 16.dp)) {
-            Text(stringResource(R.string.backup_head), fontSize = 22.sp, fontWeight = FontWeight.Bold, lineHeight = 30.sp)
-            Gap(6)
-            Text(stringResource(R.string.backup_sub), fontSize = 15.sp, color = MumchitColors.FgSecondary)
-        }
-        Gap(16)
-        UiListRow(stringResource(R.string.backup_last), value = last?.let {
-            DateUtils.getRelativeTimeSpanString(it.first, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString()
-        } ?: stringResource(R.string.backup_never))
-        last?.let { UiListRow(stringResource(R.string.backup_size), value = Formatter.formatShortFileSize(context, it.second)) }
-        UiSwitchRow(stringResource(R.string.backup_auto), stringResource(R.string.backup_auto_detail), auto) { on -> scope.launch { repo.setAutoBackup(on) } }
-        Gap(16)
-        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            UiButton(stringResource(R.string.backup_now), {
-                busy = true; message = null
-                scope.launch {
-                    message = runCatching { Backups.upload(context) }.fold({ done }, { failed })
-                    busy = false
-                }
-            }, enabled = !busy)
-            UiButton(stringResource(R.string.restore), { confirmRestore = true }, enabled = !busy, variant = ButtonVariant.WEAK)
-            message?.let { Text(it, fontSize = 13.sp, color = MumchitColors.FgSecondary) }
-            Text(stringResource(R.string.restore_note), fontSize = 13.sp, color = MumchitColors.FgTertiary)
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            Column(Modifier.padding(horizontal = 16.dp)) {
+                Text(stringResource(R.string.backup_head), fontSize = 24.sp, fontWeight = FontWeight.Bold, lineHeight = 30.sp)
+                Gap(6)
+                Text(stringResource(R.string.backup_sub), fontSize = 14.sp, color = MumchitColors.FgSecondary)
+            }
+            Gap(16)
+            UiListRow(stringResource(R.string.backup_last), value = last?.let {
+                DateUtils.getRelativeTimeSpanString(it.first, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString()
+            } ?: stringResource(R.string.backup_never))
+            last?.let { UiListRow(stringResource(R.string.backup_size), value = Formatter.formatShortFileSize(context, it.second)) }
+            UiSwitchRow(stringResource(R.string.backup_auto), stringResource(R.string.backup_auto_detail), auto) { on -> scope.launch { repo.setAutoBackup(on) } }
+            Gap(16)
+            Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                UiButton(stringResource(R.string.backup_now), {
+                    busy = true; message = null
+                    scope.launch {
+                        message = runCatching { Backups.upload(context) }.fold({ done }, { failed })
+                        busy = false
+                    }
+                }, enabled = !busy)
+                UiButton(stringResource(R.string.restore), { confirmRestore = true }, enabled = !busy, variant = ButtonVariant.WEAK)
+                message?.let { Text(it, fontSize = 13.sp, color = MumchitColors.FgSecondary) }
+                Text(stringResource(R.string.restore_note), fontSize = 13.sp, color = MumchitColors.FgTertiary)
+            }
         }
     }
     if (confirmRestore) {
@@ -125,7 +127,7 @@ fun BackupOfferScreen(info: BackupInfo, onDone: () -> Unit) {
         Gap(16)
         Text(stringResource(R.string.offer_title), fontSize = 24.sp, fontWeight = FontWeight.Bold)
         Gap(6)
-        Text(stringResource(R.string.offer_sub), fontSize = 15.sp, color = MumchitColors.FgSecondary, textAlign = TextAlign.Center)
+        Text(stringResource(R.string.offer_sub), fontSize = 14.sp, color = MumchitColors.FgSecondary, textAlign = TextAlign.Center)
         Gap(20)
         UiListRow(stringResource(R.string.backup_last), value = info.createdAt.take(10))
         if (info.days != null || info.apps != null) {
@@ -158,15 +160,15 @@ fun DataExportScreen(onBack: () -> Unit) {
     val cooldown = stringResource(R.string.export_cooldown)
     val failed = stringResource(R.string.backup_failed)
     Column(Modifier.fillMaxSize()) {
+        UiTopNav(onBack = onBack, title = stringResource(R.string.export_title))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            UiTopNav(onBack = onBack, title = stringResource(R.string.export_title))
-            Column(Modifier.padding(horizontal = 16.dp)) {
-                Text(stringResource(R.string.export_head), fontSize = 22.sp, fontWeight = FontWeight.Bold, lineHeight = 30.sp)
+                        Column(Modifier.padding(horizontal = 16.dp)) {
+                Text(stringResource(R.string.export_head), fontSize = 24.sp, fontWeight = FontWeight.Bold, lineHeight = 30.sp)
                 Gap(6)
-                Text(stringResource(R.string.export_sub), fontSize = 15.sp, color = MumchitColors.FgSecondary)
+                Text(stringResource(R.string.export_sub), fontSize = 14.sp, color = MumchitColors.FgSecondary)
                 Gap(16)
                 listOf(R.string.export_item1, R.string.export_item2, R.string.export_item3).forEach {
-                    Text("• " + stringResource(it), fontSize = 15.sp, modifier = Modifier.padding(vertical = 4.dp))
+                    Text("• " + stringResource(it), fontSize = 14.sp, modifier = Modifier.padding(vertical = 4.dp))
                 }
                 Gap(12)
                 Text(stringResource(R.string.export_note), fontSize = 13.sp, color = MumchitColors.FgTertiary)
@@ -197,10 +199,10 @@ fun OtherDeviceLoginScreen(onRelogin: () -> Unit, onOk: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Mascot(Mood.WORRIED, 140)
         Gap(16)
-        Text(stringResource(R.string.other_title), fontSize = 22.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        Text(stringResource(R.string.other_title), fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         Gap(8)
-        Text(stringResource(R.string.other_body1), fontSize = 15.sp, color = MumchitColors.FgSecondary)
-        Text(stringResource(R.string.other_body2), fontSize = 15.sp, color = MumchitColors.FgSecondary)
+        Text(stringResource(R.string.other_body1), fontSize = 14.sp, color = MumchitColors.FgSecondary)
+        Text(stringResource(R.string.other_body2), fontSize = 14.sp, color = MumchitColors.FgSecondary)
         Gap(24)
         UiButton(stringResource(R.string.other_relogin), onRelogin, variant = ButtonVariant.WEAK)
         Gap(8)

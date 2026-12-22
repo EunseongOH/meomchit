@@ -123,7 +123,7 @@ fun HomeScreen(onOpenAccessibility: () -> Unit, onApp: (String) -> Unit, onAddAp
                     totals.attempts == 0 -> stringResource(R.string.first_title)
                     else -> stringResource(R.string.today_title, totals.attempts)
                 },
-                fontSize = 22.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
             )
             Gap(10)
             Mascot(if (!accessibilityOn) Mood.WORRIED else if (pause != null) Mood.CALM else Mood.CHEER, 140)
@@ -148,7 +148,7 @@ fun HomeScreen(onOpenAccessibility: () -> Unit, onApp: (String) -> Unit, onAddAp
             }
         }
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.apps_title), fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.apps_title), fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             TextButton(onClick = onAddApp) { Text(stringResource(R.string.add_app), color = MumchitColors.SkyText) }
         }
         rows.forEach { r ->
@@ -164,13 +164,13 @@ fun HomeScreen(onOpenAccessibility: () -> Unit, onApp: (String) -> Unit, onAddAp
                 }
                 Text(
                     if (r.freeLeft != null) "${r.opened}/${r.app.freeN}" else stringResource(R.string.times, r.opened),
-                    fontSize = 15.sp, fontWeight = FontWeight.Bold, color = MumchitColors.Fg,
+                    fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MumchitColors.Fg,
                 )
             }
         }
         if (totals.attempts == 0 && pause == null) {
             Column(Modifier.padding(16.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(MumchitColors.Gray50).padding(16.dp)) {
-                Text(stringResource(R.string.first_tips_title), fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.first_tips_title), fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 Gap(6)
                 listOf(R.string.first_tip1, R.string.first_tip2, R.string.first_tip3).forEach {
                     Text("• " + stringResource(it), fontSize = 13.sp, lineHeight = 19.sp, color = MumchitColors.FgSecondary)
