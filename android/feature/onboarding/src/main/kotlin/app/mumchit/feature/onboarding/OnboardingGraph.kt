@@ -57,7 +57,7 @@ fun OnboardingFlow(onFinished: () -> Unit, onPaywall: () -> Unit) {
             }
         }
         composable(OnboardingRoutes.PERMISSION_MORE) {
-            RecommendedPermissionsScreen(back, step = "2/5") { go(OnboardingRoutes.APP_SELECT) }
+            RecommendedPermissionsScreen(back, step = "2/5", onDone = { go(OnboardingRoutes.APP_SELECT) })
         }
         composable(OnboardingRoutes.PERMISSION_SHEET) { UsageGuideScreen(back) }
         composable(OnboardingRoutes.APP_SELECT) { AppSelectScreen(vm, d, back, onPaywall) { go(OnboardingRoutes.RULE_FIRST) } }
