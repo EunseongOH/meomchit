@@ -148,7 +148,8 @@ private fun MainTabs(inviteSignal: Int) {
     val current = nav.currentBackStackEntryAsState().value?.destination?.route
     Scaffold(
         bottomBar = {
-            MumchitBottomNav(Tab.entries.map { tab ->
+            // 탭 화면에서만 보여요. 설정처럼 한 단계 들어간 화면에서는 숨겨서 탭을 옮긴 것으로 헷갈리지 않게 해요.
+            if (current in Tab.entries.map { it.route }) MumchitBottomNav(Tab.entries.map { tab ->
                 NavItem(tab.icon, stringResource(tab.label), selected = current == tab.route) {
                     nav.navigate(tab.route) {
                         popUpTo(Tab.Home.route) { saveState = true }

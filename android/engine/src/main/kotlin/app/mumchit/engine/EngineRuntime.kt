@@ -83,7 +83,22 @@ class EngineRuntime private constructor(private val appContext: Context) {
 
     suspend fun decideFor(pkg: String): Decision = mutex.withLock {
         ensureCounts()
-        decide(pkg, now(), snapshot())
+        val n = now()
+        val s = snapshot()
+        val d = decide(pkg, n, s)
+        // 제한한 앱만 판정 이유를 남겨요. 다른 앱은 이름도 남기지 않아요.
+        if (d != Decision.Ignore) {
+            app.mumchit.core.data.DiagLog.add(appContext, buildString {
+                append(pkg).append(" -> ").append(d)
+                append(" | grace=").append(s.withinReentryGrace(pkg, n))
+                append(" pass=").append(s.passActive(pkg, n))
+                append(" outside=").append(s.outsideWindow(pkg, n))
+                append(" pause=").append(s.pauseActive(pkg, n))
+                append(" unlock=").append(s.unlockActive(pkg, n))
+                append(" free=").append(s.freeOpensLeft(pkg, n))
+            })
+        }
+        d
     }
 
     /** 결과가 바로 정해지는 시도(그냥 열기, 시간대 밖 등)를 기록해요. */

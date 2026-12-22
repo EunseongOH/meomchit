@@ -126,26 +126,25 @@ fun SettingsScreen(onBack: () -> Unit, versionName: String, onAccount: () -> Uni
             UiSectionLabel(stringResource(R.string.section_etc))
             UiListRow(
                 stringResource(R.string.permission),
-                value = stringResource(if (accessibilityOn) R.string.permission_ok else R.string.permission_off),
+                value = stringResource(when {
+                    !accessibilityOn -> R.string.permission_off
+                    AccessibilityStatus.isStuck(context) -> R.string.permission_stuck
+                    else -> R.string.permission_ok
+                }),
                 onClick = onAccessibility,
             )
             UiListRow(stringResource(R.string.plus_row), onClick = onPlus)
             if (loggedIn) UiListRow(stringResource(R.string.backup), onClick = onBackup)
             UiListRow(stringResource(R.string.reset), onClick = { confirmReset = true })
             UiListRow(stringResource(R.string.version), value = versionName)
-            // 테스트 중 멈춘 원인을 전해 받을 수 있게, 기록이 있을 때만 보여요.
+            // 테스트 기간 진단: 판정 기록과 오류 기록을 복사해서 전해 줄 수 있어요.
             val ctx = androidx.compose.ui.platform.LocalContext.current
-            var errorLog by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(app.mumchit.core.data.CrashLog.read(ctx)) }
-            errorLog?.let { log ->
-                val copied = stringResource(R.string.error_log_copied)
-                UiListRow(stringResource(R.string.error_log), stringResource(R.string.error_log_detail), onClick = {
-                    val cm = ctx.getSystemService(android.content.ClipboardManager::class.java)
-                    cm.setPrimaryClip(android.content.ClipData.newPlainText("mumchit", log))
-                    android.widget.Toast.makeText(ctx, copied, android.widget.Toast.LENGTH_SHORT).show()
-                    app.mumchit.core.data.CrashLog.clear(ctx)
-                    errorLog = null
-                })
-            }
+            val copied = stringResource(R.string.error_log_copied)
+            UiListRow(stringResource(R.string.error_log), stringResource(R.string.error_log_detail), onClick = {
+                val cm = ctx.getSystemService(android.content.ClipboardManager::class.java)
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("mumchit", app.mumchit.core.data.DiagLog.report(ctx)))
+                android.widget.Toast.makeText(ctx, copied, android.widget.Toast.LENGTH_SHORT).show()
+            })
             Gap(24)
         }
     }

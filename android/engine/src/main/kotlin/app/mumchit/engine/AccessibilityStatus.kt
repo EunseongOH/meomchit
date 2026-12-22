@@ -5,6 +5,13 @@ import android.content.Context
 import android.provider.Settings
 
 object AccessibilityStatus {
+    /**
+     * 켜져 있는데 서비스가 붙어 있지 않은 상태. 앱이 오류로 꺼진 뒤 일부 기기(삼성 등)에서
+     * "앱이 제대로 작동하지 않습니다"로 남아 껐다 켜기 전까지 멈칫이 동작하지 않아요.
+     * 앱을 막 켰을 때는 서비스가 붙기까지 잠시 걸리니 조금 기다렸다가 확인해요.
+     */
+    fun isStuck(context: Context): Boolean = isEnabled(context) && MumchitAccessibilityService.instance == null
+
     /** 멈칫 접근성 서비스가 켜져 있는지. 권한 화면에서 돌아올 때마다 다시 확인해요. */
     fun isEnabled(context: Context): Boolean {
         val enabled = Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: return false

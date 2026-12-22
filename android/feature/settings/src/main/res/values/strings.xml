@@ -45,7 +45,8 @@
     <string name="reset_confirm">지우기</string>
     <string name="cancel">취소</string>
     <string name="plus_row">멈칫 플러스</string>
-    <string name="error_log">오류 기록 복사하기</string>
-    <string name="error_log_detail">멈칫이 멈춘 원인이 기기에 남아 있어요. 복사해서 전해 주면 고칠 수 있어요.</string>
+    <string name="error_log">진단 기록 복사하기</string>
+    <string name="error_log_detail">멈칫이 언제 어떻게 판단했는지 담겨요. 제한한 앱 이름과 시각만 있어요</string>
     <string name="error_log_copied">복사했어요. 붙여 넣어 전해 주세요.</string>
+    <string name="permission_stuck">멈춰 있음</string>
 </resources>
