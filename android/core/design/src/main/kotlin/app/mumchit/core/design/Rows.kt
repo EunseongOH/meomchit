@@ -161,7 +161,7 @@ private fun StepButton(symbol: MIcon, label: String, enabled: Boolean, onClick: 
             .clickable(enabled = enabled, onClickLabel = label, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick),
         contentAlignment = androidx.compose.ui.Alignment.Center,
     ) {
-        Text(symbol, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = if (enabled) MumchitColors.Fg else MumchitColors.Disabled)
+        UiIcon(symbol, if (enabled) MumchitColors.Fg else MumchitColors.Disabled, size = 20.dp)
     }
 }
 
