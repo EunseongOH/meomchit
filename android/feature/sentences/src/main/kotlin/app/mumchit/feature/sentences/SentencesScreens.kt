@@ -140,7 +140,7 @@ fun MySentencesScreen(onBack: () -> Unit, onWrite: () -> Unit, onEdit: (String) 
     }
 
     menuFor?.let { s ->
-        ModalBottomSheet(onDismissRequest = { menuFor = null }, containerColor = MumchitColors.White) {
+        app.mumchit.core.design.MumchitSheet(onDismissRequest = { menuFor = null }) {
             Column(Modifier.padding(bottom = 24.dp)) {
                 Text(stringResource(R.string.edit), fontSize = 16.sp, modifier = Modifier.fillMaxWidth().clickable { menuFor = null; onEdit(s.id) }.padding(16.dp))
                 val canTurnOn = s.enabled || gate.check(Feature.SENTENCES, SentenceRules.enabledCount(mine)) == GateResult.Allowed

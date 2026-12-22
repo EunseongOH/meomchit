@@ -17,6 +17,12 @@
     <string name="emergency_n">하루 %1$d번</string>
     <string name="midnight">자정</string>
     <string name="am_hour">오전 %1$d시</string>
+    <string name="am_hour_half">오전 %1$d시 30분</string>
+    <string name="midnight_half">밤 12시 30분</string>
+    <string name="day_start_custom">직접 정하기</string>
+    <string name="day_start_custom_detail">30분 단위로 맞춰요</string>
+    <string name="step_earlier">30분 앞당기기</string>
+    <string name="step_later">30분 늦추기</string>
     <string name="section_etc">기타</string>
     <string name="permission">권한 상태</string>
     <string name="permission_ok">켜짐</string>

@@ -23,3 +23,6 @@
 # 크래시 보고에서 줄 번호를 볼 수 있게
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
+
+# 테스트 기간에는 이름을 바꾸지 않아요. 설정의 오류 기록을 그대로 읽을 수 있어요. 코드 줄이기는 그대로 해요.
+-dontobfuscate

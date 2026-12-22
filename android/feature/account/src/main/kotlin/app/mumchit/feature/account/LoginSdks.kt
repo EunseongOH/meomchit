@@ -95,11 +95,19 @@ internal object LoginSdks {
             .setServerClientId(AccountConfig.googleWebClientId)
             .setFilterByAuthorizedAccounts(false)
             .build()
-        val request = GetCredentialRequest.Builder().addCredentialOption(option).build()
+        val manager = CredentialManager.create(activity)
         val result = try {
-            CredentialManager.create(activity).getCredential(activity, request)
+            manager.getCredential(activity, GetCredentialRequest.Builder().addCredentialOption(option).build())
         } catch (_: GetCredentialCancellationException) {
             throw LoginCanceled()
+        } catch (_: androidx.credentials.exceptions.NoCredentialException) {
+            // 기기에 고를 계정이 바로 안 잡히면 구글 로그인 창(계정 고르기와 추가)으로 한 번 더 열어요.
+            try {
+                val button = com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption.Builder(AccountConfig.googleWebClientId).build()
+                manager.getCredential(activity, GetCredentialRequest.Builder().addCredentialOption(button).build())
+            } catch (_: GetCredentialCancellationException) {
+                throw LoginCanceled()
+            }
         }
         val cred = result.credential
         if (cred is CustomCredential && cred.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
