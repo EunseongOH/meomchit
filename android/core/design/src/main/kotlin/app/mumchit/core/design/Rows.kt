@@ -1,6 +1,8 @@
 package app.mumchit.core.design
 
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
@@ -158,7 +160,8 @@ private fun StepButton(symbol: MIcon, label: String, enabled: Boolean, onClick: 
         Modifier.size(44.dp).background(MumchitColors.White, androidx.compose.foundation.shape.CircleShape)
             .border(1.dp, MumchitColors.Line, androidx.compose.foundation.shape.CircleShape)
             .clip(androidx.compose.foundation.shape.CircleShape)
-            .clickable(enabled = enabled, onClickLabel = label, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick),
+            .clickable(enabled = enabled, onClickLabel = label, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
+            .semantics { contentDescription = label },
         contentAlignment = androidx.compose.ui.Alignment.Center,
     ) {
         UiIcon(symbol, if (enabled) MumchitColors.Fg else MumchitColors.Disabled, size = 20.dp)

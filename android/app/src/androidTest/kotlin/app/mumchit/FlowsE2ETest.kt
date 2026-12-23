@@ -1,0 +1,204 @@
+package app.mumchit
+
+import android.content.Context
+import android.content.Intent
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiObject2
+import androidx.test.uiautomator.UiScrollable
+import androidx.test.uiautomator.UiSelector
+import androidx.test.uiautomator.Until
+import app.mumchit.core.data.MumchitDatabase
+import app.mumchit.engine.EngineRuntime
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertTrue
+import org.junit.BeforeClass
+import org.junit.Test
+import org.junit.runner.RunWith
+import app.mumchit.feature.onboarding.R as Onb
+import app.mumchit.engine.R as Eng
+
+/**
+ * 기기 E2E. 새로 설치한 앱으로 실제 이용자처럼 끝까지 가요.
+ * 권한 켜기(셸) → 온보딩 → 홈 → 다른 앱 열기 → 멈칫 화면 → 그만두기 → 기록 확인 → 탭과 설정 화면 모두 열어 보기.
+ * 로그인과 친구 흐름은 서버 E2E(supabase/e2e)에서 확인해요.
+ */
+@RunWith(AndroidJUnit4::class)
+class FlowsE2ETest {
+
+    companion object {
+        private const val PKG = "app.mumchit"
+        /** 제한해 볼 앱. 에뮬레이터 이미지마다 깔린 앱이 달라서 있는 것 중 하나를 골라요(설정 앱은 멈칫이 일부러 빼요). */
+        private val CANDIDATES = listOf(
+            "com.android.contacts", "com.google.android.contacts", "com.android.deskclock", "com.google.android.deskclock",
+            "com.android.calendar", "com.google.android.calendar", "com.android.chrome", "com.android.camera2",
+        )
+
+        // 테스트 도구(UiAutomation)는 기본으로 다른 접근성 서비스를 꺼 둬요. 멈칫 서비스가 살아 있게 이 플래그로 붙어요.
+        private const val FLAGS = android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES
+
+        private fun shell(cmd: String): String {
+            val pfd = InstrumentationRegistry.getInstrumentation().getUiAutomation(FLAGS).executeShellCommand(cmd)
+            return android.os.ParcelFileDescriptor.AutoCloseInputStream(pfd).use { String(it.readBytes()) }
+        }
+
+        /** 사람이 설정에서 켜는 권한을 셸로 켜요. 접근성은 앱이 뜨기 전에 켜 둬야 온보딩이 자동으로 넘어가요. */
+        @BeforeClass
+        @JvmStatic
+        fun grant() {
+            androidx.test.uiautomator.Configurator.getInstance().uiAutomationFlags = FLAGS
+            shell("pm grant $PKG android.permission.POST_NOTIFICATIONS")
+            shell("appops set $PKG GET_USAGE_STATS allow")
+            shell("dumpsys deviceidle whitelist +$PKG")
+            shell("settings put secure enabled_accessibility_services $PKG/app.mumchit.engine.MumchitAccessibilityService")
+            shell("settings put secure accessibility_enabled 1")
+            Thread.sleep(3_000)
+        }
+    }
+
+    private val ctx: Context get() = InstrumentationRegistry.getInstrumentation().targetContext
+    private val device: UiDevice get() = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+    private fun s(id: Int, vararg args: Any) = ctx.getString(id, *args)
+
+    // 화면은 접근성 트리로만 다뤄요(UiAutomator). 사람이 보는 것과 같고, 앱 안쪽 동기화에 기대지 않아요.
+    private fun screen(): String = java.io.ByteArrayOutputStream().also { device.dumpWindowHierarchy(it) }.toString()
+        .lines().mapNotNull { l -> Regex("(text|content-desc)=\"([^\"]+)\"").findAll(l).map { it.groupValues[2] }.joinToString(" / ").ifBlank { null } }
+        .joinToString("\n").take(4000)
+
+    /** 에뮬레이터가 막 켜졌을 때 뜨는 "응답 없음" 창을 닫아요. 멈칫과 상관없는 시스템 창이에요. */
+    private fun dismissSystemDialogs(): Boolean {
+        val anr = device.findObject(By.textContains("isn't responding")) ?: device.findObject(By.textContains("응답하지 않"))
+            ?: device.findObject(By.textContains("keeps stopping"))
+        if (anr == null) return false
+        (device.findObject(By.text("Wait")) ?: device.findObject(By.text("대기")) ?: device.findObject(By.text("Close app")))?.click()
+        device.waitForIdle(); Thread.sleep(800)
+        return true
+    }
+
+    private fun find(sel: BySelector, what: String, timeoutMs: Long = 15_000): UiObject2 {
+        val end = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < end) {
+            device.wait(Until.findObject(sel), 2_000)?.let { return it }
+            if (dismissSystemDialogs()) continue
+        }
+        throw AssertionError("못 찾았어요: $what\n--- 지금 화면 ---\n${screen()}")
+    }
+
+    private fun waitText(text: String, timeoutMs: Long = 15_000) { find(By.textContains(text), text, timeoutMs) }
+
+    /** 화면이 바뀌는 중이면 찾은 것이 사라질 수 있어요. 그땐 다시 찾아서 눌러요. */
+    private fun clickFresh(sel: BySelector, what: String, timeoutMs: Long) {
+        repeat(4) { i ->
+            try {
+                find(sel, what, timeoutMs).click()
+                device.waitForIdle(); Thread.sleep(800)
+                return
+            } catch (e: androidx.test.uiautomator.StaleObjectException) {
+                if (i == 3) throw e
+                Thread.sleep(500)
+            }
+        }
+    }
+
+    private fun tap(text: String, timeoutMs: Long = 15_000) = clickFresh(By.text(text), "'$text'", timeoutMs)
+
+    private fun tapDescription(desc: String) = clickFresh(By.desc(desc), "설명이 '$desc'인 것", 10_000)
+
+    private fun back() { device.pressBack(); device.waitForIdle(); Thread.sleep(600) }
+
+    private fun openMumchit() {
+        repeat(3) { dismissSystemDialogs() }
+        ctx.startActivity(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+        device.wait(Until.hasObject(By.pkg(PKG).depth(0)), 10_000)
+    }
+
+    @Test
+    fun firstRunToInterventionAndAllScreens() {
+        openMumchit()
+        // 1. 온보딩
+        tap(s(Onb.string.start))                       // Splash
+        tap(s(Onb.string.skip))                        // Intro
+        tap(s(Onb.string.next))                        // Goal
+        // Permission: 접근성이 켜져 있어서 권장 권한 화면으로 바로 넘어가요. 권장 권한도 모두 켜져 있어요.
+        waitText(s(Onb.string.more_title_done), 20_000)
+        tap(s(Onb.string.next))                        // PermissionMore
+        // AppSelect: 기기 설정 앱을 제한 앱으로 골라요
+        val pm = ctx.packageManager
+        val TARGET = CANDIDATES.first { pm.getLaunchIntentForPackage(it) != null }
+        val settingsLabel = pm.getApplicationLabel(pm.getApplicationInfo(TARGET, 0)).toString()
+        find(By.scrollable(true), "앱 목록", 20_000)
+        Thread.sleep(1_500) // 설치된 앱을 읽는 시간
+        runCatching { UiScrollable(UiSelector().scrollable(true)).scrollTextIntoView(settingsLabel) }
+        tap(settingsLabel, 20_000)
+        tap(s(Onb.string.app_select_done, 1))
+        tap(s(Onb.string.rule_every))                  // RuleFirst: 열 때마다
+        tap(s(Onb.string.next))
+        tap(s(Onb.string.next))                        // MethodPick
+        tap(s(Onb.string.skip))                        // Preview 건너뛰기
+        waitText(s(Onb.string.done_title))
+        tap(s(Onb.string.start))                       // Done
+        waitText(settingsLabel)                        // 홈에 제한 앱이 보여요
+
+        // 2. 제한한 앱을 열면 멈칫 화면이 떠요(접근성 서비스 → InterventionActivity)
+        device.pressHome()
+        Thread.sleep(1_000)
+        ctx.startActivity(pm.getLaunchIntentForPackage(TARGET)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        val giveUp = s(Eng.string.give_up)
+        if (runCatching { find(By.text(giveUp), giveUp, 20_000) }.isFailure) {
+            val windows = java.io.ByteArrayOutputStream().also { device.dumpWindowHierarchy(it) }.toString().take(3000)
+            val a11y = shell("dumpsys accessibility").lines().filter { "mumchit" in it || "Bound" in it || "Enabled" in it }.take(20).joinToString("\n")
+            val top = shell("dumpsys activity activities").lines().filter { "topResumedActivity" in it || "ResumedActivity" in it }.take(5).joinToString("\n")
+            throw AssertionError("멈칫 화면이 뜨지 않았어요\n[판정 기록]\n${app.mumchit.core.data.DiagLog.report(ctx)}\n[접근성]\n$a11y\n[맨 위 화면]\n$top\n[창]\n$windows")
+        }
+        device.findObject(By.text(giveUp)).click()
+        assertTrue("잘 참았어 화면", device.wait(Until.hasObject(By.text(s(Eng.string.success_title))), 10_000))
+
+        // 3. 기록에 참은 횟수가 남아요
+        val today = EngineRuntime.get(ctx).todayKey()
+        val gaveUp = runBlocking { MumchitDatabase.get(ctx).attempts().forApp(TARGET, today, today) }.count { it.outcome == "GAVE_UP" }
+        assertTrue("참은 기록이 있어야 해요: $gaveUp", gaveUp >= 1)
+
+        // 4. 멈칫으로 돌아와서 탭과 화면을 모두 열어 봐요(꺼지지 않는지)
+        Thread.sleep(3_000)
+        openMumchit()
+        tap(s(R.string.tab_records))
+        tap(settingsLabel)                             // AppHistory
+        waitText(ctx.getString(app.mumchit.feature.home.R.string.outcome_gave_up))
+        back()
+        tap(ctx.getString(app.mumchit.feature.home.R.string.records_together))
+        tap(ctx.getString(app.mumchit.feature.home.R.string.records_solo))
+
+        tap(s(R.string.tab_sentences))
+        tap(ctx.getString(app.mumchit.feature.sentences.R.string.pack_default))   // PackDetail
+        back()
+
+        tap(s(R.string.tab_friends))                   // 로그인 전 친구 탭
+        tap(s(R.string.tab_home))
+        tapDescription(ctx.getString(app.mumchit.feature.home.R.string.settings))
+        val settingsAnchor = ctx.getString(app.mumchit.feature.settings.R.string.day_start)
+        // 줄을 누르고, 들어간 화면의 글자를 확인하고, 뒤로 가기로 설정에 돌아왔는지까지 봐요
+        for ((row, mark) in listOf(
+            app.mumchit.feature.settings.R.string.battery_guide_row to app.mumchit.feature.settings.R.string.battery_my_phone,
+            app.mumchit.feature.settings.R.string.terms_title to app.mumchit.feature.settings.R.string.terms_privacy,
+            app.mumchit.feature.settings.R.string.support_title to app.mumchit.feature.settings.R.string.faq,
+        )) {
+            runCatching { UiScrollable(UiSelector().scrollable(true)).scrollTextIntoView(s(row)) }
+            tap(s(row))
+            waitText(s(mark))
+            back()
+            runCatching { UiScrollable(UiSelector().scrollable(true)).scrollTextIntoView(settingsAnchor) }
+            waitText(settingsAnchor)
+        }
+        // 하루 시작 시간: 직접 정하기에서 30분 늦추고 저장
+        runCatching { UiScrollable(UiSelector().scrollable(true)).scrollToBeginning(10) }
+        runCatching { UiScrollable(UiSelector().scrollable(true)).scrollTextIntoView(ctx.getString(app.mumchit.feature.settings.R.string.day_start)) }
+        tap(ctx.getString(app.mumchit.feature.settings.R.string.day_start))
+        tap(ctx.getString(app.mumchit.feature.settings.R.string.day_start_custom))
+        tapDescription(ctx.getString(app.mumchit.feature.settings.R.string.step_later))
+        tap(ctx.getString(app.mumchit.feature.settings.R.string.save))
+        waitText(ctx.getString(app.mumchit.feature.settings.R.string.am_hour_half, 4))
+    }
+}

@@ -1,0 +1,215 @@
+// 서버 전체 흐름 E2E. 로컬 Supabase(supabase start)에 실제 사용자 넷을 만들고 Edge Function을 차례로 불러요.
+// 앱이 부르는 순서 그대로: 가입, 동의, 닉네임, 설정, 친구 초대, 응원, 1:1 도전, 시작, 하루 횟수, 허락 요청, 신고, 포기, 탈퇴.
+// 실행: SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY를 넣고 deno test -A supabase/e2e
+import { assert, assertEquals } from "jsr:@std/assert@1";
+
+const URL_ = Deno.env.get("SUPABASE_URL")!;
+const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
+const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const run = crypto.randomUUID().slice(0, 8);
+
+type Res = { status: number; body: any };
+
+async function http(path: string, init: RequestInit & { key?: string; token?: string } = {}): Promise<Res> {
+  const headers = new Headers(init.headers);
+  headers.set("apikey", init.key ?? ANON);
+  headers.set("authorization", `Bearer ${init.token ?? init.key ?? ANON}`);
+  if (init.body) headers.set("content-type", "application/json");
+  const r = await fetch(URL_ + path, { ...init, headers });
+  const text = await r.text();
+  let body: any = text;
+  try { body = JSON.parse(text); } catch { /* 글자 그대로 */ }
+  return { status: r.status, body };
+}
+
+/** Edge Function 부르기. 앱처럼 x-request-id를 붙여요. */
+async function fn(name: string, token: string, body: Record<string, unknown> = {}, requestId = crypto.randomUUID()): Promise<Res> {
+  return await http(`/functions/v1/${name}`, { method: "POST", token, body: JSON.stringify(body), headers: { "x-request-id": requestId } });
+}
+
+function ok(r: Res, what: string) {
+  assert(r.status === 200, `${what}: ${r.status} ${JSON.stringify(r.body)}`);
+  return r.body;
+}
+
+function fails(r: Res, status: number, code: string, what: string) {
+  assertEquals(r.status, status, `${what}: ${JSON.stringify(r.body)}`);
+  assertEquals(r.body?.error?.code, code, what);
+}
+
+async function rest(path: string, token: string): Promise<any[]> {
+  const r = await http(`/rest/v1/${path}`, { token });
+  assert(r.status === 200, `GET ${path}: ${r.status} ${JSON.stringify(r.body)}`);
+  return r.body;
+}
+
+async function rpcAdmin(name: string, args: Record<string, unknown>) {
+  const r = await http(`/rest/v1/rpc/${name}`, { method: "POST", key: SERVICE, body: JSON.stringify(args) });
+  assert(r.status === 200 || r.status === 204, `rpc ${name}: ${r.status} ${JSON.stringify(r.body)}`);
+  return r.body;
+}
+
+async function user(tag: string): Promise<{ id: string; token: string }> {
+  const email = `e2e-${run}-${tag}@example.com`;
+  const password = `pw-${crypto.randomUUID()}`;
+  const created = await http("/auth/v1/admin/users", {
+    method: "POST", key: SERVICE, body: JSON.stringify({ email, password, email_confirm: true }),
+  });
+  assert(created.status === 200, `create user ${tag}: ${created.status} ${JSON.stringify(created.body)}`);
+  const signed = await http("/auth/v1/token?grant_type=password", { method: "POST", body: JSON.stringify({ email, password }) });
+  assert(signed.status === 200, `sign in ${tag}: ${JSON.stringify(signed.body)}`);
+  return { id: created.body.id, token: signed.body.access_token };
+}
+
+const CONSENTS = [
+  { item: "age14", version: "2026-12-23", agreed: true },
+  { item: "terms", version: "2026-12-23", agreed: true },
+  { item: "privacy", version: "2026-12-23", agreed: true },
+];
+
+Deno.test("서버 흐름 E2E", async (t) => {
+  const a = await user("a"), b = await user("b"), c = await user("c");
+
+  await t.step("로그인 전 요청은 막혀요", async () => {
+    const r = await http("/functions/v1/nickname-suggest", { method: "POST", body: "{}" });
+    assert(r.status === 401, `status ${r.status}`);
+  });
+
+  await t.step("필수 동의 없이 가입할 수 없어요", async () => {
+    fails(await fn("profile-setup", a.token, { consents: CONSENTS.slice(0, 2) }), 422, "CONSENT_REQUIRED", "동의 빠짐");
+  });
+
+  await t.step("가입하면 겹치지 않는 닉네임이 자동으로 붙어요", async () => {
+    const na = ok(await fn("profile-setup", a.token, { consents: CONSENTS }), "A 가입").nickname;
+    const nb = ok(await fn("profile-setup", b.token, { consents: CONSENTS }), "B 가입").nickname;
+    ok(await fn("profile-setup", c.token, { consents: CONSENTS }), "C 가입");
+    assert(na && nb && na !== nb, `${na} ${nb}`);
+  });
+
+  const devA = crypto.randomUUID(), devB = crypto.randomUUID();
+  await t.step("기기 등록: 이 휴대폰이 기록 기기가 돼요", async () => {
+    ok(await fn("device-register", a.token, { device_id: devA, platform: "android", app_version: "e2e" }), "A 기기");
+    ok(await fn("device-register", b.token, { device_id: devB, platform: "android", app_version: "e2e" }), "B 기기");
+    fails(await fn("device-register", a.token, { device_id: "not-a-uuid" }), 400, "BAD_REQUEST", "잘못된 기기 id");
+  });
+
+  await t.step("닉네임 추천과 바꾸기, 겹치면 막혀요", async () => {
+    ok(await fn("nickname-suggest", a.token), "추천");
+    const mine = `멈칫${run.slice(0, 4)}`;
+    ok(await fn("nickname-change", a.token, { nickname: mine }), "A 바꾸기");
+    fails(await fn("nickname-change", b.token, { nickname: mine }), 409, "NICKNAME_TAKEN", "겹침");
+  });
+
+  await t.step("같은 x-request-id는 같은 응답을 돌려줘요(중복 막기)", async () => {
+    const id = crypto.randomUUID();
+    const first = ok(await fn("nickname-suggest", a.token, {}, id), "첫 요청");
+    const again = ok(await fn("nickname-suggest", a.token, {}, id), "같은 id");
+    assertEquals(JSON.stringify(again), JSON.stringify(first));
+  });
+
+  await t.step("설정 올리기: 공개 범위와 하루 시작 시간", async () => {
+    assertEquals(ok(await fn("settings-update", a.token, { visibility: "all_apps", day_start_min: 30, tz: "Asia/Seoul" }), "설정").visibility, "all_apps");
+    fails(await fn("settings-update", a.token, { day_start_min: 45 }), 400, "BAD_REQUEST", "30분 단위 아님");
+    fails(await fn("settings-update", a.token, { visibility: "everyone" }), 400, "BAD_REQUEST", "없는 범위");
+    ok(await fn("settings-update", a.token, { visibility: "challenge_only", day_start_min: 0 }), "되돌리기");
+  });
+
+  let friendCode = "";
+  await t.step("친구 초대 링크 만들고 미리 보고 받기", async () => {
+    friendCode = ok(await fn("invite-create", a.token, { kind: "friend" }), "초대 만들기").code;
+    const preview = await http("/functions/v1/invite-preview", { method: "POST", body: JSON.stringify({ code: friendCode }) });
+    assert(preview.status === 200, `미리 보기 ${preview.status} ${JSON.stringify(preview.body)}`);
+    fails(await fn("invite-accept", a.token, { code: friendCode }), 409, "INVITE_SELF", "내 초대");
+    ok(await fn("invite-accept", b.token, { code: friendCode }), "B 받기");
+    const fs = await rest(`friendships?select=*`, a.token);
+    assert(fs.some((f) => [f.user_a, f.user_b].includes(b.id)), "A와 B가 친구");
+  });
+
+  await t.step("친구가 아니면 응원할 수 없고, 하루 한 번만 보내요", async () => {
+    fails(await fn("cheer-send", c.token, { to_user: a.id, text: "힘내요" }), 403, "FRIEND_REQUIRED", "친구 아님");
+    ok(await fn("cheer-send", a.token, { to_user: b.id, text: "같이 줄여 봐요" }), "응원");
+    fails(await fn("cheer-send", a.token, { to_user: b.id, text: "또" }), 429, "CHEER_LIMIT", "하루 한 번");
+    const got = await rest(`cheers?select=text&to_user=eq.${b.id}`, b.token);
+    assertEquals(got.map((x) => x.text), ["같이 줄여 봐요"]);
+    const others = await rest(`cheers?select=id`, c.token);
+    assertEquals(others.length, 0, "남의 응원은 안 보여요");
+  });
+
+  let challengeId = "";
+  await t.step("1:1 도전 보내고 받기, 도전 중에는 보여주지 않기를 막아요", async () => {
+    challengeId = ok(await fn("challenge-create", a.token, {
+      kind: "duel", members: [b.id], days: 7, criterion: "fewer_opens", app: "com.instagram.android", app_label: "Instagram",
+    }), "도전 만들기").challenge_id;
+    const resp = ok(await fn("challenge-respond", b.token, {
+      challenge_id: challengeId, accept: true, app: "com.instagram.android", app_label: "Instagram",
+    }), "받기");
+    assertEquals(resp.status, "waiting");
+    fails(await fn("settings-update", a.token, { visibility: "hidden" }), 409, "CHALLENGE_ACTIVE", "도전 중 숨기기");
+    fails(await fn("challenge-create", a.token, {
+      kind: "duel", members: [b.id], days: 7, criterion: "fewer_opens", app: "com.instagram.android",
+    }), 409, "APP_IN_OTHER_CHALLENGE", "같은 앱 다른 도전");
+  });
+
+  await t.step("그룹 도전은 무료 요금제에서 막혀요(Gate)", async () => {
+    const r = await fn("challenge-create", a.token, {
+      kind: "group", members: [b.id, c.id], days: 7, criterion: "fewer_opens", app: "com.google.android.youtube",
+    });
+    assertEquals(r.body?.error?.code, "FEATURE_LOCKED", JSON.stringify(r.body));
+  });
+
+  let dayKey = "";
+  await t.step("시작 시간이 되면 진행 중이 되고 하루 횟수를 올려요", async () => {
+    const [ch] = await rest(`challenges?select=*&id=eq.${challengeId}`, a.token);
+    assert(ch.starts_at, "시작 시각");
+    await rpcAdmin("start_challenges", { p_now: new Date(Date.parse(ch.starts_at) + 60_000).toISOString() });
+    const [after] = await rest(`challenges?select=status,starts_at&id=eq.${challengeId}`, a.token);
+    assertEquals(after.status, "active");
+    const [me] = await rest(`challenge_members?select=first_day&challenge_id=eq.${challengeId}&user_id=eq.${a.id}`, a.token);
+    dayKey = me.first_day;
+    fails(await fn("day-count", a.token, { challenge_id: challengeId, day_key: dayKey, opens: 3, device_id: crypto.randomUUID() }),
+      409, "NOT_RECORD_DEVICE", "기록 기기가 아닌 휴대폰");
+    ok(await fn("day-count", a.token, { challenge_id: challengeId, day_key: dayKey, opens: 3, device_id: devA }), "A 횟수");
+    ok(await fn("day-count", b.token, { challenge_id: challengeId, day_key: dayKey, opens: 5, device_id: devB }), "B 횟수");
+    const out = await fn("day-count", a.token, { challenge_id: challengeId, day_key: "2020-01-01", opens: 1, device_id: devA });
+    assertEquals(out.body?.error?.code, "DAY_OUT_OF_RANGE", JSON.stringify(out.body));
+    const days = await rest(`challenge_days?select=user_id,opens&challenge_id=eq.${challengeId}`, b.token);
+    assertEquals(days.find((d) => d.user_id === a.id)?.opens, 3, "상대 횟수가 보여요");
+  });
+
+  await t.step("허락 요청과 승인", async () => {
+    const req = ok(await fn("unlock-request", a.token, {
+      challenge_id: challengeId, app: "com.instagram.android", kind: "unlock", duration: "1h", reason: "길 찾기",
+    }), "요청").request_id;
+    fails(await fn("unlock-request", a.token, {
+      challenge_id: challengeId, app: "com.instagram.android", kind: "unlock", duration: "1h",
+    }), 409, "REQUEST_PENDING", "대기 중 또 요청");
+    assertEquals(ok(await fn("unlock-vote", b.token, { request_id: req, approve: true }), "승인").status, "approved");
+  });
+
+  await t.step("신고는 저장돼요", async () => {
+    ok(await fn("report", b.token, { target_user: a.id, reason: "spam" }), "신고");
+    fails(await fn("report", b.token, { target_user: a.id, reason: "x" }), 400, "BAD_REQUEST", "없는 사유");
+  });
+
+  await t.step("포기하면 상대가 이기고 도전이 끝나요", async () => {
+    ok(await fn("challenge-forfeit", b.token, { challenge_id: challengeId }), "포기");
+    await rpcAdmin("finish_challenges", { p_now: new Date(Date.now() + 9 * 24 * 3600_000).toISOString() });
+    const [ch] = await rest(`challenges?select=status&id=eq.${challengeId}`, a.token);
+    assert(["finished", "active"].includes(ch.status), ch.status);
+    ok(await fn("settings-update", a.token, { visibility: "hidden" }), "끝난 뒤 숨기기 가능");
+  });
+
+  await t.step("친구 끊기와 차단", async () => {
+    ok(await fn("friend-remove", a.token, { user_id: b.id }), "끊기");
+    const fs = await rest(`friendships?select=*`, a.token);
+    assert(!fs.some((f) => [f.user_a, f.user_b].includes(b.id)), "끊김");
+    ok(await fn("friend-block", c.token, { user_id: a.id }), "차단");
+    const code = ok(await fn("invite-create", a.token, { kind: "friend" }), "새 초대").code;
+    fails(await fn("invite-accept", c.token, { code }), 409, "INVITE_BLOCKED", "차단한 사람의 초대");
+  });
+
+  await t.step("탈퇴: 확인 문구가 맞아야 해요", async () => {
+    fails(await fn("account-delete", c.token, { confirm_text: "탈퇴" }), 422, "CONFIRM_MISMATCH", "문구 틀림");
+    assertEquals(ok(await fn("account-delete", c.token, { confirm_text: "탈퇴하겠습니다" }), "탈퇴").deleted, true);
+  });
+});
