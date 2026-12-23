@@ -37,8 +37,11 @@ class FlowsE2ETest {
             "com.android.calendar", "com.google.android.calendar", "com.android.chrome", "com.android.camera2",
         )
 
+        // 테스트 도구(UiAutomation)는 기본으로 다른 접근성 서비스를 꺼 둬요. 멈칫 서비스가 살아 있게 이 플래그로 붙어요.
+        private const val FLAGS = android.app.UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES
+
         private fun shell(cmd: String): String {
-            val pfd = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(cmd)
+            val pfd = InstrumentationRegistry.getInstrumentation().getUiAutomation(FLAGS).executeShellCommand(cmd)
             return android.os.ParcelFileDescriptor.AutoCloseInputStream(pfd).use { String(it.readBytes()) }
         }
 
@@ -46,6 +49,7 @@ class FlowsE2ETest {
         @BeforeClass
         @JvmStatic
         fun grant() {
+            androidx.test.uiautomator.Configurator.getInstance().uiAutomationFlags = FLAGS
             shell("pm grant $PKG android.permission.POST_NOTIFICATIONS")
             shell("appops set $PKG GET_USAGE_STATS allow")
             shell("dumpsys deviceidle whitelist +$PKG")
