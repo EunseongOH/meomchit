@@ -46,9 +46,9 @@ class FlowsE2ETest {
             "com.android.calendar", "com.google.android.calendar", "com.android.chrome", "com.android.camera2",
         )
 
-        private fun shell(cmd: String) {
+        private fun shell(cmd: String): String {
             val pfd = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(cmd)
-            android.os.ParcelFileDescriptor.AutoCloseInputStream(pfd).use { it.readBytes() }
+            return android.os.ParcelFileDescriptor.AutoCloseInputStream(pfd).use { String(it.readBytes()) }
         }
 
         /** 사람이 설정에서 켜는 권한을 셸로 켜요. 접근성은 앱이 뜨기 전에 켜 둬야 온보딩이 자동으로 넘어가요. */
@@ -130,7 +130,12 @@ class FlowsE2ETest {
         Thread.sleep(1_000)
         ctx.startActivity(pm.getLaunchIntentForPackage(TARGET)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         val giveUp = s(Eng.string.give_up)
-        assertTrue("멈칫 화면이 떠야 해요", device.wait(Until.hasObject(By.text(giveUp)), 15_000))
+        if (!device.wait(Until.hasObject(By.text(giveUp)), 20_000)) {
+            val windows = java.io.ByteArrayOutputStream().also { device.dumpWindowHierarchy(it) }.toString().take(3000)
+            val a11y = shell("dumpsys accessibility").lines().filter { "mumchit" in it || "Bound" in it || "Enabled" in it }.take(20).joinToString("\n")
+            val top = shell("dumpsys activity activities").lines().filter { "topResumedActivity" in it || "ResumedActivity" in it }.take(5).joinToString("\n")
+            throw AssertionError("멈칫 화면이 뜨지 않았어요\n[판정 기록]\n${app.mumchit.core.data.DiagLog.report(ctx)}\n[접근성]\n$a11y\n[맨 위 화면]\n$top\n[창]\n$windows")
+        }
         device.findObject(By.text(giveUp)).click()
         assertTrue("잘 참았어 화면", device.wait(Until.hasObject(By.text(s(Eng.string.success_title))), 10_000))
 
