@@ -64,8 +64,24 @@ class FlowsE2ETest {
         .lines().mapNotNull { l -> Regex("(text|content-desc)=\"([^\"]+)\"").findAll(l).map { it.groupValues[2] }.joinToString(" / ").ifBlank { null } }
         .joinToString("\n").take(4000)
 
-    private fun find(sel: BySelector, what: String, timeoutMs: Long = 15_000): UiObject2 =
-        device.wait(Until.findObject(sel), timeoutMs) ?: throw AssertionError("못 찾았어요: $what\n--- 지금 화면 ---\n${screen()}")
+    /** 에뮬레이터가 막 켜졌을 때 뜨는 "응답 없음" 창을 닫아요. 멈칫과 상관없는 시스템 창이에요. */
+    private fun dismissSystemDialogs(): Boolean {
+        val anr = device.findObject(By.textContains("isn't responding")) ?: device.findObject(By.textContains("응답하지 않"))
+            ?: device.findObject(By.textContains("keeps stopping"))
+        if (anr == null) return false
+        (device.findObject(By.text("Wait")) ?: device.findObject(By.text("대기")) ?: device.findObject(By.text("Close app")))?.click()
+        device.waitForIdle(); Thread.sleep(800)
+        return true
+    }
+
+    private fun find(sel: BySelector, what: String, timeoutMs: Long = 15_000): UiObject2 {
+        val end = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < end) {
+            device.wait(Until.findObject(sel), 2_000)?.let { return it }
+            if (dismissSystemDialogs()) continue
+        }
+        throw AssertionError("못 찾았어요: $what\n--- 지금 화면 ---\n${screen()}")
+    }
 
     private fun waitText(text: String, timeoutMs: Long = 15_000) { find(By.textContains(text), text, timeoutMs) }
 
@@ -82,6 +98,7 @@ class FlowsE2ETest {
     private fun back() { device.pressBack(); device.waitForIdle(); Thread.sleep(600) }
 
     private fun openMumchit() {
+        repeat(3) { dismissSystemDialogs() }
         ctx.startActivity(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
         device.wait(Until.hasObject(By.pkg(PKG).depth(0)), 10_000)
     }
@@ -118,7 +135,7 @@ class FlowsE2ETest {
         Thread.sleep(1_000)
         ctx.startActivity(pm.getLaunchIntentForPackage(TARGET)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         val giveUp = s(Eng.string.give_up)
-        if (!device.wait(Until.hasObject(By.text(giveUp)), 20_000)) {
+        if (runCatching { find(By.text(giveUp), giveUp, 20_000) }.isFailure) {
             val windows = java.io.ByteArrayOutputStream().also { device.dumpWindowHierarchy(it) }.toString().take(3000)
             val a11y = shell("dumpsys accessibility").lines().filter { "mumchit" in it || "Bound" in it || "Enabled" in it }.take(20).joinToString("\n")
             val top = shell("dumpsys activity activities").lines().filter { "topResumedActivity" in it || "ResumedActivity" in it }.take(5).joinToString("\n")
