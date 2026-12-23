@@ -27,3 +27,23 @@ jobs:
           deno-version: v2.x
       # Edge Function 타입 검사. 배포 전에 깨진 함수를 잡아요.
       - run: deno check supabase/functions/*/index.ts
+  # 서버 흐름 E2E: 로컬 Supabase 전체(DB, 인증, Edge Function)를 띄우고 실제 사용자로 함수를 차례로 불러요.
+  api-e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.67.1
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: test -f supabase/config.toml || supabase init --force
+      - run: supabase start -x studio,imgproxy,logflare,vector,supavisor
+      - name: E2E
+        run: |
+          eval "$(supabase status -o env | sed 's/^/export /')"
+          export SUPABASE_URL="$API_URL" SUPABASE_ANON_KEY="$ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
+          deno test -A supabase/e2e
+      - if: failure()
+        run: docker logs $(docker ps -q --filter name=edge_runtime) 2>&1 | tail -80

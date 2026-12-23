@@ -15,6 +15,7 @@ android {
         // CI가 실행 번호로 올려요. Play는 같은 versionCode를 두 번 받지 않아요.
         versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 1
         versionName = "0.1.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // 라이브러리의 네이티브 코드가 비정상 종료될 때 Play Console에서 원인을 볼 수 있게 기호 표를 AAB에 넣어요.
         ndk { debugSymbolLevel = "SYMBOL_TABLE" }
         // 카카오 계정 로그인에서 돌아올 스킴(kakao{앱 키}). 키가 없으면 쓰이지 않는 값이에요.
@@ -66,6 +67,13 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime)
     implementation(libs.androidx.navigation.compose)
     testImplementation(libs.junit)
+    // 기기 E2E(에뮬레이터): Compose 화면 조작과, 다른 앱 위에 뜨는 멈칫 화면 확인(UiAutomator)
+    androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.uiautomator)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
 kotlin {
     compilerOptions {
