@@ -178,14 +178,19 @@ class FlowsE2ETest {
         tap(s(R.string.tab_friends))                   // 로그인 전 친구 탭
         tap(s(R.string.tab_home))
         tapDescription(ctx.getString(app.mumchit.feature.home.R.string.settings))
-        for (id in listOf(
-            app.mumchit.feature.settings.R.string.battery_guide_row,
-            app.mumchit.feature.settings.R.string.terms_title,
-            app.mumchit.feature.settings.R.string.support_title,
+        val settingsAnchor = ctx.getString(app.mumchit.feature.settings.R.string.day_start)
+        // 줄을 누르고, 들어간 화면의 글자를 확인하고, 뒤로 가기로 설정에 돌아왔는지까지 봐요
+        for ((row, mark) in listOf(
+            app.mumchit.feature.settings.R.string.battery_guide_row to app.mumchit.feature.settings.R.string.battery_my_phone,
+            app.mumchit.feature.settings.R.string.terms_title to app.mumchit.feature.settings.R.string.terms_privacy,
+            app.mumchit.feature.settings.R.string.support_title to app.mumchit.feature.settings.R.string.faq,
         )) {
-            runCatching { UiScrollable(UiSelector().scrollable(true)).scrollTextIntoView(s(id)) }
-            tap(s(id))
+            runCatching { UiScrollable(UiSelector().scrollable(true)).scrollTextIntoView(s(row)) }
+            tap(s(row))
+            waitText(s(mark))
             back()
+            runCatching { UiScrollable(UiSelector().scrollable(true)).scrollTextIntoView(settingsAnchor) }
+            waitText(settingsAnchor)
         }
         // 하루 시작 시간: 직접 정하기에서 30분 늦추고 저장
         runCatching { UiScrollable(UiSelector().scrollable(true)).scrollToBeginning(10) }
