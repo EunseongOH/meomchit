@@ -86,6 +86,13 @@ Deno.test("서버 흐름 E2E", async (t) => {
     assert(na && nb && na !== nb, `${na} ${nb}`);
   });
 
+  const devA = crypto.randomUUID(), devB = crypto.randomUUID();
+  await t.step("기기 등록: 이 휴대폰이 기록 기기가 돼요", async () => {
+    ok(await fn("device-register", a.token, { device_id: devA, platform: "android", app_version: "e2e" }), "A 기기");
+    ok(await fn("device-register", b.token, { device_id: devB, platform: "android", app_version: "e2e" }), "B 기기");
+    fails(await fn("device-register", a.token, { device_id: "not-a-uuid" }), 400, "BAD_REQUEST", "잘못된 기기 id");
+  });
+
   await t.step("닉네임 추천과 바꾸기, 겹치면 막혀요", async () => {
     ok(await fn("nickname-suggest", a.token), "추천");
     const mine = `멈칫${run.slice(0, 4)}`;
@@ -159,9 +166,12 @@ Deno.test("서버 흐름 E2E", async (t) => {
     assertEquals(after.status, "active");
     const [me] = await rest(`challenge_members?select=first_day&challenge_id=eq.${challengeId}&user_id=eq.${a.id}`, a.token);
     dayKey = me.first_day;
-    ok(await fn("day-count", a.token, { challenge_id: challengeId, day_key: dayKey, opens: 3, device_id: crypto.randomUUID() }), "A 횟수");
-    ok(await fn("day-count", b.token, { challenge_id: challengeId, day_key: dayKey, opens: 5, device_id: crypto.randomUUID() }), "B 횟수");
-    fails(await fn("day-count", a.token, { challenge_id: challengeId, day_key: "2020-01-01", opens: 1 }), 400, "DAY_OUT_OF_RANGE", "기간 밖");
+    fails(await fn("day-count", a.token, { challenge_id: challengeId, day_key: dayKey, opens: 3, device_id: crypto.randomUUID() }),
+      409, "NOT_RECORD_DEVICE", "기록 기기가 아닌 휴대폰");
+    ok(await fn("day-count", a.token, { challenge_id: challengeId, day_key: dayKey, opens: 3, device_id: devA }), "A 횟수");
+    ok(await fn("day-count", b.token, { challenge_id: challengeId, day_key: dayKey, opens: 5, device_id: devB }), "B 횟수");
+    const out = await fn("day-count", a.token, { challenge_id: challengeId, day_key: "2020-01-01", opens: 1, device_id: devA });
+    assertEquals(out.body?.error?.code, "DAY_OUT_OF_RANGE", JSON.stringify(out.body));
     const days = await rest(`challenge_days?select=user_id,opens&challenge_id=eq.${challengeId}`, b.token);
     assertEquals(days.find((d) => d.user_id === a.id)?.opens, 3, "상대 횟수가 보여요");
   });

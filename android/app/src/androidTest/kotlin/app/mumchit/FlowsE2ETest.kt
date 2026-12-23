@@ -7,10 +7,13 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -68,20 +71,30 @@ class FlowsE2ETest {
     private val device: UiDevice get() = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
     private fun s(id: Int, vararg args: Any) = ctx.getString(id, *args)
 
+    /** 기다리다 못 찾으면 지금 화면의 구조를 실패 메시지에 담아요. CI 로그만으로 원인을 볼 수 있게요. */
+    private fun waitFor(what: String, timeoutMs: Long, found: () -> Boolean) {
+        try {
+            rule.waitUntil(timeoutMs) { found() }
+        } catch (e: Throwable) {
+            val tree = runCatching { rule.onAllNodes(isRoot()).onFirst().printToString(maxDepth = 30) }.getOrDefault("(화면 없음)")
+            throw AssertionError("못 찾았어요: $what\n--- 지금 화면 ---\n$tree", e)
+        }
+    }
+
     private fun waitText(text: String, timeoutMs: Long = 15_000) {
-        rule.waitUntil(timeoutMs) { rule.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        waitFor(text, timeoutMs) { rule.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty() }
     }
 
     /** 글자로 찾아 누를 수 있는 것을 눌러요. 같은 글자가 여럿이면 누를 수 있는 첫 번째. */
     private fun tap(text: String, timeoutMs: Long = 15_000): SemanticsNodeInteraction {
-        val m = hasText(text, substring = false) and hasClickAction()
-        rule.waitUntil(timeoutMs) { rule.onAllNodes(m, useUnmergedTree = false).fetchSemanticsNodes().isNotEmpty() }
+        val m = hasText(text, substring = false) and hasClickAction() and !hasSetTextAction()
+        waitFor("누를 수 있는 '$text'", timeoutMs) { rule.onAllNodes(m, useUnmergedTree = false).fetchSemanticsNodes().isNotEmpty() }
         return rule.onAllNodes(m).onFirst().also { it.performClick(); rule.waitForIdle() }
     }
 
     private fun tapDescription(desc: String) {
         val m = hasContentDescription(desc) and hasClickAction()
-        rule.waitUntil(10_000) { rule.onAllNodes(m).fetchSemanticsNodes().isNotEmpty() }
+        waitFor("설명이 '$desc'인 버튼", 10_000) { rule.onAllNodes(m).fetchSemanticsNodes().isNotEmpty() }
         rule.onAllNodes(m).onFirst().performClick(); rule.waitForIdle()
     }
 
@@ -97,11 +110,11 @@ class FlowsE2ETest {
         waitText(s(Onb.string.more_title_done), 20_000)
         tap(s(Onb.string.next))                        // PermissionMore
         // AppSelect: 기기 설정 앱을 제한 앱으로 골라요
-        rule.waitUntil(20_000) { rule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
         val pm = ctx.packageManager
         val TARGET = CANDIDATES.first { pm.getLaunchIntentForPackage(it) != null }
         val settingsLabel = pm.getApplicationLabel(pm.getApplicationInfo(TARGET, 0)).toString()
-        rule.onAllNodes(hasSetTextAction()).onFirst().performTextInput(settingsLabel)
+        waitFor("앱 목록", 20_000) { rule.onAllNodes(hasScrollToNodeAction()).fetchSemanticsNodes().isNotEmpty() }
+        rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText(settingsLabel))
         tap(settingsLabel)
         tap(s(Onb.string.app_select_done, 1))
         tap(s(Onb.string.rule_every))                  // RuleFirst: 열 때마다
