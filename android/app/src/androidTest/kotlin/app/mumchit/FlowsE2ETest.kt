@@ -85,15 +85,23 @@ class FlowsE2ETest {
 
     private fun waitText(text: String, timeoutMs: Long = 15_000) { find(By.textContains(text), text, timeoutMs) }
 
-    private fun tap(text: String, timeoutMs: Long = 15_000) {
-        find(By.text(text), "'$text'", timeoutMs).click()
-        device.waitForIdle(); Thread.sleep(500)
+    /** 화면이 바뀌는 중이면 찾은 것이 사라질 수 있어요. 그땐 다시 찾아서 눌러요. */
+    private fun clickFresh(sel: BySelector, what: String, timeoutMs: Long) {
+        repeat(4) { i ->
+            try {
+                find(sel, what, timeoutMs).click()
+                device.waitForIdle(); Thread.sleep(800)
+                return
+            } catch (e: androidx.test.uiautomator.StaleObjectException) {
+                if (i == 3) throw e
+                Thread.sleep(500)
+            }
+        }
     }
 
-    private fun tapDescription(desc: String) {
-        find(By.desc(desc), "설명이 '$desc'인 것", 10_000).click()
-        device.waitForIdle(); Thread.sleep(500)
-    }
+    private fun tap(text: String, timeoutMs: Long = 15_000) = clickFresh(By.text(text), "'$text'", timeoutMs)
+
+    private fun tapDescription(desc: String) = clickFresh(By.desc(desc), "설명이 '$desc'인 것", 10_000)
 
     private fun back() { device.pressBack(); device.waitForIdle(); Thread.sleep(600) }
 
