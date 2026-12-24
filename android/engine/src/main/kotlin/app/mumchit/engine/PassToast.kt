@@ -14,6 +14,7 @@ import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.WindowManager
+import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityManager
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -22,7 +23,6 @@ import android.widget.TextView
 import androidx.annotation.FontRes
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.res.ResourcesCompat
-import androidx.core.view.ViewCompat
 import app.mumchit.core.data.CrashLog
 import app.mumchit.core.design.Mood
 import app.mumchit.core.design.MumchitColors
@@ -39,6 +39,7 @@ internal class PassToast(private val service: AccessibilityService) {
 
     private val main = Handler(Looper.getMainLooper())
     private val windows = service.getSystemService(WindowManager::class.java)
+    private val accessibility = service.getSystemService(AccessibilityManager::class.java)
     private var window: View? = null
     private var shownFor: String? = null
 
@@ -55,8 +56,6 @@ internal class PassToast(private val service: AccessibilityService) {
                 setPadding(dp(12), dp(12), dp(12), dp(28))
                 clipToPadding = false
                 addView(card, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-                // 화면 읽어주기를 쓰면 뜰 때 한 번 읽어 줘요.
-                ViewCompat.setAccessibilityPaneTitle(this, "$title, $body")
             }
             windows.addView(root, params())
             window = root
@@ -65,6 +64,7 @@ internal class PassToast(private val service: AccessibilityService) {
             card.translationY = -dp(16).toFloat()
             card.animate().alpha(1f).translationY(0f).setDuration(FADE_MS).start()
             main.postDelayed({ fadeOut(root, card) }, showMs())
+            announce(title, body)
         } catch (e: Exception) {
             CrashLog.write(service, "pass toast", e)
             remove()
@@ -87,6 +87,18 @@ internal class PassToast(private val service: AccessibilityService) {
     private fun fadeOut(root: View, card: View) {
         card.animate().alpha(0f).translationY(-dp(16).toFloat()).setDuration(FADE_MS)
             .withEndAction { if (window === root) remove() }.start()
+    }
+
+    /** 누를 수 없는 창은 화면 읽어주기가 찾지 못해요. 시스템 토스트처럼 뜰 때 한 번 읽어 달라고 알려요. */
+    private fun announce(title: String, body: String) {
+        if (!accessibility.isEnabled) return
+        @Suppress("DEPRECATION") // 새 생성자는 API 30부터예요
+        val event = AccessibilityEvent.obtain(AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED)
+        event.packageName = service.packageName
+        event.className = PassToast::class.java.name
+        event.text.add(title)
+        event.text.add(body)
+        accessibility.sendAccessibilityEvent(event)
     }
 
     private fun card(title: String, body: String) = LinearLayout(service).apply {
@@ -126,21 +138,26 @@ internal class PassToast(private val service: AccessibilityService) {
         WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
         WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
         PixelFormat.TRANSLUCENT,
-    ).apply { gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL }
+    ).apply {
+        gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+        this.title = WINDOW_TITLE
+    }
 
     /** 기본 2초. 접근성 설정에서 안내를 더 오래 보기로 했으면 그 시간을 따라요. */
     private fun showMs(): Long {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return SHOW_MS.toLong()
-        return service.getSystemService(AccessibilityManager::class.java)
+        return accessibility
             .getRecommendedTimeoutMillis(SHOW_MS, AccessibilityManager.FLAG_CONTENT_TEXT or AccessibilityManager.FLAG_CONTENT_ICONS)
             .toLong()
     }
 
     private fun dp(v: Int) = (v * service.resources.displayMetrics.density).roundToInt()
 
-    private companion object {
-        const val SHOW_MS = 2_000
-        const val FADE_MS = 200L
-        const val MAX_WIDTH_DP = 440
+    companion object {
+        /** 창 목록(dumpsys window)에 보이는 이름. E2E가 이 이름으로 찾아요. */
+        const val WINDOW_TITLE = "MumchitPassToast"
+        private const val SHOW_MS = 2_000
+        private const val FADE_MS = 200L
+        private const val MAX_WIDTH_DP = 440
     }
 }
