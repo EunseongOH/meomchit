@@ -84,7 +84,7 @@
     <string name="outcome_free">그냥 열었어요</string>
     <string name="outcome_emergency">급한 일로 열었어요</string>
     <string name="outcome_paused">쉬는 중에 열었어요</string>
-    <string name="outcome_unlocked">허락받은 동안 열었어요</string>
+    <string name="outcome_unlocked">동의받은 동안 열었어요</string>
     <string name="outcome_outside">시간대 밖에 열었어요</string>
     <string name="outcome_left">멈칫 화면에서 나갔어요</string>
     <string name="outcome_other">기록</string>

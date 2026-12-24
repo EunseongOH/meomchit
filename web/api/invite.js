@@ -38,7 +38,7 @@ module.exports = async (req, res) => {
   const p = code ? await preview(code) : null;
   const valid = !!(p && p.valid);
   const challenge = valid && p.kind === "challenge";
-  const name = p && p.inviter_nickname ? p.inviter_nickname : "친구";
+  const name = p && p.inviter_nickname ? p.inviter_nickname : "멈칫 사용자";
 
   const store = `https://play.google.com/store/apps/details?id=${PKG}` + (code ? `&referrer=${encodeURIComponent("invite=" + code)}` : "");
   const pageUrl = `https://${HOST}/i/${code || ""}`;
@@ -49,13 +49,13 @@ module.exports = async (req, res) => {
 
   // 미리보기 문구와 이미지
   let ogTitle = "멈칫에서 초대가 왔어요";
-  let ogDesc = "링크를 열면 친구가 보낸 도전을 볼 수 있어요";
+  let ogDesc = "링크를 열면 받은 도전을 볼 수 있어요";
   if (challenge) {
     ogTitle = `${name}님이 ${p.app_label} ${p.days}일 도전을 보냈어요`;
     ogDesc = `${CRIT[p.criterion] || "덜 연 사람"}이 이겨요` + (p.bet ? `. 진 사람은 ${p.bet}` : "");
   } else if (valid) {
     ogTitle = `${name}님이 멈칫에서 같이 줄이자고 해요`;
-    ogDesc = "링크를 받으면 바로 친구가 돼요";
+    ogDesc = "링크를 누르면 바로 연결돼요";
   }
   const ogImage = valid && p.card ? `${SUPABASE_URL}/storage/v1/object/public/${p.card}` : `https://${HOST}/og.png`;
 
@@ -75,12 +75,12 @@ module.exports = async (req, res) => {
     label = "멈칫 초대장";
     line1 = `${esc(name)}님이`;
     line2 = "같이 줄이자고 해요";
-    cta = "친구 하기";
+    cta = "같이 하기";
   } else {
     label = "멈칫";
     line1 = "이 초대는";
     line2 = "더 열 수 없어요";
-    facts = `<p class="lead">기한이 지났거나 이미 다른 친구가 받았어요. 보낸 친구에게 새 링크를 받아 보세요.</p>`;
+    facts = `<p class="lead">기한이 지났거나 이미 다른 사람이 받았어요. 보낸 사람에게 새 링크를 받아 보세요.</p>`;
     cta = "멈칫 알아보기";
   }
 
@@ -133,8 +133,8 @@ module.exports = async (req, res) => {
     <h2>멈칫은 이런 앱이에요</h2>
     <ol>
       <li><b>정한 앱을 열면 잠시 멈춰요</b><span>열기 전에 짧은 화면이 먼저 떠서 정말 열지 한 번 더 생각하게 해요.</span></li>
-      <li><b>친구와 같은 앱을 두고 겨뤄요</b><span>정해진 기간 동안 그 앱을 누가 덜 여는지 매일 점수가 쌓여요.</span></li>
-      <li><b>보이는 건 연 횟수뿐이에요</b><span>도전 중인 앱의 연 횟수만 친구에게 보여요. 다른 앱 기록과 사용 시간은 보이지 않아요.</span></li>
+      <li><b>같은 앱을 정해서 함께 줄여요</b><span>정해진 기간 동안 그 앱을 누가 덜 여는지 매일 점수가 쌓여요.</span></li>
+      <li><b>보이는 건 연 횟수뿐이에요</b><span>도전 중인 앱의 연 횟수만 서로에게 보여요. 다른 앱 기록과 사용 시간은 보이지 않아요.</span></li>
     </ol>
   </section>
 </main>

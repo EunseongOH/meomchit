@@ -2,10 +2,10 @@
 <resources>
     <string name="app_name_for_naver">멈칫</string>
     <string name="login_failed">로그인하지 못했어요. 잠시 뒤 다시 해 주세요.</string>
-    <string name="start_title">친구랑 같이 줄여봐요</string>
-    <string name="start_body">같은 앱을 두고 누가 덜 여는지 겨루고
-진 사람이 할 일도 정할 수 있어요</string>
-    <string name="point1">도전 중인 앱의 연 횟수만 친구에게 보여요</string>
+    <string name="start_title">같이 줄여봐요</string>
+    <string name="start_body">같은 앱을 정해서 함께 덜 열어요
+작은 내기를 걸어도 좋아요</string>
+    <string name="point1">도전 중인 앱의 연 횟수만 서로에게 보여요</string>
     <string name="point2">다른 앱 기록과 사용 시간은 보이지 않아요</string>
     <string name="point3">혼자 쓰던 기록과 규칙은 그대로예요</string>
     <string name="kakao">카카오로 시작하기</string>
@@ -14,8 +14,8 @@
     <string name="google">Google로 시작하기</string>
     <string name="provider_not_ready">%1$s (준비 중)</string>
     <string name="not_ready">로그인은 아직 준비 중이에요. 혼자 쓰는 기능은 지금 그대로 쓸 수 있어요.</string>
-    <string name="login_only_friends">친구 기능을 쓸 때만 로그인이 필요해요</string>
-    <string name="terms_title">친구와 도전 기능에 필요한
+    <string name="login_only_friends">같이 줄일 때만 로그인이 필요해요</string>
+    <string name="terms_title">같이 줄이기에 필요한
 내용을 정리했어요</string>
     <string name="terms_sub">한 번만 확인하면 바로 시작할 수 있어요</string>
     <string name="terms_required_head">시작하려면 필요해요</string>
@@ -40,37 +40,37 @@
     <string name="optional">선택</string>
     <string name="terms_note">선택 항목은 동의하지 않아도 모든 기능을 쓸 수 있어요. 도전과 응원 같은 서비스 알림은 이와 상관없이 받아요.</string>
     <string name="terms_next">동의하고 시작하기</string>
-    <string name="nick_title">친구에게 보일
+    <string name="nick_title">다른 사람에게 보일
 이름을 정해요</string>
     <string name="nick_auto">겹치지 않는 이름을 골라 뒀어요. 그대로 써도 되고 바꿔도 돼요.</string>
     <string name="nick_refresh">다른 이름 추천받기</string>
-    <string name="nick_edit_title">친구에게 보이는
+    <string name="nick_edit_title">다른 사람에게 보이는
 이름을 바꿔요</string>
     <string name="nick_save">저장하기</string>
     <string name="nick_label">닉네임</string>
-    <string name="nick_help">친구가 나를 찾을 때 이 이름이 보여요</string>
+    <string name="nick_help">같이 하는 사람에게 이 이름이 보여요</string>
     <string name="nick_short">2자 이상 적어 주세요</string>
     <string name="nick_chars">한글, 영문, 숫자만 쓸 수 있어요</string>
     <string name="nick_taken">이미 쓰고 있는 이름이에요</string>
-    <string name="nick_note">기록은 도전 중인 앱의 횟수만 친구에게 보여요. 설정에서 언제든 바꿀 수 있어요.</string>
+    <string name="nick_note">기록은 도전 중인 앱의 횟수만 서로에게 보여요. 설정에서 언제든 바꿀 수 있어요.</string>
     <string name="nick_start">시작하기</string>
     <string name="provider_kakao">카카오</string>
     <string name="provider_naver">네이버</string>
     <string name="provider_google">Google</string>
     <string name="account_title">계정</string>
     <string name="logged_in_with">%1$s로 로그인했어요</string>
-    <string name="visible_name">친구에게 보이는 이름</string>
+    <string name="visible_name">다른 사람에게 보이는 이름</string>
     <string name="logout">로그아웃</string>
     <string name="logout_detail">이 기기의 기록과 제한 규칙은 그대로 남아요</string>
     <string name="delete_account">계정 탈퇴</string>
     <string name="account_note">혼자 쓰는 기능은 로그인 없이도 계속 쓸 수 있어요.</string>
     <string name="logout_q">로그아웃할까요?</string>
-    <string name="logout_body">혼자 쓰는 기능과 기록은 그대로예요. 친구, 도전은 다시 로그인하면 보여요.</string>
+    <string name="logout_body">혼자 쓰는 기능과 기록은 그대로예요. 같이 하는 사람과 도전은 다시 로그인하면 보여요.</string>
     <string name="cancel">취소</string>
     <string name="delete_title">탈퇴하기 전에
 확인해 주세요</string>
     <string name="delete_gone">바로 지워져요</string>
-    <string name="delete_gone1">로그인 계정과 친구 목록</string>
+    <string name="delete_gone1">로그인 계정과 연결된 사람 목록</string>
     <string name="delete_gone2">같이 줄이기 도전 기록, 내기, 응원 메시지</string>
     <string name="delete_gone3">서버에 저장된 모든 정보</string>
     <string name="delete_stays">이 기기에는 남아요</string>
@@ -82,7 +82,7 @@
     <string name="delete_do">탈퇴하기</string>
     <string name="delete_stop">그만둘래요</string>
     <string name="delete_q">정말 탈퇴할까요?</string>
-    <string name="delete_q_body">탈퇴하면 계정과 친구, 도전 기록을 되돌릴 수 없어요. 계속하려면 아래에 \"%1$s\"를 입력해 주세요.</string>
+    <string name="delete_q_body">탈퇴하면 계정과 연결된 사람, 도전 기록을 되돌릴 수 없어요. 계속하려면 아래에 \"%1$s\"를 입력해 주세요.</string>
     <string name="delete_input">확인 문구 입력</string>
     <string name="no_paste">붙여넣기는 할 수 없어요</string>
     <string name="delete_failed">탈퇴하지 못했어요. 잠시 뒤 다시 해 주세요.</string>
@@ -124,7 +124,7 @@
 파일로 받을 수 있어요</string>
     <string name="export_sub">준비되면 알림으로 알려드려요. 보통 몇 분이면 돼요</string>
     <string name="export_item1">계정 정보</string>
-    <string name="export_item2">친구와 도전</string>
+    <string name="export_item2">연결된 사람과 도전</string>
     <string name="export_item3">이 휴대폰에만 있는 기록은 파일에 함께 담아요</string>
     <string name="export_note">파일은 7일 동안만 받을 수 있어요. 지난 요청은 30일에 한 번 다시 할 수 있어요.</string>
     <string name="export_request">내려받기 요청하기</string>
@@ -135,26 +135,26 @@
     <string name="other_body2">도전 횟수는 이제 새 휴대폰에서 세요</string>
     <string name="other_relogin">이 휴대폰에서 다시 로그인</string>
     <string name="other_ok">확인</string>
-    <string name="friends_title">친구</string>
-    <string name="invite_card_title">친구를 초대해요</string>
-    <string name="invite_card_body">링크를 받은 친구가 앱을 깔면 바로 연결돼요</string>
+    <string name="friends_title">같이</string>
+    <string name="invite_card_title">같이 할 사람을 초대해요</string>
+    <string name="invite_card_body">링크를 받은 사람이 앱을 깔면 바로 연결돼요</string>
     <string name="invite_send">초대 링크 보내기</string>
-    <string name="invite_share_title">친구 초대</string>
-    <string name="invite_share_text">멈칫에서 같이 줄여요. 링크를 누르면 친구가 돼요.</string>
-    <string name="my_friends">내 친구 %1$d명</string>
-    <string name="no_friends">아직 친구가 없어요. 초대 링크를 보내 보세요.</string>
+    <string name="invite_share_title">같이 줄이기 초대</string>
+    <string name="invite_share_text">멈칫에서 같이 줄여요. 링크를 누르면 바로 연결돼요.</string>
+    <string name="my_friends">같이 하는 사람 %1$d명</string>
+    <string name="no_friends">아직 연결된 사람이 없어요. 초대 링크를 보내 보세요.</string>
     <string name="cheer">응원</string>
     <string name="manage">관리</string>
     <string name="offline">인터넷에 연결되면 다시 해주세요</string>
-    <string name="unfriend">친구 끊기</string>
+    <string name="unfriend">연결 끊기</string>
     <string name="unfriend_detail">진행 중인 1:1 도전은 결과 없이 끝나요</string>
     <string name="block">차단하기</string>
     <string name="block_detail">서로 찾거나 초대할 수 없어요</string>
     <string name="report">신고하기</string>
     <string name="report_detail">불쾌한 응원이나 이름을 알려주세요</string>
     <string name="close">닫기</string>
-    <string name="unfriend_q">%1$s 친구를 끊을까요?</string>
-    <string name="unfriend_body">%1$s님께 알리지 않아요. 함께한 도전 기록은 남고, 다시 친구가 되려면 초대 링크가 필요해요.</string>
+    <string name="unfriend_q">%1$s 연결을 끊을까요?</string>
+    <string name="unfriend_body">%1$s님께 알리지 않아요. 함께한 도전 기록은 남고, 다시 연결하려면 초대 링크가 필요해요.</string>
     <string name="block_q">%1$s 차단할까요?</string>
     <string name="block_body">서로 도전과 응원을 보낼 수 없고, 진행 중인 1:1 도전은 결과 없이 끝나요. %1$s님께 알리지 않아요.</string>
     <string name="report_q">%1$s님을 신고할까요?</string>
@@ -167,22 +167,22 @@
     <string name="cheer_title">%1$s에게 응원 보내기</string>
     <string name="cheer_where">%1$s님이 앱을 열려고 할 때 멈칫 화면에 나와요</string>
     <string name="cheer_custom">직접 쓰기 (%1$d자)</string>
-    <string name="cheer_once">친구마다 하루 1번 보낼 수 있어요</string>
+    <string name="cheer_once">한 사람에게 하루 1번 보낼 수 있어요</string>
     <string name="send">보내기</string>
     <string name="cheer_sent">%1$s님에게 응원을 보냈어요</string>
     <string name="cheer_limit">오늘은 이미 응원을 보냈어요. 내일 다시 보낼 수 있어요.</string>
-    <string name="invite_from">%1$s님이 친구 초대를 보냈어요</string>
-    <string name="invite_from_body">친구가 되면 같은 앱으로 누가 덜 여는지 겨룰 수 있어요</string>
-    <string name="invite_accept">%1$s 친구 하기</string>
+    <string name="invite_from">%1$s님이 같이 줄이자고 초대했어요</string>
+    <string name="invite_from_body">연결되면 같은 앱을 정해서 함께 줄일 수 있어요</string>
+    <string name="invite_accept">%1$s 같이 하기</string>
     <string name="invite_later">나중에 할게요</string>
-    <string name="invite_taken">이미 다른 친구가 받은 초대예요</string>
+    <string name="invite_taken">이미 다른 사람이 받은 초대예요</string>
     <string name="invite_self">내가 보낸 초대예요</string>
     <string name="invite_expired">기간이 지난 초대예요</string>
     <string name="invite_canceled">취소된 초대예요</string>
     <string name="invite_unavailable">열 수 없는 초대예요</string>
     <string-array name="cheer_presets">
-        <item>오늘도 같이 참자</item>
-        <item>지금 폰 내려놓기!</item>
+        <item>오늘도 같이 해보자</item>
+        <item>나도 지금 쉬는 중이야</item>
         <item>잘하고 있어</item>
     </string-array>
     <string name="challenge">도전</string>
@@ -198,7 +198,7 @@
     <string name="line_ended">%1$s %2$d일 도전 끝</string>
     <string name="create_title">도전 만들기</string>
     <string name="create_to">%1$s에게 도전을 보내요</string>
-    <string name="create_app">어떤 앱으로 겨룰까요</string>
+    <string name="create_app">어떤 앱을 같이 줄일까요</string>
     <string name="create_days">기간</string>
     <string name="n_days">%1$d일</string>
     <string name="create_criterion">이기는 기준</string>
@@ -212,7 +212,7 @@
     <string name="create_bet">내기 걸기</string>
     <string name="bet_placeholder">직접 쓰기 (30자)</string>
     <string name="bet_note">멈칫은 약속을 기록하고 끝날 때 알려주기만 해요. 돈이나 포인트는 오가지 않아요.</string>
-    <string name="fair_title">공정하게 하려고요</string>
+    <string name="fair_title">서로 똑같이 보여요</string>
     <string name="fair_body">도전 중에 잠시 쉬기를 쓰거나 규칙을 바꾸면 %1$s님에게도 보여요.</string>
     <string name="create_send">%1$s에게 도전 보내기</string>
     <string name="err_app_in_other">이 앱은 이미 다른 도전에 걸려 있어요</string>
@@ -221,8 +221,8 @@
     <string name="err_goal">하루 목표를 정해 주세요</string>
     <string name="err_locked">멈칫 플러스에서 쓸 수 있어요</string>
     <string name="invite_title">받은 도전</string>
-    <string name="invite_bubble">%1$s님이 도전을 보냈어!</string>
-    <string name="invite_head">%1$s 덜 보기 %2$d일</string>
+    <string name="invite_bubble">%1$s님이 같이 해보재!</string>
+    <string name="invite_head">%1$s %2$d일 같이 줄이기</string>
     <string name="bet">내기</string>
     <string name="visible">서로 보이는 것</string>
     <string name="visible_value">%1$s 연 횟수만</string>
@@ -230,13 +230,13 @@
     <string name="accept">수락하기</string>
     <string name="later_decline">다음에 할게요</string>
     <string name="other_app">다른 앱으로 받을래요</string>
-    <string name="pick_note">%1$s님은 %2$s 앱으로 겨뤄요. 앱이 다르면 목표 지킨 날로 겨뤄요</string>
+    <string name="pick_note">%1$s님은 %2$s 앱을 줄여요. 앱이 다르면 목표 지킨 날을 비교해요</string>
     <string name="same_app">%1$s (같은 앱)</string>
     <string name="accept_this">이 앱으로 받기</string>
     <string name="challenge_title">%1$s %2$d일 도전</string>
     <string name="sent_waiting">%1$s님의 수락을 기다리고 있어요</string>
-    <string name="sent_waiting_link">친구가 링크를 열기를 기다리고 있어요</string>
-    <string name="sent_waiting_link_body">링크를 먼저 받은 친구 한 명과 도전이 시작돼요</string>
+    <string name="sent_waiting_link">상대가 링크를 열기를 기다리고 있어요</string>
+    <string name="sent_waiting_link_body">링크를 먼저 받은 한 사람과 도전이 시작돼요</string>
     <string name="share_img_line2">덜 여는 사람이 이겨요</string>
     <string name="share_kakao_title">%1$s님이 %2$s %3$d일 도전을 보냈어요</string>
     <string name="share_kakao_desc_bet">%1$s. 진 사람은 %2$s</string>
@@ -260,13 +260,13 @@
     <string name="forfeit_body">그만두면 %1$s님이 이긴 것으로 끝나요. 되돌릴 수 없어요.</string>
     <string name="result_title">%1$s %2$d일 도전 끝</string>
     <string name="result_win">내가 이겼어!</string>
-    <string name="result_lose">아쉽게 졌어</string>
+    <string name="result_lose">이번엔 %1$s님이 이겼어</string>
     <string name="result_tie">비겼어!</string>
     <string name="result_bet_they">%1$s님이 %2$s 하기로 했어요</string>
     <string name="result_bet_me">내가 %1$s 하기로 했어요</string>
     <string name="result_bet_tie">비겨서 \"%1$s\"는 다음으로 미뤄요</string>
     <string name="again">한 번 더 하기</string>
-    <string name="rematch">다시 붙어보기</string>
+    <string name="rematch">한 번 더 하기</string>
     <string name="void_title">%1$s님과의 도전이 끝났어요</string>
     <string name="void_body">결과 없이 끝났어요. 지금까지의 내 기록은 그대로 남아요</string>
     <string name="ok">확인</string>
@@ -276,35 +276,35 @@
         <item>월</item><item>화</item><item>수</item><item>목</item><item>금</item><item>토</item><item>일</item>
     </string-array>
     <string-array name="bet_presets">
-        <item>커피 사기</item>
+        <item>설거지하기</item>
         <item>소원 들어주기</item>
-        <item>밥 사기</item>
+        <item>간식 사기</item>
     </string-array>
     <string name="unlock_title">제한 해제 요청</string>
     <string name="unlock_head">%1$s 제한을 잠시 풀까요?</string>
-    <string name="unlock_who_one">%1$s님이 허락하면 풀려요</string>
-    <string name="unlock_who_many">%1$d명 중 %2$d명이 허락하면 풀려요</string>
+    <string name="unlock_who_one">%1$s님이 동의하면 풀려요</string>
+    <string name="unlock_who_many">%1$d명 중 %2$d명이 동의하면 풀려요</string>
     <string name="dur_1h">1시간</string>
     <string name="dur_today">오늘 하루</string>
     <string name="dur_end">도전 끝까지</string>
     <string name="unlock_reason">이유 (선택, %1$d자)</string>
-    <string name="unlock_counts">허락받아 푼 동안에도 연 횟수는 도전에 들어가요</string>
-    <string name="unlock_send">허락 요청 보내기</string>
+    <string name="unlock_counts">동의를 받아 푼 동안에도 연 횟수는 도전에 들어가요</string>
+    <string name="unlock_send">해제 요청 보내기</string>
     <string name="err_request_pending">이미 기다리는 요청이 있어요</string>
     <string name="err_request_cooldown">1시간 뒤에 다시 요청할 수 있어요</string>
     <string name="approve_head">%1$s님이 %2$s 제한을 풀어 달래요</string>
-    <string name="approve">허락하기</string>
-    <string name="deny">거절하기</string>
+    <string name="approve">동의하기</string>
+    <string name="deny">이번엔 그대로 두기</string>
     <string name="granted_until">%1$s까지 풀려 있어요</string>
-    <string name="waiting_head">허락을 기다리는 중이에요</string>
+    <string name="waiting_head">답을 기다리는 중이에요</string>
     <string name="waiting_until">%1$s까지 답이 없으면 취소돼요</string>
     <string name="cancel_request">요청 취소</string>
     <string name="unlock_open">제한 잠시 풀기</string>
     <string name="unlock_no_challenge">이 앱이 걸린 진행 중 도전을 찾지 못했어요. 인터넷에 연결되면 다시 해주세요.</string>
-    <string name="ch_challenge">도전과 허락</string>
+    <string name="ch_challenge">도전과 해제 요청</string>
     <string name="ch_cheer">응원</string>
     <string name="ch_system">안내</string>
-    <string name="push_someone">친구</string>
+    <string name="push_someone">멈칫 사용자</string>
     <string name="push_challenge_received">%1$s님이 %2$s일 도전을 보냈어요</string>
     <string name="push_challenge_accepted">%1$s님이 도전을 받았어요</string>
     <string name="push_challenge_declined">%1$s님이 이번 도전은 넘겼어요</string>
@@ -314,19 +314,19 @@
     <string name="push_challenge_ended">도전이 끝났어요</string>
     <string name="push_member_left">%1$s님이 도전을 그만뒀어요</string>
     <string name="push_unlock_request">%1$s님이 제한을 잠시 풀어 달래요</string>
-    <string name="push_unlock_approved">제한 해제가 허락됐어요</string>
-    <string name="push_unlock_denied">이번 해제 요청은 거절됐어요</string>
+    <string name="push_unlock_approved">제한을 잠시 풀 수 있어요</string>
+    <string name="push_unlock_denied">이번엔 제한을 그대로 두기로 했어요</string>
     <string name="push_unlock_expired">답이 없어서 해제 요청이 취소됐어요</string>
     <string name="push_opponent_off">%1$s님의 멈칫이 꺼져 있어요</string>
     <string name="push_cheer">%1$s님이 응원을 보냈어요</string>
-    <string name="push_friend_joined">%1$s님과 친구가 됐어요</string>
+    <string name="push_friend_joined">%1$s님과 연결됐어요</string>
     <string name="push_other_device">다른 휴대폰에서 로그인했어요</string>
-    <string name="link_challenge">목록에 없는 친구와 도전하기</string>
-    <string name="link_create_head">링크로 초대할 친구와 겨뤄요</string>
-    <string name="link_first_one">링크를 먼저 받은 친구 한 명과 시작돼요</string>
+    <string name="link_challenge">목록에 없는 사람과 도전하기</string>
+    <string name="link_create_head">링크로 초대할 사람과 함께 줄여요</string>
+    <string name="link_first_one">링크를 먼저 받은 한 사람과 시작돼요</string>
     <string name="link_make">초대 링크 만들기</string>
     <string name="link_share_title">도전 초대 보내기</string>
-    <string name="link_share_text">멈칫에서 %1$s %2$d일 도전을 보냈어요. 누가 덜 여는지 겨뤄요.</string>
+    <string name="link_share_text">멈칫에서 %1$s %2$d일 도전을 보냈어요. 같이 덜 열어봐요.</string>
     <string name="link_invite_head">%1$s님이 %2$d일 도전을 보냈어요</string>
     <string name="link_invite_line">%1$s 덜 열기</string>
     <string name="link_invite_line_bet">%1$s 덜 열기, 진 사람이 %2$s</string>
@@ -350,12 +350,12 @@
     <string name="cheer_send_group">응원 보내기</string>
     <string name="group_forfeit_body">그만두면 맨 뒤 순위로 끝나요. 되돌릴 수 없어요.</string>
     <string name="pick_title">누구와 함께\n줄여볼까요?</string>
-    <string name="pick_sub">1명이면 1:1로, 2명 이상이면 순위로 겨뤄요. 나 포함 6명까지예요.</string>
+    <string name="pick_sub">1명이면 둘이서, 2명 이상이면 순위로 함께해요. 나 포함 6명까지예요.</string>
     <string name="group_locked">여럿이 도전 만들기는 멈칫 플러스에서 쓸 수 있어요. 받은 여럿이 도전에는 누구나 참여할 수 있어요.</string>
     <string name="pick_next_group">%1$d명이 도전 만들기</string>
     <string name="pick_next_duel">%1$s 1:1 도전 만들기</string>
-    <string name="pick_none">친구를 골라 주세요</string>
-    <string name="pick_many">여러 친구와 도전하기</string>
+    <string name="pick_none">같이 할 사람을 골라 주세요</string>
+    <string name="pick_many">여럿이 도전하기</string>
     <string name="plus_name">멈칫 플러스</string>
     <string name="plus_head">멈칫 플러스로\n더 많은 앱을 챙겨요</string>
     <string name="plus_apps">제한할 앱 무제한</string>
@@ -390,9 +390,9 @@
     <string name="sub_restore_started">구독을 다시 확인하고 있어요. 잠시 뒤 반영돼요.</string>
     <string name="sub_note">앱을 지워도 구독은 해지되지 않아요.</string>
     <string name="together_offline">인터넷에 연결되면 같이 한 기록을 볼 수 있어요</string>
-    <string name="together_empty_title">친구와 같이 줄인 기록이 여기에 모여요</string>
-    <string name="together_empty_body">같은 앱을 두고 누가 덜 여는지 겨뤄 봐요. 연 횟수만 친구에게 보여요.</string>
-    <string name="together_go_friends">친구와 도전하러 가기</string>
+    <string name="together_empty_title">같이 줄인 기록이 여기에 모여요</string>
+    <string name="together_empty_body">같은 앱을 정해서 함께 줄여 봐요. 연 횟수만 서로에게 보여요.</string>
+    <string name="together_go_friends">같이 줄이러 가기</string>
     <string name="together_done">끝난 도전</string>
     <string name="together_wins">이긴 도전</string>
     <string name="together_live">진행 중</string>
@@ -405,8 +405,8 @@
     <string name="together_line_title">%1$s %2$d일 도전</string>
     <string name="n_count">%1$d개</string>
     <string name="link_share_nav">도전 초대 보내기</string>
-    <string name="link_share_head">친구에게 도전을 보내요</string>
-    <string name="link_share_sub">친구가 링크를 열면 받은 도전 화면이 바로 열려요.</string>
+    <string name="link_share_head">도전을 보내요</string>
+    <string name="link_share_sub">받은 사람이 링크를 열면 도전 화면이 바로 열려요.</string>
     <string name="link_card_title">%1$s %2$d일 도전</string>
     <string name="link_card_rule">%1$s이 이겨요</string>
     <string name="link_valid">링크는 7일 동안 열 수 있어요.</string>

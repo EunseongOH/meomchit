@@ -438,7 +438,12 @@ private fun ResultView(c: Challenge, myId: String, label: String, onBack: () -> 
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
             Mascot(if (win || tie) Mood.CHEER2 else Mood.CALM, 140)
             Gap(12)
-            Text(stringResource(when { tie -> R.string.result_tie; win -> R.string.result_win; else -> R.string.result_lose }),
+            val otherName = other?.nickname?.ifBlank { null } ?: stringResource(R.string.push_someone)
+            Text(when {
+                tie -> stringResource(R.string.result_tie)
+                win -> stringResource(R.string.result_win)
+                else -> stringResource(R.string.result_lose, otherName)
+            }, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 16.dp),
                 fontSize = 26.sp, fontWeight = FontWeight.Bold)
             Gap(16)
             Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MumchitColors.Gray50).padding(16.dp)) {

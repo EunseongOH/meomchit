@@ -8,7 +8,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="멈칫">
 <meta property="og:title" content="멈칫에서 초대가 왔어요">
-<meta property="og:description" content="링크를 열면 친구가 보낸 도전을 볼 수 있어요">
+<meta property="og:description" content="링크를 열면 받은 도전을 볼 수 있어요">
 <meta property="og:image" content="https://meomchit.sortify.kr/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -56,7 +56,7 @@
 
     function fail(text) {
       $('title').textContent = text;
-      $('line').textContent = '보낸 친구에게 새 링크를 받아 보세요.';
+      $('line').textContent = '보낸 사람에게 새 링크를 받아 보세요.';
       $('open').hidden = true;
     }
     function fact(k, v) {
@@ -74,7 +74,7 @@
       body: JSON.stringify({ code: code })
     }).then(function (r) { return r.ok ? r.json() : null; }).then(function (p) {
       if (!p || !p.valid) return fail('열 수 없는 초대예요');
-      var name = p.inviter_nickname || '친구';
+      var name = p.inviter_nickname || '멈칫 사용자';
       if (p.kind === 'challenge') {
         $('title').textContent = name + '님이 ' + p.days + '일 도전을 보냈어요';
         $('line').textContent = p.app_label + ' 덜 열기' + (p.bet ? ', 진 사람이 ' + p.bet : '');
@@ -83,8 +83,8 @@
         fact('이기는 기준', CRIT[p.criterion] || '');
       } else {
         $('title').textContent = name + '님이 같이 줄이자고 초대했어요';
-        $('line').textContent = '링크를 받은 친구가 앱을 깔면 바로 연결돼요';
-        $('open').textContent = '앱에서 친구 하기';
+        $('line').textContent = '링크를 받은 사람이 앱을 깔면 바로 연결돼요';
+        $('open').textContent = '앱에서 같이 하기';
       }
     }).catch(function () { $('title').textContent = '멈칫에서 초대가 왔어요'; });
   })();

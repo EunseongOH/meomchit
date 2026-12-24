@@ -113,6 +113,6 @@
     <string name="more_cta">한 번에 켜기 (%1$d개)</string>
     <string name="more_note">하나씩 켤 때마다 멈칫으로 돌아와서 다음 것을 이어서 열어요.</string>
     <string name="battery_more">배터리 설정이 따로 있는 휴대폰이에요? 자세히 보기</string>
-    <string name="done_body_invited">친구가 보낸 도전이 기다리고 있어요. 이어서 받으러 가요.</string>
+    <string name="done_body_invited">받은 도전이 기다리고 있어요. 이어서 받으러 가요.</string>
     <string name="start_invited">도전 받으러 가기</string>
 </resources>
