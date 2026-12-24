@@ -15,7 +15,9 @@
     <string name="meditation_done">열기</string>
     <string name="time_select_title">얼마나 쓸까요?</string>
     <string name="minutes">%1$d분</string>
-    <string name="free_open_left">오늘 그냥 열기 %1$d번 남았어요</string>
+    <string name="pass_toast_title">%1$s 오늘 %2$d번째</string>
+    <string name="pass_toast_left">그냥 열 수 있는 건 %1$d번 남았어</string>
+    <string name="pass_toast_last">그냥 여는 건 이번이 마지막이야</string>
     <string name="entry_bubble">잠깐!</string>
     <string name="entry_bubble_nth">잠깐! 오늘 벌써 %1$d번째야</string>
     <string name="entry_today">오늘 참음 %1$d번, 열림 %2$d번</string>

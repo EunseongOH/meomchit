@@ -6,7 +6,6 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
-import android.widget.Toast
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -24,6 +23,8 @@ class MumchitAccessibilityService : AccessibilityService() {
     private var currentOpen = false
     private var lastPkg: String? = null
     private var lastAt = 0L
+
+    private val passToast by lazy { PassToast(this) }
 
     /** 키보드 창도 앱이 바뀐 것처럼 신호가 와요. 키보드는 앞에 나온 앱으로 보지 않아요. */
     private var keyboards: Set<String> = emptySet()
@@ -47,6 +48,7 @@ class MumchitAccessibilityService : AccessibilityService() {
     override fun onDestroy() {
         instance = null
         app.mumchit.core.data.DiagLog.add(this, "service destroyed")
+        passToast.remove()
         super.onDestroy()
     }
 
@@ -82,6 +84,7 @@ class MumchitAccessibilityService : AccessibilityService() {
     }
 
     private suspend fun act(pkg: String, decision: Decision) {
+        passToast.hideUnlessFor(pkg)
         when (decision) {
             Decision.Ignore -> Unit
             is Decision.Allow -> {
@@ -89,8 +92,7 @@ class MumchitAccessibilityService : AccessibilityService() {
                 runtime.clearLeft(pkg)
                 decision.outcome?.let { runtime.record(pkg, it) }
                 if (decision.toast && runtime.app(pkg)?.notifyFree != false) {
-                    val left = runtime.freeOpensLeftNow(pkg)
-                    Toast.makeText(this, getString(R.string.free_open_left, left), Toast.LENGTH_SHORT).show()
+                    passToast.show(pkg, runtime.label(pkg), nth = runtime.today(pkg).attempts, left = runtime.freeOpensLeftNow(pkg))
                 }
                 schedulePassCheck(pkg)
             }

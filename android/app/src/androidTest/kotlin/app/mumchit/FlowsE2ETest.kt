@@ -12,7 +12,9 @@ import androidx.test.uiautomator.UiScrollable
 import androidx.test.uiautomator.UiSelector
 import androidx.test.uiautomator.Until
 import app.mumchit.core.data.MumchitDatabase
+import app.mumchit.core.data.RestrictedAppEntity
 import app.mumchit.engine.EngineRuntime
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
 import org.junit.BeforeClass
@@ -55,6 +57,8 @@ class FlowsE2ETest {
             shell("dumpsys deviceidle whitelist +$PKG")
             shell("settings put secure enabled_accessibility_services $PKG/app.mumchit.engine.MumchitAccessibilityService")
             shell("settings put secure accessibility_enabled 1")
+            // 그냥 열림 알림은 2초만 떠요. 느린 에뮬레이터에서도 볼 수 있게 접근성의 안내 시간을 늘려 둬요.
+            shell("settings put secure accessibility_non_interactive_ui_timeout_ms 15000")
             Thread.sleep(3_000)
         }
     }
@@ -160,6 +164,25 @@ class FlowsE2ETest {
         val today = EngineRuntime.get(ctx).todayKey()
         val gaveUp = runBlocking { MumchitDatabase.get(ctx).attempts().forApp(TARGET, today, today) }.count { it.outcome == "GAVE_UP" }
         assertTrue("참은 기록이 있어야 해요: $gaveUp", gaveUp >= 1)
+
+        // 3-1. 그냥 열기 규칙이면 멈칫 화면 없이 열리고, 위쪽에 쉼이 알림(PassToast)이 떠요
+        Thread.sleep(3_000)
+        runBlocking {
+            val dao = MumchitDatabase.get(ctx).restrictedApps()
+            dao.upsert(dao.observe(TARGET).first()!!.copy(rule = RestrictedAppEntity.RULE_N_FREE, freeN = 2))
+        }
+        for ((shot, message) in listOf("left" to s(Eng.string.pass_toast_left, 1), "last" to s(Eng.string.pass_toast_last))) {
+            device.pressHome()
+            Thread.sleep(2_000)
+            // 방금 나온 앱은 봐주기 시간이라 다시 세지 않아요. 기다리는 대신 나간 기록을 지워요.
+            EngineRuntime.get(ctx).clearLeft(TARGET)
+            ctx.startActivity(pm.getLaunchIntentForPackage(TARGET)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            val toast = find(By.text(message), "그냥 열림 알림 '$message'")
+            assertTrue("알림은 화면 위쪽에 떠요: ${toast.visibleBounds}", toast.visibleBounds.bottom < device.displayHeight / 4)
+            shell("screencap -p /data/local/tmp/pass_toast_$shot.png")
+        }
+        device.pressHome()
+        assertTrue("앱에서 나가면 알림도 사라져요", device.wait(Until.gone(By.text(s(Eng.string.pass_toast_last))), 5_000))
 
         // 4. 멈칫으로 돌아와서 탭과 화면을 모두 열어 봐요(꺼지지 않는지)
         Thread.sleep(3_000)
