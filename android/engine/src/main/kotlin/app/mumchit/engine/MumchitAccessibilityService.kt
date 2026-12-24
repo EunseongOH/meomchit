@@ -28,6 +28,9 @@ class MumchitAccessibilityService : AccessibilityService() {
         override fun onReceive(context: Context, intent: Intent) = tracker.onScreenOff()
     }
 
+    /** 멈칫 화면이 나왔는지 보는 예약을 한꺼번에 지울 때 쓰는 표시 */
+    private val showCheck = Any()
+
     private val passToast by lazy { PassToast(this) }
 
     /** 키보드 창도 앱이 바뀐 것처럼 신호가 와요. 키보드는 앞에 나온 앱으로 보지 않아요. */
@@ -52,6 +55,7 @@ class MumchitAccessibilityService : AccessibilityService() {
 
     override fun onDestroy() {
         instance = null
+        main.removeCallbacksAndMessages(showCheck)
         runCatching { unregisterReceiver(screenOff) } // 연결되기 전에 끝나면 등록한 적이 없어요
         app.mumchit.core.data.DiagLog.add(this, "service destroyed")
         passToast.remove()
@@ -111,7 +115,7 @@ class MumchitAccessibilityService : AccessibilityService() {
             is Decision.Intervene -> {
                 passToast.remove() // 멈칫 화면을 가리지 않게요
                 val id = runtime.record(pkg, Outcome.PENDING, decision.method)
-                startActivity(InterventionActivity.intent(this, pkg, id, decision.method, timeUp = false))
+                showIntervention(pkg, InterventionActivity.intent(this, pkg, id, decision.method, timeUp = false))
             }
         }
     }
@@ -128,7 +132,25 @@ class MumchitAccessibilityService : AccessibilityService() {
 
     private fun showTimeUp(pkg: String) {
         val method = runtime.app(pkg)?.let { if (it.method == "MEDITATION") Method.MEDITATION else Method.TYPING } ?: Method.TYPING
-        startActivity(InterventionActivity.intent(this, pkg, attemptId = null, method = method, timeUp = true))
+        showIntervention(pkg, InterventionActivity.intent(this, pkg, attemptId = null, method = method, timeUp = true))
+    }
+
+    /** 멈칫 화면을 띄우고, 앱이 자기 화면으로 덮어 버렸으면 같은 시도로 다시 띄워요. */
+    private fun showIntervention(pkg: String, intent: Intent) {
+        tracker.onInterventionRequested(pkg)
+        startActivity(intent)
+        main.removeCallbacksAndMessages(showCheck)
+        checkShownLater(pkg, intent)
+    }
+
+    private fun checkShownLater(pkg: String, intent: Intent) {
+        main.postAtTime({
+            if (tracker.shouldShowAgain(pkg)) {
+                app.mumchit.core.data.DiagLog.add(this, "$pkg intervention not shown, retry")
+                startActivity(intent)
+                checkShownLater(pkg, intent)
+            }
+        }, showCheck, SystemClock.uptimeMillis() + ForegroundTracker.SHOW_CHECK_MS)
     }
 
     /** 멈칫 화면에서 통과하면 불러요. */

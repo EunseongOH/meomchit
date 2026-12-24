@@ -101,6 +101,40 @@ class ForegroundTrackerTest {
         assertEquals(Action.IGNORE, t.onEvent(APP, 400))
     }
 
+    @Test fun `앱이 켜지며 멈칫 화면을 덮으면 나올 때까지 다시 띄워요`() {
+        t.onEvent(APP, 0)
+        t.onInterventionRequested(APP)
+        // 앱의 두 번째 화면 신호는 1초가 지나서 와도 새 시도가 아니에요.
+        assertEquals(Action.IGNORE, t.onEvent(APP, 800))
+        assertEquals(Action.IGNORE, t.onEvent(APP, 1_500))
+        assertTrue(t.shouldShowAgain(APP))
+        t.onInterventionShown(APP)
+        assertFalse(t.shouldShowAgain(APP))
+    }
+
+    @Test fun `멈칫 화면이 나오기 전에 나가면 다시 띄우지 않아요`() {
+        t.onEvent(APP, 0)
+        t.onInterventionRequested(APP)
+        t.onEvent(HOME, 300)
+        assertFalse(t.shouldShowAgain(APP))
+        t.onEvent(APP, 2_000)
+        t.onInterventionRequested(APP)
+        t.onScreenOff()
+        assertFalse(t.shouldShowAgain(APP))
+        // 판정하는 사이에 나갔을 때도요.
+        t.onEvent(HOME, 5_000)
+        t.onInterventionRequested(APP)
+        assertFalse(t.shouldShowAgain(APP))
+    }
+
+    @Test fun `끝내 못 띄우면 그만하고 다음 신호에서 다시 판정해요`() {
+        t.onEvent(APP, 0)
+        t.onInterventionRequested(APP)
+        repeat(ForegroundTracker.MAX_SHOW_RETRIES) { assertTrue(t.shouldShowAgain(APP)) }
+        assertFalse(t.shouldShowAgain(APP))
+        assertEquals(Action.JUDGE, t.onEvent(APP, 4_300))
+    }
+
     private companion object {
         const val APP = "com.example.app"
         const val HOME = "com.example.launcher"
