@@ -178,12 +178,15 @@ class FlowsE2ETest {
         tap(settingsLabel)                             // AppHistory
         waitText(ctx.getString(app.mumchit.feature.home.R.string.outcome_gave_up))
         back()
+        waitText(ctx.getString(app.mumchit.feature.home.R.string.records_together))
         tap(ctx.getString(app.mumchit.feature.home.R.string.records_together))
         tap(ctx.getString(app.mumchit.feature.home.R.string.records_solo))
 
         tap(s(R.string.tab_sentences))
         tap(ctx.getString(app.mumchit.feature.sentences.R.string.pack_default))   // PackDetail
+        waitText(ctx.getString(app.mumchit.feature.sentences.R.string.pack_how))   // 들어간 걸 확인하고
         back()
+        waitText(s(R.string.tab_friends))                                          // 탭이 보이는 화면으로 돌아왔는지
 
         tap(s(R.string.tab_friends))                   // 로그인 전 친구 탭
         tap(s(R.string.tab_home))
