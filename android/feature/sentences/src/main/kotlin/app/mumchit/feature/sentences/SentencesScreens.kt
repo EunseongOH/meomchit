@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.first
 
 import app.mumchit.core.design.MumchitSheet
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,10 +16,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
@@ -31,6 +36,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,6 +45,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -48,16 +55,26 @@ import app.mumchit.core.data.EntitlementRepository
 import app.mumchit.core.data.MumchitDatabase
 import app.mumchit.core.data.RestrictedAppEntity
 import app.mumchit.core.data.SentenceEntity
+import app.mumchit.core.data.SentencePackId
+import app.mumchit.core.data.Settings
+import app.mumchit.core.data.SettingsStore
 import app.mumchit.core.design.ButtonVariant
 import app.mumchit.core.design.Gap
+import app.mumchit.core.design.MIcon
+import app.mumchit.core.design.Mascot
+import app.mumchit.core.design.Mood
 import app.mumchit.core.design.MumchitColors
 import app.mumchit.core.design.UiButton
-import app.mumchit.core.design.UiCallout
+import app.mumchit.core.design.UiIcon
+import app.mumchit.core.design.UiSwitch
+import app.mumchit.core.design.UiSwitchRow
 import app.mumchit.core.design.UiTopNav
 import app.mumchit.core.model.entitlement.Feature
 import app.mumchit.core.model.entitlement.GateResult
 import app.mumchit.engine.BookSentence
 import app.mumchit.engine.SentenceBook
+import app.mumchit.engine.SentencePick
+import app.mumchit.engine.nameRes
 import kotlinx.coroutines.launch
 
 @Composable
@@ -67,54 +84,147 @@ private fun appsLine(s: SentenceEntity, apps: List<RestrictedAppEntity>): String
     return labels.ifEmpty { listOf(stringResource(R.string.all_apps)) }.joinToString(", ")
 }
 
-/** Sentences: 문장 탭 */
+/** 연달아 눌러도 안내가 쌓이지 않게, 떠 있던 것을 닫고 보여줘요. */
+private suspend fun SnackbarHostState.showOnce(message: String) {
+    currentSnackbarData?.dismiss()
+    showSnackbar(message, duration = SnackbarDuration.Short)
+}
+
+/** Sentences: 문장 탭. 멈칫 화면에 나올 문장을 미리 보고, 내 문장과 문장 모음을 여기서만 켜고 꺼요. */
 @Composable
-fun SentencesScreen(onAll: () -> Unit, onWrite: () -> Unit, onEdit: (String) -> Unit, onPack: (english: Boolean) -> Unit = {}) {
+fun SentencesScreen(onAll: () -> Unit, onWrite: () -> Unit, onEdit: (String) -> Unit, onPack: (SentencePackId) -> Unit = {}) {
     val context = LocalContext.current
     val db = remember { MumchitDatabase.get(context) }
+    val store = remember { SettingsStore(context) }
+    val gate = remember { EntitlementRepository.get(context).gate() }
+    val book = remember { SentenceBook.get(context) }
+    val scope = rememberCoroutineScope()
+    val snackbar = remember { SnackbarHostState() }
     val mine by db.sentences().observeAll().collectAsState(initial = emptyList())
     val apps by db.restrictedApps().observeAll().collectAsState(initial = emptyList())
-    val book = remember { SentenceBook.get(context) }
-    val englishOpen = remember { EntitlementRepository.get(context).gate().check(Feature.ENGLISH_SENTENCES) == GateResult.Allowed }
-    val enabled = mine.filter { it.enabled }
+    val settings by store.settings.collectAsState(initial = null)
+    val on = SentencePackId.enabled(settings?.sentencePacks, apps)
+    val keepOne = stringResource(R.string.keep_one)
+    val limitMsg = gate.limitOf(Feature.SENTENCES)?.let { stringResource(R.string.limit_note, it) }
 
-    Column(Modifier.fillMaxSize()) {
-        UiTopNav(title = stringResource(R.string.sentences_title))
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            Column(Modifier.padding(horizontal = 16.dp)) {
-                UiCallout(stringResource(R.string.sentences_head), stringResource(R.string.sentences_head_detail, enabled.size), brand = true)
+    fun toggleMine(s: SentenceEntity) {
+        scope.launch {
+            when {
+                s.enabled && !SentenceRules.canTurnOff(mine, on) -> snackbar.showOnce(keepOne)
+                !s.enabled && gate.check(Feature.SENTENCES, SentenceRules.enabledCount(mine)) != GateResult.Allowed -> limitMsg?.let { snackbar.showOnce(it) }
+                else -> db.sentences().upsert(s.copy(enabled = !s.enabled))
             }
-            Gap(20)
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.mine), fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                if (mine.isNotEmpty()) TextButton(onClick = onAll) { Text(stringResource(R.string.all_n, mine.size), color = MumchitColors.FgSecondary) }
-            }
-            if (mine.isEmpty()) {
-                Text(stringResource(R.string.mine_empty), fontSize = 14.sp, color = MumchitColors.FgSecondary, modifier = Modifier.padding(16.dp))
-            }
-            enabled.take(3).forEach { s ->
-                Column(Modifier.fillMaxWidth().clickable { onEdit(s.id) }.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                    Text(s.text, fontSize = 16.sp, lineHeight = 23.sp)
-                    Text(appsLine(s, apps), fontSize = 13.sp, color = MumchitColors.FgTertiary)
-                }
-            }
-            Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                UiButton(stringResource(R.string.write), onWrite, variant = ButtonVariant.WEAK, large = false)
-            }
-            Gap(16)
-            Box(Modifier.fillMaxWidth().height(8.dp).background(MumchitColors.Gray50))
-            Gap(20)
-            Text(stringResource(R.string.packs), fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 16.dp))
-            Text(stringResource(R.string.packs_detail), fontSize = 13.sp, color = MumchitColors.FgTertiary, modifier = Modifier.padding(horizontal = 16.dp))
-            Gap(12)
-            PackRow(stringResource(R.string.pack_default), stringResource(R.string.pack_default_detail, book.default.size), book.default) { onPack(false) }
-            if (englishOpen) {
-                Gap(16)
-                PackRow(stringResource(R.string.pack_english), stringResource(R.string.pack_english_detail, book.english.size), book.english) { onPack(true) }
-            }
-            Gap(24)
         }
     }
+
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
+            UiTopNav(title = stringResource(R.string.sentences_title))
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                if (settings != null) PreviewCard(mine, book.sentences(on))
+                Gap(20)
+                Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.mine), fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    TextButton(onClick = onWrite) {
+                        UiIcon(MIcon.Plus, MumchitColors.SkyText, size = 18.dp)
+                        Text(stringResource(R.string.write_short), Modifier.padding(start = 4.dp), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MumchitColors.SkyText)
+                    }
+                }
+                if (mine.isEmpty()) {
+                    Text(stringResource(R.string.mine_empty), fontSize = 14.sp, lineHeight = 21.sp, color = MumchitColors.FgSecondary,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                            .background(MumchitColors.Gray50).padding(16.dp))
+                }
+                mine.take(3).forEach { s ->
+                    SentenceRow(s.text, appsLine(s, apps), s.enabled, bold = false, onClick = { onEdit(s.id) }, onToggle = { toggleMine(s) })
+                }
+                if (mine.isNotEmpty()) {
+                    TextButton(onClick = onAll, modifier = Modifier.padding(horizontal = 4.dp)) {
+                        Text(stringResource(R.string.all_n, mine.size), fontSize = 14.sp, color = MumchitColors.FgSecondary)
+                    }
+                }
+                Gap(20)
+                Text(stringResource(R.string.packs), fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 16.dp))
+                Text(stringResource(R.string.packs_detail), fontSize = 13.sp, color = MumchitColors.FgTertiary, modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp))
+                Gap(4)
+                SentencePackId.entries.forEach { id ->
+                    if (id == SentencePackId.KOREAN) {
+                        Text(stringResource(R.string.packs_books), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MumchitColors.FgSecondary,
+                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 2.dp))
+                    }
+                    if (id != SentencePackId.ENGLISH || id in on || gate.check(Feature.ENGLISH_SENTENCES) == GateResult.Allowed) {
+                        SentenceRow(stringResource(id.nameRes), stringResource(id.quoteRes), id in on, bold = true, onClick = { onPack(id) }, onToggle = {
+                            scope.launch {
+                                if (id in on && !SentenceRules.canTurnOff(mine, on)) snackbar.showOnce(keepOne)
+                                else store.setSentencePacks(SentenceRules.toggled(on, id))
+                            }
+                        })
+                    }
+                }
+                Gap(24)
+            }
+        }
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
+    }
+}
+
+/** 멈칫 화면에 나올 문장 미리보기. 켜둔 문장 중에서 골라요. */
+@Composable
+private fun PreviewCard(mine: List<SentenceEntity>, packs: List<BookSentence>) {
+    val own = mine.filter { it.enabled }.map { it.text }
+    val fromBook = packs.associateBy { it.text }
+    val pools = listOf(own, packs.map { it.text }).filter { it.isNotEmpty() }
+    var text by remember { mutableStateOf<String?>(null) }
+    // 보고 있던 문장을 끄면 켜둔 문장으로 바꿔요.
+    LaunchedEffect(pools) {
+        if (text == null || pools.none { text in it }) text = SentencePick.pick(pools, 1).firstOrNull()
+    }
+    val shown = text
+    Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        Column(Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(MumchitColors.SkyCard)
+            .padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 6.dp)) {
+            Text(stringResource(R.string.preview_title), Modifier.padding(end = 72.dp), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MumchitColors.SkyCardText)
+            Column(Modifier.fillMaxWidth().heightIn(min = 92.dp).padding(top = 16.dp), verticalArrangement = Arrangement.Center) {
+                Text(shown.orEmpty(), fontSize = 18.sp, lineHeight = 27.sp, fontWeight = FontWeight.Bold)
+                val from = if (shown == null) null else if (shown in own) stringResource(R.string.mine) else fromBook[shown]?.let { it.source ?: stringResource(SentencePackId.BASIC.nameRes) }
+                Text(from.orEmpty(), Modifier.padding(top = 6.dp), fontSize = 13.sp, color = MumchitColors.FgSecondary)
+            }
+            TextButton(onClick = { text = SentencePick.pick(SentencePick.fresh(pools, listOfNotNull(shown), 1), 1).firstOrNull() },
+                contentPadding = PaddingValues(horizontal = 0.dp)) {
+                UiIcon(MIcon.Refresh, MumchitColors.SkyCardText, size = 16.dp)
+                Text(stringResource(R.string.preview_next), Modifier.padding(start = 6.dp), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MumchitColors.SkyCardText)
+            }
+        }
+        Mascot(Mood.CALM, 68, Modifier.align(Alignment.TopEnd).padding(end = 12.dp))
+    }
+}
+
+/** 글자를 누르면 들어가고, 오른쪽 스위치로 바로 켜고 꺼요. */
+@Composable
+private fun SentenceRow(title: String, detail: String, on: Boolean, bold: Boolean, onClick: () -> Unit, onToggle: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).clickable(onClick = onClick).padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 12.dp)) {
+            Text(title, fontSize = if (bold) 17.sp else 16.sp, lineHeight = 24.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Medium)
+            Text(detail, Modifier.padding(top = 2.dp), fontSize = if (bold) 14.sp else 13.sp, lineHeight = 20.sp,
+                color = if (bold) MumchitColors.FgSecondary else MumchitColors.FgTertiary)
+        }
+        UiSwitch(on, { onToggle() }, label = stringResource(R.string.show_label, title))
+    }
+}
+
+/** 문장 모음 이름 아래에 보여줄 대표 문장 */
+private val SentencePackId.quoteRes: Int get() = when (this) {
+    SentencePackId.BASIC -> R.string.pack_basic_quote
+    SentencePackId.KOREAN -> R.string.pack_korean_quote
+    SentencePackId.WORLD -> R.string.pack_world_quote
+    SentencePackId.ENGLISH -> R.string.pack_english_quote
+}
+
+private val SentencePackId.detailRes: Int get() = when (this) {
+    SentencePackId.BASIC -> R.string.pack_basic_detail
+    SentencePackId.KOREAN -> R.string.pack_korean_detail
+    SentencePackId.WORLD -> R.string.pack_world_detail
+    SentencePackId.ENGLISH -> R.string.pack_english_detail
 }
 
 /** MySentences: 내 문장 전체. 더보기에서 고치기, 끄기, 지우기(되돌리기 가능). 편집에서 여러 개를 지워요(MySentencesEdit). */
@@ -123,7 +233,10 @@ fun SentencesScreen(onAll: () -> Unit, onWrite: () -> Unit, onEdit: (String) -> 
 fun MySentencesScreen(onBack: () -> Unit, onWrite: () -> Unit, onEdit: (String) -> Unit) {
     val context = LocalContext.current
     val db = remember { MumchitDatabase.get(context) }
+    val store = remember { SettingsStore(context) }
     val gate = remember { EntitlementRepository.get(context).gate() }
+    val settings by store.settings.collectAsState(initial = Settings())
+    val keepOne = stringResource(R.string.keep_one)
     val scope = rememberCoroutineScope()
     val mine by db.sentences().observeAll().collectAsState(initial = emptyList())
     val apps by db.restrictedApps().observeAll().collectAsState(initial = emptyList())
@@ -137,22 +250,21 @@ fun MySentencesScreen(onBack: () -> Unit, onWrite: () -> Unit, onEdit: (String) 
     val switchedMsg = stringResource(R.string.switched_to_default)
     val limitMsg = gate.limitOf(Feature.SENTENCES)?.let { stringResource(R.string.limit_note, it) }
 
-    /** 지운 뒤: 되돌리기 스낵바. 내 문장만 쓰던 앱에 남은 문장이 없으면 기본 문장 모음으로 바꾸고 알려요(기능 명세 6.3). */
+    /** 지운 뒤: 되돌리기 스낵바. 켜둔 문장이 하나도 남지 않으면 기본 문장을 켜고 알려요(기능 명세 6.3). */
     fun deleteAll(list: List<SentenceEntity>) {
         scope.launch {
             list.forEach { db.sentences().delete(it.id) }
             val left = db.sentences().observeAll().first()
-            val orphaned = apps.filter { a ->
-                a.sourceMine && !a.sourceDefault && !a.sourceEnglish && left.none { it.enabled && it.appliesTo(a.pkg) }
-            }
-            orphaned.forEach { db.restrictedApps().upsert(it.copy(sourceDefault = true)) }
+            val before = store.settings.first().sentencePacks
+            val none = SentencePackId.enabled(before, apps).isEmpty() && left.none { it.enabled }
+            if (none) store.setSentencePacks(setOf(SentencePackId.BASIC.key))
             val msg = if (list.size == 1) deletedMsg else deletedN.format(list.size)
             val r = snackbar.showSnackbar(msg, actionLabel = undo, duration = SnackbarDuration.Short)
             if (r == SnackbarResult.ActionPerformed) {
                 list.forEach { db.sentences().upsert(it) }
-                orphaned.forEach { db.restrictedApps().upsert(it) }
-            } else if (orphaned.isNotEmpty()) {
-                snackbar.showSnackbar(switchedMsg.format(orphaned.joinToString(", ") { it.label }), duration = SnackbarDuration.Short)
+                if (none) store.setSentencePacks(before)
+            } else if (none) {
+                snackbar.showSnackbar(switchedMsg, duration = SnackbarDuration.Short)
             }
         }
     }
@@ -214,7 +326,10 @@ fun MySentencesScreen(onBack: () -> Unit, onWrite: () -> Unit, onEdit: (String) 
                     color = if (canTurnOn) MumchitColors.Fg else MumchitColors.Disabled,
                     modifier = Modifier.fillMaxWidth().clickable(enabled = canTurnOn) {
                         menuFor = null
-                        scope.launch { db.sentences().upsert(s.copy(enabled = !s.enabled)) }
+                        scope.launch {
+                            if (s.enabled && !SentenceRules.canTurnOff(mine, SentencePackId.enabled(settings.sentencePacks, apps))) snackbar.showOnce(keepOne)
+                            else db.sentences().upsert(s.copy(enabled = !s.enabled))
+                        }
                     }.padding(16.dp),
                 )
                 if (!canTurnOn && limitMsg != null) Text(limitMsg, fontSize = 13.sp, color = MumchitColors.FgTertiary, modifier = Modifier.padding(horizontal = 16.dp))
@@ -227,46 +342,91 @@ fun MySentencesScreen(onBack: () -> Unit, onWrite: () -> Unit, onEdit: (String) 
     }
 }
 
-/** 문장 탭의 문장 모음 하나. 앞의 세 문장을 미리 보여줘요. */
+/** PackDetail: 문장 모음 상세. 작가별로 묶어 보여주고, 문장이 많아서 화면에 보이는 줄만 그려요. */
 @Composable
-private fun PackRow(title: String, detail: String, sentences: List<BookSentence>, onClick: () -> Unit) {
-    Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 4.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            app.mumchit.core.design.UiIcon(app.mumchit.core.design.MIcon.ChevronRight, MumchitColors.FgTertiary, size = 20.dp)
-        }
-        Text(detail, fontSize = 13.sp, color = MumchitColors.FgTertiary)
-        Gap(8)
-        sentences.take(3).forEach { Text("“${it.text}”", fontSize = 14.sp, color = MumchitColors.FgSecondary, modifier = Modifier.padding(vertical = 2.dp)) }
-    }
-}
-
-/** PackDetail: 문장 모음 상세. 문장이 많아서 화면에 보이는 줄만 그려요. */
-@Composable
-fun PackDetailScreen(english: Boolean, onBack: () -> Unit) {
+fun PackDetailScreen(pack: SentencePackId, onBack: () -> Unit) {
     val context = LocalContext.current
-    val sentences = remember { SentenceBook.get(context).let { if (english) it.english else it.default } }
-    Column(Modifier.fillMaxSize()) {
-        UiTopNav(onBack = onBack, title = stringResource(if (english) R.string.pack_english else R.string.pack_default))
-        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 24.dp)) {
-            item {
-                Column(Modifier.padding(horizontal = 16.dp)) {
-                    Text(stringResource(if (english) R.string.pack_english_detail else R.string.pack_default_detail, sentences.size),
-                        fontSize = 14.sp, color = MumchitColors.FgSecondary)
-                    Gap(8)
-                    Text(stringResource(if (english) R.string.pack_english_how else R.string.pack_how), fontSize = 13.sp, color = MumchitColors.FgTertiary)
-                    Gap(8)
+    val db = remember { MumchitDatabase.get(context) }
+    val store = remember { SettingsStore(context) }
+    val scope = rememberCoroutineScope()
+    val snackbar = remember { SnackbarHostState() }
+    val sentences = remember(pack) { SentenceBook.get(context)[pack] }
+    val mine by db.sentences().observeAll().collectAsState(initial = emptyList())
+    val apps by db.restrictedApps().observeAll().collectAsState(initial = emptyList())
+    val settings by store.settings.collectAsState(initial = Settings())
+    val enabled = SentencePackId.enabled(settings.sentencePacks, apps)
+    val on = pack in enabled
+    val without = apps.count { pack in it.packsOffSet }
+    val showText = when {
+        !on -> stringResource(R.string.pack_show_off)
+        without == 0 -> stringResource(R.string.pack_show_on)
+        without == apps.size -> stringResource(R.string.pack_show_none)
+        else -> stringResource(R.string.pack_show_some, without)
+    }
+    val keepOne = stringResource(R.string.keep_one)
+
+    // 작가 고르기는 한국 고전에만 있어요. 다른 모음은 작가가 많고 한 명당 한두 문장이라 고르는 의미가 적어요.
+    val filters = remember(pack) { if (pack == SentencePackId.KOREAN) AuthorFilter.of(sentences) else emptyList() }
+    var filter by remember(pack) { mutableStateOf<AuthorFilter?>(null) }
+    val groups = remember(pack, filter) { sentences.filter { filter?.matches(it) ?: true }.groupBy { it.author } }
+
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
+            UiTopNav(onBack = onBack)
+            LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 32.dp)) {
+                item {
+                    Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
+                        Text(stringResource(pack.nameRes), fontSize = 24.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold)
+                        Text(stringResource(pack.detailRes, sentences.size), Modifier.padding(top = 6.dp), fontSize = 14.sp, lineHeight = 21.sp, color = MumchitColors.FgSecondary)
+                    }
+                    Box(Modifier.padding(horizontal = 16.dp).clip(RoundedCornerShape(14.dp)).background(if (on) MumchitColors.SelectedBg else MumchitColors.Gray100)) {
+                        UiSwitchRow(stringResource(R.string.pack_show), showText, on) {
+                            scope.launch {
+                                if (on && !SentenceRules.canTurnOff(mine, enabled)) snackbar.showOnce(keepOne)
+                                else store.setSentencePacks(SentenceRules.toggled(enabled, pack))
+                            }
+                        }
+                    }
                 }
-            }
-            items(sentences) { s ->
-                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
-                    Text(s.text, fontSize = 16.sp, lineHeight = 23.sp)
-                    s.meaning?.let { Text(it, fontSize = 14.sp, color = MumchitColors.FgSecondary) }
-                    s.fullSource?.let {
-                        Text(if (s.translated) stringResource(R.string.pack_translated, it) else it, fontSize = 13.sp, color = MumchitColors.FgTertiary)
+                if (filters.isNotEmpty()) item {
+                    LazyRow(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        item { AuthorChip(stringResource(R.string.authors_all), filter == null) { filter = null } }
+                        items(filters) { f ->
+                            AuthorChip(if (f.author != null) stringResource(R.string.author_n, f.author, f.count) else stringResource(R.string.authors_other, f.count),
+                                filter == f) { filter = f }
+                        }
+                    }
+                }
+                groups.forEach { (author, list) ->
+                    if (author != null) item {
+                        Text(author, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MumchitColors.SkyText,
+                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp))
+                    }
+                    items(list) { s ->
+                        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                            Text(s.text, Modifier.padding(top = 14.dp), fontSize = 17.sp, lineHeight = 27.sp, fontWeight = FontWeight.Medium)
+                            s.meaning?.let { Text(it, Modifier.padding(top = 4.dp), fontSize = 14.sp, lineHeight = 21.sp, color = MumchitColors.FgSecondary) }
+                            s.workLine?.let { Text(it, Modifier.padding(top = 4.dp), fontSize = 13.sp, color = MumchitColors.FgTertiary) }
+                            Gap(14)
+                            Box(Modifier.fillMaxWidth().height(1.dp).background(MumchitColors.Line))
+                        }
                     }
                 }
             }
         }
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
+    }
+}
+
+@Composable
+private fun AuthorChip(label: String, on: Boolean, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(22.dp)
+    Box(
+        Modifier.height(44.dp).clip(shape).background(if (on) MumchitColors.NeutralCta else MumchitColors.White)
+            .border(1.dp, if (on) MumchitColors.NeutralCta else MumchitColors.Line, shape)
+            .selectable(selected = on, onClick = onClick).padding(horizontal = 16.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(label, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = if (on) MumchitColors.White else MumchitColors.Fg, maxLines = 1)
     }
 }

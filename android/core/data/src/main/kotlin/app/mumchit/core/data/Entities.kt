@@ -26,11 +26,17 @@ data class RestrictedAppEntity(
     val escalate: Boolean = true,
     /** ALWAYS(하루 종일) 또는 WINDOWS(정한 시간에만) */
     val windowMode: String = WINDOW_ALWAYS,
-    /** 문장 출처: 내 문장, 기본 문장 모음, 영어 문장 모음. 하나 이상 켜져 있어요 */
+    /** 예전에 앱마다 고르던 문장 출처. 지금은 문장 탭에서 한 번에 고르고, 여기 값은 옮겨 올 때만 읽어요(SentencePackId.enabled). */
     val sourceMine: Boolean = true,
     val sourceDefault: Boolean = true,
     val sourceEnglish: Boolean = false,
+    /** 이 앱에서만 뺀 문장 모음의 key를 쉼표로 이어 적어요. null이면 켜둔 모음이 다 나와요. [packsOffSet]으로 읽어요. */
+    val packsOff: String? = null,
 ) {
+    val packsOffSet: Set<SentencePackId> get() = packsOff.orEmpty().split(',').mapNotNull(SentencePackId::of).toSet()
+
+    fun withPacksOff(off: Set<SentencePackId>) = copy(packsOff = off.sorted().joinToString(",") { it.key }.ifEmpty { null })
+
     companion object {
         const val RULE_EVERY = "EVERY"
         const val RULE_N_FREE = "N_FREE"
