@@ -1,9 +1,10 @@
 package app.mumchit.feature.account
 
 import app.mumchit.core.design.MumchitSheet
-import android.content.Intent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -14,17 +15,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -34,6 +35,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
@@ -41,6 +43,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import app.mumchit.core.account.AccountRepository
 import app.mumchit.core.account.ApiException
 import app.mumchit.core.account.Challenge
 import app.mumchit.core.account.ChallengeRepository
@@ -49,6 +53,7 @@ import app.mumchit.core.account.InvitePreview
 import app.mumchit.core.account.SocialRepository
 import app.mumchit.core.design.ButtonVariant
 import app.mumchit.core.design.Gap
+import app.mumchit.core.design.MIcon
 import app.mumchit.core.design.Mascot
 import app.mumchit.core.design.Mood
 import app.mumchit.core.design.MumchitColors
@@ -56,6 +61,7 @@ import app.mumchit.core.design.SelectMode
 import app.mumchit.core.design.UiAppInitial
 import app.mumchit.core.design.UiButton
 import app.mumchit.core.design.UiCallout
+import app.mumchit.core.design.UiIcon
 import app.mumchit.core.design.UiSelectCard
 import app.mumchit.core.design.UiTextLink
 import app.mumchit.core.design.UiTopNav
@@ -65,111 +71,162 @@ import kotlinx.coroutines.launch
 /** 응원 글자 수(화면 디자인의 직접 쓰기 30자) */
 private const val CHEER_MAX = 30
 
-/** FriendInvite: 친구 탭 첫 화면. 도전 목록은 다음 PR에서 더해요. */
+/** 같이 탭에서 이어지는 화면으로 가는 길 */
+class FriendsHomeActions(
+    /** 도전 만들기. 사람을 정하고 시작하면 friend가 있어요. */
+    val onCreate: (Friend?) -> Unit,
+    val onOpen: (Challenge) -> Unit,
+    /** 보호자 동의 부탁 열기 */
+    val onGuardian: (String) -> Unit,
+)
+
+/** FriendInvite: 같이 탭 첫 화면. 초대, 같이 하는 사람, 도전을 한곳에서 봐요. */
 @Composable
-fun FriendsHomeScreen(onChallenge: (Friend) -> Unit, onOpen: (Challenge) -> Unit, refreshKey: Int = 0, onLinkChallenge: () -> Unit = {}, onPickMany: () -> Unit = {}) {
+fun FriendsHomeScreen(actions: FriendsHomeActions, refreshKey: Int = 0, notice: String? = null) {
     val context = LocalContext.current
     val social = remember { SocialRepository.get(context) }
-    val scope = rememberCoroutineScope()
     var friends by remember { mutableStateOf<List<Friend>?>(null) }
+    var asks by remember { mutableStateOf<List<String>>(emptyList()) }
     var loadFailed by remember { mutableStateOf(false) }
     var reload by remember { mutableIntStateOf(0) }
     var manage by remember { mutableStateOf<Friend?>(null) }
     var cheerTo by remember { mutableStateOf<Friend?>(null) }
-    var message by remember { mutableStateOf<String?>(null) }
+    var message by remember(notice) { mutableStateOf(notice) }
+    var shareFailed by remember { mutableStateOf<Throwable?>(null) }
     val offline = stringResource(R.string.offline)
-    val shareText = stringResource(R.string.invite_share_text)
-    val shareTitle = stringResource(R.string.invite_share_title)
 
     val challengeRepo = remember { ChallengeRepository.get(context) }
     var challenges by remember { mutableStateOf<List<Challenge>>(emptyList()) }
     val myId = challengeRepo.myId()
+    // 다른 앱(카카오톡)에 다녀오면 새로 받아요. 그 사이 초대를 받은 사람이 있을 수 있어요.
+    LifecycleResumeEffect(Unit) { reload++; onPauseOrDispose { } }
     LaunchedEffect(reload, refreshKey) {
         runCatching { social.friends() }.onSuccess { friends = it; loadFailed = false }.onFailure { loadFailed = true }
         runCatching { challengeRepo.list() }.onSuccess { challenges = it }
+        runCatching { AccountRepository.get(context).guardianAsksForMe() }.onSuccess { asks = it }
     }
 
     Column(Modifier.fillMaxSize()) {
         UiTopNav(title = stringResource(R.string.friends_title))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            Column(Modifier.padding(horizontal = 16.dp)) {
-                UiCallout(stringResource(R.string.invite_card_title), stringResource(R.string.invite_card_body), brand = true)
-                Gap(8)
-                UiButton(stringResource(R.string.invite_send), {
-                    scope.launch {
-                        runCatching { social.createInvite() }
-                            .onSuccess { inv ->
-                                val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "$shareText ${inv.url}")
-                                context.startActivity(Intent.createChooser(send, shareTitle).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                            }
-                            .onFailure { message = offline }
-                    }
-                })
+            message?.let { Box(Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp)) { UiCallout(null, it, icon = MIcon.Check) } }
+            Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MumchitColors.SelectedBg).padding(16.dp)) {
+                Text(stringResource(R.string.invite_card_title), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Gap(4)
+                Text(stringResource(R.string.invite_card_body), fontSize = 13.sp, color = MumchitColors.FgSecondary)
+                Gap(12)
+                ShareActions(stringResource(R.string.invite_kakao), { shareFailed = null; friendShare(context) }, { shareFailed = it })
+                shareFailed?.let { Gap(8); Text(challengeError(it), fontSize = 13.sp, color = MumchitColors.CriticalText) }
             }
-            if (myId != null) ChallengeSections(challenges, myId, onOpen)
-            Gap(12)
-            UiTextLink(stringResource(R.string.pick_many), { onPickMany() }, Modifier.padding(horizontal = 16.dp))
-            UiTextLink(stringResource(R.string.link_challenge), { onLinkChallenge() }, Modifier.padding(horizontal = 16.dp))
-            Gap(20)
+            Gap(24)
             val list = friends
-            Text(stringResource(R.string.my_friends, list?.size ?: 0), fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 16.dp))
-            Gap(4)
+            SectionTitle(stringResource(R.string.my_friends, list?.size ?: 0))
             when {
                 loadFailed && list == null -> Text(offline, fontSize = 14.sp, color = MumchitColors.FgSecondary, modifier = Modifier.padding(16.dp))
                 list == null -> Unit
                 list.isEmpty() -> Text(stringResource(R.string.no_friends), fontSize = 14.sp, color = MumchitColors.FgSecondary, modifier = Modifier.padding(16.dp))
                 else -> list.forEach { f ->
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        UiAppInitial(f.nickname)
-                        Spacer(Modifier.width(12.dp))
-                        Text(f.nickname, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { onChallenge(f) }) { Text(stringResource(R.string.challenge), color = MumchitColors.SkyText) }
-                        TextButton(onClick = { cheerTo = f }) { Text(stringResource(R.string.cheer), color = MumchitColors.FgSecondary) }
-                        TextButton(onClick = { manage = f }) { Text(stringResource(R.string.manage), color = MumchitColors.FgSecondary) }
+                    val live = challenges.firstOrNull { c ->
+                        (c.status == "active" || c.status == "waiting") && c.others(myId.orEmpty()).any { it.userId == f.id && !it.forfeited }
+                    }
+                    PersonRow(f.nickname, live?.let { liveLine(it) } ?: stringResource(R.string.friend_idle), highlight = live != null) {
+                        UiButton(stringResource(if (live != null) R.string.challenge_view else R.string.challenge_do),
+                            { if (live != null) actions.onOpen(live) else actions.onCreate(f) },
+                            Modifier.width(100.dp), variant = ButtonVariant.WEAK, large = false)
+                        IconButton(onClick = { manage = f }) {
+                            UiIcon(MIcon.More, MumchitColors.FgTertiary, contentDescription = stringResource(R.string.more_of, f.nickname))
+                        }
                     }
                 }
             }
-            message?.let { Text(it, fontSize = 13.sp, color = MumchitColors.FgSecondary, modifier = Modifier.padding(16.dp)) }
+            Gap(12)
+            Box(Modifier.padding(horizontal = 16.dp)) { UiButton(stringResource(R.string.create_title), { actions.onCreate(null) }) }
+            if (myId != null) ChallengeSections(challenges, asks, myId, actions)
             Gap(24)
         }
     }
 
-    manage?.let { f -> FriendManageSheet(f, onDismiss = { manage = null }, onChanged = { manage = null; reload++ }) }
+    manage?.let { f ->
+        FriendManageSheet(f, onDismiss = { manage = null }, onCheer = { manage = null; cheerTo = f }) { manage = null; reload++ }
+    }
     cheerTo?.let { f -> CheerSheet(f, onDismiss = { cheerTo = null }) { msg -> cheerTo = null; message = msg } }
 }
 
-/** 친구 탭의 도전 목록: 받은 요청, 진행 중과 시작 대기, 보낸 요청, 결과 */
+/** "인스타그램 도전 중, 3일 남음" */
 @Composable
-private fun ChallengeSections(list: List<Challenge>, myId: String, onOpen: (Challenge) -> Unit) {
+private fun liveLine(c: Challenge): String {
+    val label = c.creator?.appLabel.orEmpty()
+    if (c.status == "waiting") return stringResource(R.string.live_line_waiting, label)
+    val left = c.endsAt?.let { ((it - kotlin.time.Clock.System.now()).inWholeHours + 23) / 24 }?.coerceAtLeast(0) ?: 0
+    return stringResource(R.string.live_line, label, left)
+}
+
+@Composable
+private fun SectionTitle(text: String) =
+    Text(text, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 4.dp))
+
+/** 같이 탭의 도전 목록: 받은 요청, 모으는 중, 진행 중과 시작 대기, 결과 */
+@Composable
+private fun ChallengeSections(list: List<Challenge>, asks: List<String>, myId: String, actions: FriendsHomeActions) {
     val received = list.filter { c -> c.status == "sent" && c.me(myId)?.accept == "pending" }
+    val gathering = list.filter { c -> c.status == "sent" && c.me(myId)?.accept == "accepted" }
     val live = list.filter { it.status == "active" || it.status == "waiting" }
-    val sent = list.filter { it.status == "sent" && it.creatorId == myId }
     val ended = list.filter { it.status == "finished" }.take(3)
+
+    if (received.isNotEmpty() || asks.isNotEmpty()) {
+        Gap(24)
+        SectionTitle(stringResource(R.string.sec_received))
+        asks.forEach { id -> SectionRow(stringResource(R.string.guardian_ask_row), stringResource(R.string.guardian_ask_row_detail)) { actions.onGuardian(id) } }
+        received.forEach { c ->
+            SectionRow(c.creator?.nickname.orEmpty(), stringResource(R.string.line_received, c.creator?.appLabel.orEmpty(), c.days)) { actions.onOpen(c) }
+        }
+    }
     @Composable
     fun section(title: Int, items: List<Challenge>, line: @Composable (Challenge) -> String) {
         if (items.isEmpty()) return
-        Gap(16)
-        Text(stringResource(title), fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 16.dp))
-        items.forEach { c ->
-            val other = c.others(myId).firstOrNull()
-            Row(Modifier.fillMaxWidth().clickable { onOpen(c) }.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                UiAppInitial(other?.nickname ?: "?")
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(other?.nickname.orEmpty(), fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    Text(line(c), fontSize = 13.sp, color = MumchitColors.FgTertiary)
-                }
-                Text(stringResource(R.string.view), fontSize = 14.sp, color = MumchitColors.SkyText)
-            }
-        }
+        Gap(24)
+        SectionTitle(stringResource(title))
+        items.forEach { c -> SectionRow(stringResource(R.string.challenge_title, c.creator?.appLabel.orEmpty(), c.days), line(c)) { actions.onOpen(c) } }
     }
-    val label = { c: Challenge -> (c.members.firstOrNull { it.userId == c.creatorId }?.appLabel).orEmpty() }
-    section(R.string.sec_received, received) { c -> stringResource(R.string.line_received, label(c), c.days) }
+    section(R.string.sec_gathering, gathering) { gatherLine(it, myId) }
     section(R.string.sec_live, live) { c ->
-        if (c.status == "waiting") stringResource(R.string.line_waiting, label(c), c.days) else stringResource(R.string.line_live, label(c), c.days)
+        if (c.status == "waiting") stringResource(R.string.line_waiting, names(c, myId)) else names(c, myId)
     }
-    section(R.string.sec_sent, sent) { c -> stringResource(R.string.line_sent, label(c), c.days) }
-    section(R.string.sec_ended, ended) { c -> stringResource(R.string.line_ended, label(c), c.days) }
+    section(R.string.sec_ended, ended) { names(it, myId) }
+}
+
+/** "민지와 함께", "민지 외 2명과 함께" */
+@Composable
+private fun names(c: Challenge, myId: String): String {
+    val others = c.others(myId)
+    val first = others.firstOrNull()?.nickname.orEmpty()
+    return if (others.size > 1) stringResource(R.string.with_many, first, others.size - 1) else stringResource(R.string.with_one, Josa.gwaWa(first))
+}
+
+/** 모으는 중인 도전의 지금 상태. 다음에 무엇을 기다리는지 바로 알 수 있게 써요. */
+@Composable
+private fun gatherLine(c: Challenge, myId: String): String {
+    val joined = c.joined.size
+    val waiting = c.waitingFor.size
+    return when {
+        c.creatorId != myId -> stringResource(R.string.gather_line_member, c.creator?.nickname.orEmpty())
+        joined >= 2 && waiting > 0 -> stringResource(R.string.gather_line_both, joined, waiting)
+        joined >= 2 -> stringResource(R.string.gather_line_joined, joined)
+        waiting > 0 -> stringResource(R.string.gather_line_waiting, waiting)
+        c.viaLink -> stringResource(R.string.gather_line_link)
+        else -> stringResource(R.string.gather_empty)
+    }
+}
+
+@Composable
+private fun SectionRow(title: String, line: String, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text(line, fontSize = 13.sp, color = MumchitColors.FgTertiary)
+        }
+        UiIcon(MIcon.ChevronRight, MumchitColors.FgTertiary, size = 20.dp)
+    }
 }
 
 private enum class Confirm { UNFRIEND, BLOCK, REPORT }
@@ -177,7 +234,7 @@ private enum class Confirm { UNFRIEND, BLOCK, REPORT }
 /** FriendManage + FriendUnfriendConfirm + FriendBlockConfirm + ReportSheet */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun FriendManageSheet(friend: Friend, onDismiss: () -> Unit, onChanged: () -> Unit) {
+private fun FriendManageSheet(friend: Friend, onDismiss: () -> Unit, onCheer: () -> Unit, onChanged: () -> Unit) {
     val context = LocalContext.current
     val social = remember { SocialRepository.get(context) }
     val scope = rememberCoroutineScope()
@@ -197,6 +254,7 @@ private fun FriendManageSheet(friend: Friend, onDismiss: () -> Unit, onChanged: 
                 Spacer(Modifier.width(12.dp))
                 Text(name, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             }
+            SheetRow(stringResource(R.string.cheer_row), stringResource(R.string.cheer_row_detail), onCheer)
             SheetRow(stringResource(R.string.unfriend), stringResource(R.string.unfriend_detail)) { confirm = Confirm.UNFRIEND }
             SheetRow(stringResource(R.string.block), stringResource(R.string.block_detail)) { confirm = Confirm.BLOCK }
             SheetRow(stringResource(R.string.report), stringResource(R.string.report_detail)) { confirm = Confirm.REPORT }
@@ -215,7 +273,7 @@ private fun FriendManageSheet(friend: Friend, onDismiss: () -> Unit, onChanged: 
 }
 
 @Composable
-private fun SheetRow(title: String, detail: String, onClick: () -> Unit) {
+internal fun SheetRow(title: String, detail: String, onClick: () -> Unit) {
     Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp)) {
         Text(title, fontSize = 16.sp)
         Text(detail, fontSize = 13.sp, color = MumchitColors.FgTertiary)
@@ -224,7 +282,7 @@ private fun SheetRow(title: String, detail: String, onClick: () -> Unit) {
 
 /** 되돌리기 어려운 동작이라 확인 버튼만 빨간색이에요. */
 @Composable
-private fun ConfirmDialog(title: String, body: String, confirmLabel: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+internal fun ConfirmDialog(title: String, body: String, confirmLabel: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
@@ -241,7 +299,7 @@ private val REPORT_REASONS = listOf("abuse" to R.string.reason_abuse, "offensive
 /** ReportSheet: 신고하기. 신고한 사실은 상대에게 알리지 않아요. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ReportSheet(friend: Friend, cheerId: String? = null, onDismiss: () -> Unit, onDone: () -> Unit) {
+internal fun ReportSheet(friend: Friend, cheerId: String? = null, onDismiss: () -> Unit, onDone: () -> Unit) {
     val context = LocalContext.current
     val social = remember { SocialRepository.get(context) }
     val scope = rememberCoroutineScope()
@@ -319,18 +377,40 @@ internal fun CheerSheet(friend: Friend, onDismiss: () -> Unit, onSent: (String) 
     }
 }
 
-/** 받은 친구 초대. 링크로 앱이 열렸을 때 로그인과 닉네임을 마치면 보여줘요. */
+/**
+ * 링크로 받은 초대. 같이 하자는 초대는 바로 연결하고, 도전 초대는 받은 도전 화면(ChallengeInvite)을 보여줘요.
+ * autoAccept: 로그인하기 전에 누가 초대했는지 이미 봤으면 같은 걸 또 묻지 않고 연결해요.
+ */
 @Composable
-fun InviteReceivedScreen(code: String, onDone: () -> Unit) {
+fun InviteReceivedScreen(code: String, autoAccept: Boolean, onDone: (connected: String?) -> Unit, onJoined: suspend (challengeId: String?) -> Unit) {
     val context = LocalContext.current
     val social = remember { SocialRepository.get(context) }
+    val challenges = remember { ChallengeRepository.get(context) }
     val scope = rememberCoroutineScope()
     var preview by remember { mutableStateOf<InvitePreview?>(null) }
     var errorCode by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
+    // 이미 연결된 사람의 도전이면 "연결하기"를 다시 권하지 않아요. 만든 사람은 닉네임으로 찾아요(닉네임은 겹치지 않아요).
+    var connected by remember { mutableStateOf(false) }
+
+    suspend fun connect(p: InvitePreview) {
+        busy = true
+        try {
+            social.accept(code)
+            onDone(p.inviterNickname.orEmpty())
+        } catch (e: ApiException) {
+            errorCode = e.code
+        } catch (_: Exception) {
+            errorCode = "OFFLINE"
+        } finally {
+            busy = false
+        }
+    }
     LaunchedEffect(code) {
         try {
-            preview = social.preview(code)
+            val p = social.preview(code)
+            if (p.kind == "challenge") connected = runCatching { social.friends() }.getOrDefault(emptyList()).any { it.nickname == p.inviterNickname }
+            if (p.kind == "friend" && p.valid && autoAccept) connect(p) else preview = p
         } catch (e: ApiException) {
             errorCode = e.code
         } catch (_: Exception) {
@@ -338,116 +418,62 @@ fun InviteReceivedScreen(code: String, onDone: () -> Unit) {
         }
     }
     val p = preview
+    val name = p?.inviterNickname.orEmpty()
+    if (errorCode == null && p != null && p.kind == "challenge" && p.state != "closed") {
+        if (p.state == "open") ChallengeInviteScreen(
+            JoinInfo(name, p.appPackage, p.appLabel.orEmpty(), p.days ?: 0, p.criterion ?: "fewer_opens", p.bet, p.gathered ?: 1),
+            onBack = null, onLater = { onDone(null) },
+        ) { app, label, goal, okBlocked ->
+            try {
+                social.accept(code, app, label, goal, challenges.baseline(app), okBlocked = okBlocked)
+                onJoined(p.challengeId)
+            } catch (e: ApiException) {
+                // 보는 사이에 시작했거나 자리가 찼으면 그 화면으로 바꿔요.
+                when (e.code) {
+                    "ALREADY_STARTED" -> preview = p.copy(state = "started")
+                    "GROUP_FULL" -> preview = p.copy(state = "full")
+                    else -> if (inviteErrors[e.code] != null) errorCode = e.code else throw e
+                }
+            }
+        } else ChallengeLateScreen(name, full = p.state == "full", connected = connected, onClose = { onDone(null) }) {
+            social.accept(code, connectOnly = true)
+            onDone(name)
+        }
+        return
+    }
     Column(Modifier.fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         val failed = errorCode != null || (p != null && !p.valid)
-        Mascot(if (failed) Mood.WORRIED else Mood.CHEER, 140)
-        Gap(16)
+        if (failed || p != null) {
+            Mascot(if (failed) Mood.WORRIED else Mood.CHEER, 140)
+            Gap(16)
+        }
         when {
             failed -> {
                 Text(stringResource(inviteError(errorCode)), fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 Gap(24)
-                UiButton(stringResource(R.string.close), onDone)
+                UiButton(stringResource(R.string.close), { onDone(null) })
             }
             p == null -> Unit
-            p.kind == "challenge" -> ChallengeLinkInvite(code, p, onDone) { errorCode = it }
             else -> {
-                val name = p.inviterNickname.orEmpty()
                 Text(stringResource(R.string.invite_from, name), fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 Gap(8)
                 Text(stringResource(R.string.invite_from_body), fontSize = 14.sp, color = MumchitColors.FgSecondary, textAlign = TextAlign.Center)
                 Gap(24)
-                UiButton(stringResource(R.string.invite_accept, Josa.gwaWa(name)), {
-                    busy = true
-                    scope.launch {
-                        try {
-                            social.accept(code); onDone()
-                        } catch (e: ApiException) {
-                            errorCode = e.code
-                        } catch (_: Exception) {
-                            errorCode = "OFFLINE"
-                        } finally {
-                            busy = false
-                        }
-                    }
-                }, enabled = !busy)
-                UiButton(stringResource(R.string.invite_later), onDone, variant = ButtonVariant.GHOST, large = false)
-            }
-        }
-    }
-}
-
-/** 링크로 받은 도전. 수락하면 친구 맺기와 도전 수락이 한 번에 돼요(9.3의 4번). */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun ChallengeLinkInvite(code: String, p: InvitePreview, onDone: () -> Unit, onError: (String) -> Unit) {
-    val context = LocalContext.current
-    val social = remember { SocialRepository.get(context) }
-    val challenges = remember { ChallengeRepository.get(context) }
-    val db = remember { app.mumchit.core.data.MumchitDatabase.get(context) }
-    val apps by db.restrictedApps().observeAll().collectAsState(initial = emptyList())
-    val scope = rememberCoroutineScope()
-    var busy by remember { mutableStateOf(false) }
-    var pick by remember { mutableStateOf(false) }
-    val name = p.inviterNickname.orEmpty()
-    val label = p.appLabel.orEmpty()
-
-    fun accept(app: String?, appLabel: String?, goal: Int?) {
-        busy = true
-        scope.launch {
-            try {
-                social.accept(code, app, appLabel, goal, app?.let { challenges.baseline(it) })
-                runCatching { challenges.list() }
-                onDone()
-            } catch (e: ApiException) {
-                onError(e.code)
-            } catch (_: Exception) {
-                onError("OFFLINE")
-            } finally {
-                busy = false
-            }
-        }
-    }
-
-    Text(stringResource(R.string.link_invite_head, name, p.days ?: 0), fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-    Gap(8)
-    val bet = p.bet
-    Text(
-        if (bet != null) stringResource(R.string.link_invite_line_bet, label, bet) else stringResource(R.string.link_invite_line, label),
-        fontSize = 14.sp, color = MumchitColors.FgSecondary, textAlign = TextAlign.Center,
-    )
-    p.criterion?.let { Gap(4); Text(criterionName(it), fontSize = 14.sp, color = MumchitColors.FgTertiary) }
-    Gap(24)
-    UiButton(stringResource(R.string.accept), { accept(p.appPackage, p.appLabel, null) }, enabled = !busy && p.appPackage != null)
-    UiTextLink(stringResource(R.string.other_app), { pick = true })
-    UiButton(stringResource(R.string.invite_later), onDone, variant = ButtonVariant.GHOST, large = false)
-
-    if (pick) {
-        var chosen by remember { mutableStateOf(p.appPackage) }
-        var goal by remember { mutableIntStateOf(5) }
-        MumchitSheet(onDismissRequest = { pick = false }) {
-            Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.create_app), fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                val options = listOfNotNull(p.appPackage?.let { it to label }) + apps.filter { it.enabled && it.pkg != p.appPackage }.map { it.pkg to it.label }
-                options.forEach { (pkg, l) ->
-                    UiSelectCard(if (pkg == p.appPackage) stringResource(R.string.same_app, l) else l, { chosen = pkg }, on = chosen == pkg, mode = SelectMode.RADIO)
-                }
-                val needGoal = chosen != p.appPackage || p.criterion == "goal_days"
-                if (needGoal) app.mumchit.core.design.UiStepper(stringResource(R.string.daily_goal), goal, { goal = it }, 0, 30)
-                UiButton(stringResource(R.string.accept_this), {
-                    pick = false
-                    accept(chosen, options.firstOrNull { it.first == chosen }?.second, if (needGoal) goal else null)
-                }, enabled = chosen != null && !busy)
+                UiButton(stringResource(R.string.invite_accept, Josa.gwaWa(name)), { scope.launch { connect(p) } }, enabled = !busy, loading = busy)
+                UiButton(stringResource(R.string.invite_later), { onDone(null) }, variant = ButtonVariant.GHOST, large = false)
             }
         }
     }
 }
 
 /** InviteUnavailable 문구. INVITE_BLOCKED도 "열 수 없는 초대예요"로만 보여줘요(개발 스펙 10장). */
-private fun inviteError(code: String?) = when (code) {
-    "INVITE_TAKEN" -> R.string.invite_taken
-    "INVITE_SELF" -> R.string.invite_self
-    "INVITE_EXPIRED" -> R.string.invite_expired
-    "INVITE_CANCELED" -> R.string.invite_canceled
-    "OFFLINE" -> R.string.offline
-    else -> R.string.invite_unavailable
-}
+private val inviteErrors = mapOf(
+    "INVITE_TAKEN" to R.string.invite_taken,
+    "INVITE_SELF" to R.string.invite_self,
+    "INVITE_EXPIRED" to R.string.invite_expired,
+    "INVITE_CANCELED" to R.string.invite_canceled,
+    "INVITE_BLOCKED" to R.string.invite_unavailable,
+    "OFFLINE" to R.string.offline,
+)
+
+private fun inviteError(code: String?) = inviteErrors[code] ?: R.string.invite_unavailable

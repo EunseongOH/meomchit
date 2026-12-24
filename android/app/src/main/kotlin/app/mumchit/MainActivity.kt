@@ -274,7 +274,9 @@ private fun MainTabs(inviteSignal: Int) {
                     onBatteryGuide = { nav.navigate("BatteryGuide") },
                 )
             }
-            composable(Tab.Friends.route) { FriendsTab() }
+            composable(Tab.Friends.route) {
+                FriendsTab(onPlus = { nav.navigate("Paywall") }, onHome = { nav.popBackStack(Tab.Home.route, inclusive = false) })
+            }
             composable("AccountInfo") {
                 AccountInfoScreen(onBack = { nav.popBackStack() }, onNickname = { nav.navigate("NicknameEdit") }, onDelete = { nav.navigate("DeleteAccount") },
                     onLoggedOut = { nav.popBackStack() }, onExport = { nav.navigate("DataExport") }, onBackup = { nav.navigate("Backup") })

@@ -19,6 +19,15 @@ class AccountRulesTest {
         assertFalse(AccountRules.deleteConfirmed("탈퇴할게요"))
     }
 
+    @Test fun `보호자 이름과 번호`() {
+        assertTrue(AccountRules.isGuardianName("김민지"))
+        assertFalse(AccountRules.isGuardianName("김"))
+        assertTrue(AccountRules.isMobile("010-1234-5678"))
+        assertTrue(AccountRules.isMobile("01012345678"))
+        assertFalse(AccountRules.isMobile("02-123-4567"))
+        assertFalse(AccountRules.isMobile("010-1234"))
+    }
+
     @Test fun `서버 오류 코드 읽기`() {
         assertEquals("NICKNAME_TAKEN", AccountRules.errorCode("""{"error":{"code":"NICKNAME_TAKEN"}}"""))
         assertNull(AccountRules.errorCode("oops"))

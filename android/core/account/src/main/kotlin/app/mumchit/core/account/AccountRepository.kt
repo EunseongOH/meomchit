@@ -72,6 +72,9 @@ data class ExportRequest(val status: String, @SerialName("expires_at") val expir
     val isPreparing: Boolean get() = status == "queued" || status == "working"
 }
 
+/** 보호자에게 부탁한 기록. url은 보호자에게 보내는 링크, secret은 이 휴대폰에만 있어요. */
+data class GuardianAsk(val id: String, val secret: String, val url: String)
+
 enum class LoginProvider { KAKAO, NAVER, GOOGLE }
 
 private val Context.accountStore by preferencesDataStore(name = "account")
@@ -93,6 +96,10 @@ class AccountRepository private constructor(private val context: Context) {
     private val inviteKey = stringPreferencesKey("pending_invite")
     private val fcmKey = stringPreferencesKey("fcm_token")
     private val visibilityKey = stringPreferencesKey("visibility")
+    private val under14Key = booleanPreferencesKey("under14")
+    private val guardianIdKey = stringPreferencesKey("guardian_id")
+    private val guardianSecretKey = stringPreferencesKey("guardian_secret")
+    private val guardianUrlKey = stringPreferencesKey("guardian_url")
     private val json = Json { ignoreUnknownKeys = true }
     private val http by lazy { HttpClient(OkHttp) }
 
@@ -138,6 +145,9 @@ class AccountRepository private constructor(private val context: Context) {
 
     /** 혜택 소식(광고성 알림) 받기. 서버에 남긴 마지막 동의나 철회를 기기에도 둬요. */
     val marketing: Flow<Boolean> = context.accountStore.data.map { it[marketingKey] ?: false }
+
+    /** 보호자 동의로 가입한 계정이에요. 광고성 알림과 유료 안내를 보여주지 않아요. */
+    val under14: Flow<Boolean> = context.accountStore.data.map { it[under14Key] ?: false }
 
     suspend fun setMarketing(on: Boolean) {
         call("settings-update", buildJsonObject { put("marketing", on) })
@@ -260,8 +270,9 @@ class AccountRepository private constructor(private val context: Context) {
     }
 
     /** profile-setup: 약관 동의와 닉네임. 끝나면 기기를 등록해요. */
-    suspend fun setupProfile(nickname: String, consents: List<Consent>): AfterLogin {
+    suspend fun setupProfile(nickname: String, consents: List<Consent>, guardian: GuardianAsk? = null): AfterLogin {
         call("profile-setup", buildJsonObject {
+            guardian?.let { g -> put("guardian", buildJsonObject { put("id", g.id); put("secret", g.secret) }) }
             put("nickname", nickname.trim())
             put("consents", buildJsonArray {
                 consents.forEach { c ->
@@ -270,7 +281,64 @@ class AccountRepository private constructor(private val context: Context) {
             })
         })
         consents.firstOrNull { it.item == "marketing" }?.let { c -> context.accountStore.edit { it[marketingKey] = c.agreed } }
+        if (guardian != null) clearGuardian()
         return registerDevice()
+    }
+
+    /** 이 휴대폰에서 보호자에게 부탁한 기록. 가입하기 전이라 서버에는 계정이 없어요. */
+    val guardianAsk: Flow<GuardianAsk?> = context.accountStore.data.map { p ->
+        val id = p[guardianIdKey]
+        val secret = p[guardianSecretKey]
+        val url = p[guardianUrlKey]
+        if (id != null && secret != null && url != null) GuardianAsk(id, secret, url) else null
+    }
+
+    /** 보호자에게 보낼 동의 링크를 만들어요. 문자 설정이 아직이면 ApiException(GUARDIAN_NOT_READY) */
+    suspend fun createGuardianAsk(): GuardianAsk {
+        val res = call("guardian-request", buildJsonObject { put("action", "create") }, authorized = false)
+        val ask = GuardianAsk(res.string("id")!!, res.string("secret")!!, res.string("url")!!)
+        context.accountStore.edit { it[guardianIdKey] = ask.id; it[guardianSecretKey] = ask.secret; it[guardianUrlKey] = ask.url }
+        return ask
+    }
+
+    /** 초대한 사람에게 앱 알림으로 바로 부탁해요. */
+    suspend fun askInviter(ask: GuardianAsk, inviteCode: String) {
+        call("guardian-request", buildJsonObject {
+            put("action", "ask_inviter"); put("id", ask.id); put("secret", ask.secret); put("invite", inviteCode)
+        }, authorized = false)
+    }
+
+    /** 보호자의 답: pending, agreed, refused, expired, canceled */
+    suspend fun guardianStatus(ask: GuardianAsk): String = try {
+        call("guardian-request", buildJsonObject { put("action", "status"); put("id", ask.id); put("secret", ask.secret) }, authorized = false)
+            .string("status") ?: "pending"
+    } catch (e: ApiException) {
+        if (e.code == "GUARDIAN_CLOSED") "expired" else throw e
+    }
+
+    suspend fun clearGuardian() {
+        context.accountStore.edit { it.remove(guardianIdKey); it.remove(guardianSecretKey); it.remove(guardianUrlKey) }
+    }
+
+    /** 나에게 온 보호자 동의 부탁(초대한 사람이 보호자일 때) */
+    suspend fun guardianAsksForMe(): List<String> {
+        val now = kotlin.time.Clock.System.now()
+        return requireClient().from("guardian_requests")
+            .select(io.github.jan.supabase.postgrest.query.Columns.raw("id, status, expires_at")) { filter { eq("status", "pending") } }
+            .decodeList<GuardianRow>().filter { Instant.parse(it.expiresAt) > now }.map { it.id }
+    }
+
+    @Serializable private data class GuardianRow(val id: String, @SerialName("expires_at") val expiresAt: String)
+
+    /** 앱에서 보호자로 답하기 */
+    suspend fun answerGuardian(id: String, agree: Boolean, name: String = "", phone: String = "") {
+        call("guardian-respond", buildJsonObject { put("id", id); put("agree", agree); put("name", name); put("phone", phone) })
+    }
+
+    /** 만 14세 미만이라 가입하지 않을 때, 방금 받은 로그인 정보를 서버에서 지우고 로그아웃해요. */
+    suspend fun cancelSignup() {
+        call("signup-cancel", buildJsonObject { })
+        signOut()
     }
 
     suspend fun registerDevice(): AfterLogin.Ready {
@@ -289,6 +357,7 @@ class AccountRepository private constructor(private val context: Context) {
         }
         res.string("nickname")?.let { n -> context.accountStore.edit { it[nicknameKey] = n } }
         res["marketing"]?.jsonPrimitive?.contentOrNull?.toBooleanStrictOrNull()?.let { m -> context.accountStore.edit { it[marketingKey] = m } }
+        res["under14"]?.jsonPrimitive?.contentOrNull?.toBooleanStrictOrNull()?.let { u -> context.accountStore.edit { it[under14Key] = u } }
         context.accountStore.edit { it.remove(otherDeviceKey) }
         return AfterLogin.Ready(backup)
     }
@@ -299,6 +368,7 @@ class AccountRepository private constructor(private val context: Context) {
             it.remove(providerKey)
             it.remove(nicknameKey)
             it.remove(marketingKey)
+            it.remove(under14Key)
         }
     }
 

@@ -130,6 +130,8 @@ fun SettingsScreen(
                 emergencyText(settings.emergencyPerDay), { sheet = Sheet.EMERGENCY })
             app.mumchit.core.design.UiSectionDivider()
             UiSectionLabel(stringResource(R.string.section_account))
+            // 만 14세 미만에게는 광고성 알림과 유료 안내를 보여주지 않아요.
+            val under14 by account.under14.collectAsState(initial = false)
             if (loggedIn) {
                 UiListRow(stringResource(R.string.account_row), onClick = onAccount)
                 val vis by account.visibility.collectAsState(initial = "challenge_only")
@@ -141,7 +143,7 @@ fun SettingsScreen(
                 // 혜택 소식(광고성 알림) 받기. 끄면 바로 서버에 철회를 남겨요. 도전과 응원 알림과는 상관없어요.
                 val marketing by account.marketing.collectAsState(initial = false)
                 var marketingError by remember { mutableStateOf(false) }
-                UiSwitchRow(stringResource(R.string.marketing_title), stringResource(if (marketingError) R.string.marketing_failed else R.string.marketing_detail), marketing) { on ->
+                if (!under14) UiSwitchRow(stringResource(R.string.marketing_title), stringResource(if (marketingError) R.string.marketing_failed else R.string.marketing_detail), marketing) { on ->
                     scope.launch { marketingError = runCatching { account.setMarketing(on) }.isFailure }
                 }
             } else {
@@ -158,7 +160,7 @@ fun SettingsScreen(
                 }),
                 onClick = onAccessibility,
             )
-            UiListRow(stringResource(R.string.plus_row), onClick = onPlus)
+            if (!under14) UiListRow(stringResource(R.string.plus_row), onClick = onPlus)
             if (loggedIn) UiListRow(stringResource(R.string.backup), onClick = onBackup)
             UiListRow(stringResource(R.string.battery_guide_row), onClick = onBattery)
             UiListRow(stringResource(R.string.reset), onClick = { confirmReset = true })

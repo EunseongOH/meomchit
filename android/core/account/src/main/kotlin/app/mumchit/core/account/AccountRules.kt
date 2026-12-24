@@ -19,6 +19,12 @@ object AccountRules {
         else -> null
     }
 
+    /** 보호자 정보(guardian-answer와 같은 규칙). 번호는 하이픈이나 띄어쓰기가 있어도 돼요. */
+    private val GUARDIAN_NAME = Regex("^[가-힣a-zA-Z ]{2,20}$")
+    private val MOBILE = Regex("^01[016789][0-9]{7,8}$")
+    fun isGuardianName(s: String) = GUARDIAN_NAME.matches(s.trim())
+    fun isMobile(s: String) = MOBILE.matches(s.filter(Char::isDigit))
+
     /** 탈퇴 확인 문구(account-delete와 같아요). 띄어쓰기는 보지 않아요. */
     const val DELETE_CONFIRM = "탈퇴하겠습니다"
     fun deleteConfirmed(typed: String) = typed.filterNot { it.isWhitespace() } == DELETE_CONFIRM
