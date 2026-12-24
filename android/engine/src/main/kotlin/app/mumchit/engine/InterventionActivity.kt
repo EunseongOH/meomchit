@@ -113,6 +113,19 @@ class InterventionActivity : ComponentActivity() {
         }
     }
 
+    /** 이미 떠 있거나 가려진 채로 다시 불렸어요. 같은 시도면 그대로 두고, 다른 시도면 새로 시작해요. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (sameRequest(this.intent, intent)) return
+        finishAsLeft()
+        setIntent(intent)
+        recreate()
+    }
+
+    private fun sameRequest(a: Intent, b: Intent) =
+        listOf(EXTRA_PKG, EXTRA_ATTEMPT).all { a.getStringExtra(it) == b.getStringExtra(it) } &&
+            listOf(EXTRA_TIME_UP, EXTRA_PREVIEW).all { a.getBooleanExtra(it, false) == b.getBooleanExtra(it, false) }
+
     private fun pass(minutes: Int) {
         if (resolved) return
         resolved = true
@@ -164,11 +177,15 @@ class InterventionActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         // 아무것도 고르지 않고 홈이나 최근 앱으로 나갔으면 "나감"으로 끝내요.
-        if (!resolved && !isChangingConfigurations) {
-            resolved = true
-            if (!preview) attemptId?.let { id -> runtime.launch { runtime.finish(id, pkg, Outcome.LEFT, elapsed()) } }
-        }
-        if (!isChangingConfigurations) finish()
+        if (isChangingConfigurations) return
+        finishAsLeft()
+        finish()
+    }
+
+    private fun finishAsLeft() {
+        if (resolved) return
+        resolved = true
+        if (!preview) attemptId?.let { id -> runtime.launch { runtime.finish(id, pkg, Outcome.LEFT, elapsed()) } }
     }
 
     private fun elapsed() = SystemClock.elapsedRealtime() - startedAt
