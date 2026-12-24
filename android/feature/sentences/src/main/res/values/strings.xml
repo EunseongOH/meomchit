@@ -42,4 +42,5 @@
     <string name="more">더보기</string>
     <string name="delete_n">%1$d개 지우기</string>
     <string name="pack_how">앱 상세의 문장 출처에서 기본 문장 모음을 켜면 이 문장들이 번갈아 나와요.</string>
+    <string name="pack_translated">%1$s, 멈칫이 옮김</string>
 </resources>

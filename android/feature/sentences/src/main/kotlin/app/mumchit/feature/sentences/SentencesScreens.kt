@@ -37,7 +37,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -70,7 +69,7 @@ fun SentencesScreen(onAll: () -> Unit, onWrite: () -> Unit, onEdit: (String) -> 
     val db = remember { MumchitDatabase.get(context) }
     val mine by db.sentences().observeAll().collectAsState(initial = emptyList())
     val apps by db.restrictedApps().observeAll().collectAsState(initial = emptyList())
-    val defaults = stringArrayResource(app.mumchit.engine.R.array.default_sentences)
+    val defaults = app.mumchit.engine.defaultSentencePack()
     val enabled = mine.filter { it.enabled }
 
     Column(Modifier.fillMaxSize()) {
@@ -109,7 +108,7 @@ fun SentencesScreen(onAll: () -> Unit, onWrite: () -> Unit, onEdit: (String) -> 
                 }
                 Text(stringResource(R.string.pack_default_detail, defaults.size), fontSize = 13.sp, color = MumchitColors.FgTertiary)
                 Gap(8)
-                defaults.take(3).forEach { Text("“$it”", fontSize = 14.sp, color = MumchitColors.FgSecondary, modifier = Modifier.padding(vertical = 2.dp)) }
+                defaults.take(3).forEach { Text("“${it.text}”", fontSize = 14.sp, color = MumchitColors.FgSecondary, modifier = Modifier.padding(vertical = 2.dp)) }
             }
             Gap(24)
         }
@@ -229,7 +228,7 @@ fun MySentencesScreen(onBack: () -> Unit, onWrite: () -> Unit, onEdit: (String) 
 /** PackDetail: 문장 모음 상세. 기본 문장 모음의 문장을 모두 보여줘요. */
 @Composable
 fun PackDetailScreen(onBack: () -> Unit) {
-    val defaults = stringArrayResource(app.mumchit.engine.R.array.default_sentences)
+    val defaults = app.mumchit.engine.defaultSentencePack()
     Column(Modifier.fillMaxSize()) {
         UiTopNav(onBack = onBack, title = stringResource(R.string.pack_default))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
@@ -238,8 +237,13 @@ fun PackDetailScreen(onBack: () -> Unit) {
             Gap(8)
             Text(stringResource(R.string.pack_how), fontSize = 13.sp, color = MumchitColors.FgTertiary, modifier = Modifier.padding(horizontal = 16.dp))
             Gap(8)
-            defaults.forEach { t ->
-                Text(t, fontSize = 16.sp, lineHeight = 23.sp, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp))
+            defaults.forEach { s ->
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Text(s.text, fontSize = 16.sp, lineHeight = 23.sp)
+                    s.fullSource?.let {
+                        Text(if (s.translated) stringResource(R.string.pack_translated, it) else it, fontSize = 13.sp, color = MumchitColors.FgTertiary)
+                    }
+                }
             }
             Gap(24)
         }
