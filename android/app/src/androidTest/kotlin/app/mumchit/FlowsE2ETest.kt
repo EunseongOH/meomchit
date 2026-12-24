@@ -171,12 +171,19 @@ class FlowsE2ETest {
 
         // 3-1. 그냥 열기 규칙이면 멈칫 화면 없이 열리고, 위쪽에 쉼이 알림(PassToast)이 떠요
         Thread.sleep(3_000)
-        runBlocking {
-            val dao = MumchitDatabase.get(ctx).restrictedApps()
-            dao.upsert(dao.observe(TARGET).first()!!.copy(rule = RestrictedAppEntity.RULE_N_FREE, freeN = 2))
-        }
-        for ((shot, message) in listOf("left" to s(Eng.string.pass_toast_left, 1), "last" to s(Eng.string.pass_toast_last))) {
+        for ((shot, left, message) in listOf(
+            Triple("left", 1, s(Eng.string.pass_toast_left, 1)),
+            Triple("last", 0, s(Eng.string.pass_toast_last)),
+        )) {
             device.pressHome()
+            Thread.sleep(1_000)
+            // 이번에 열고 나면 딱 left번 남게 맞춰요. 앞에서 몇 번 열었는지에 기대지 않아요.
+            runBlocking {
+                val db = MumchitDatabase.get(ctx)
+                val used = db.attempts().forApp(TARGET, today, today).count { it.outcome == "FREE_OPEN" }
+                val rule = db.restrictedApps().observe(TARGET).first()!!
+                db.restrictedApps().upsert(rule.copy(rule = RestrictedAppEntity.RULE_N_FREE, freeN = used + 1 + left))
+            }
             Thread.sleep(2_000)
             // 방금 나온 앱은 봐주기 시간이라 다시 세지 않아요. 기다리는 대신 나간 기록을 지워요.
             EngineRuntime.get(ctx).clearLeft(TARGET)

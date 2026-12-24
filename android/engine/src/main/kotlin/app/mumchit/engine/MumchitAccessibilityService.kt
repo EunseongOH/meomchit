@@ -97,6 +97,7 @@ class MumchitAccessibilityService : AccessibilityService() {
                 schedulePassCheck(pkg)
             }
             is Decision.Intervene -> {
+                passToast.remove() // 멈칫 화면을 가리지 않게요
                 val id = runtime.record(pkg, Outcome.PENDING, decision.method)
                 startActivity(InterventionActivity.intent(this, pkg, id, decision.method, timeUp = false))
             }
