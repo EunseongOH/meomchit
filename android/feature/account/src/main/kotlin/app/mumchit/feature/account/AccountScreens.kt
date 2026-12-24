@@ -234,57 +234,74 @@ private fun RoundProvider(label: String, mark: BrandMark, enabled: Boolean, onCl
  */
 @Composable
 fun TermsAgreeScreen(onBack: () -> Unit, onAgree: (List<Consent>) -> Unit) {
-    var age by remember { mutableStateOf(false) }
-    var terms by remember { mutableStateOf(false) }
     var marketing by remember { mutableStateOf(false) }
     var viewing by remember { mutableStateOf<LegalDoc?>(null) }
     viewing?.let { LegalDocScreen(it) { viewing = null }; return }
-    val all = age && terms && marketing
-    val required = age && terms
     Column(Modifier.fillMaxSize()) {
         UiTopNav(onBack = onBack)
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            Column(Modifier.padding(horizontal = 16.dp)) {
-                Text(stringResource(R.string.terms_title), fontSize = 24.sp, fontWeight = FontWeight.Bold, lineHeight = 32.sp)
-                Gap(8)
-                Text(stringResource(R.string.terms_sub), fontSize = 14.sp, lineHeight = 22.sp, color = MumchitColors.FgSecondary)
-                Gap(24)
-                // 개인정보 안내: 동의 체크 없이 읽기만 해요
-                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MumchitColors.Gray50).padding(16.dp)) {
-                    Text(stringResource(R.string.privacy_head), fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    Gap(12)
-                    PrivacyLine(stringResource(R.string.privacy_what_k), stringResource(R.string.privacy_what_v))
-                    PrivacyLine(stringResource(R.string.privacy_why_k), stringResource(R.string.privacy_why_v))
-                    PrivacyLine(stringResource(R.string.privacy_keep_k), stringResource(R.string.privacy_keep_v))
-                    Gap(4)
-                    Text(stringResource(R.string.privacy_not), fontSize = 13.sp, lineHeight = 20.sp, color = MumchitColors.FgTertiary)
-                    Gap(8)
-                    Row(Modifier.clip(RoundedCornerShape(8.dp)).clickable { viewing = LegalDoc.Privacy }.padding(vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.privacy_more), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = MumchitColors.SkyText)
-                        app.mumchit.core.design.UiIcon(app.mumchit.core.design.MIcon.ChevronRight, MumchitColors.SkyText, size = 16.dp)
-                    }
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+            Text(stringResource(R.string.terms_title), fontSize = 24.sp, fontWeight = FontWeight.Bold, lineHeight = 32.sp)
+            Gap(8)
+            Text(stringResource(R.string.terms_sub), fontSize = 14.sp, lineHeight = 22.sp, color = MumchitColors.FgSecondary)
+            Gap(24)
+            // 개인정보 안내: 동의 체크 없이 읽기만 해요
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MumchitColors.Gray50).padding(16.dp)) {
+                Text(stringResource(R.string.privacy_head), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Gap(12)
+                PrivacyLine(stringResource(R.string.privacy_what_k), stringResource(R.string.privacy_what_v))
+                PrivacyLine(stringResource(R.string.privacy_why_k), stringResource(R.string.privacy_why_v))
+                PrivacyLine(stringResource(R.string.privacy_keep_k), stringResource(R.string.privacy_keep_v))
+                Gap(4)
+                Text(stringResource(R.string.privacy_not), fontSize = 13.sp, lineHeight = 20.sp, color = MumchitColors.FgTertiary)
+                Gap(4)
+                Row(Modifier.clip(RoundedCornerShape(8.dp)).clickable { viewing = LegalDoc.Privacy }.padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.privacy_more), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = MumchitColors.SkyText)
+                    app.mumchit.core.design.UiIcon(app.mumchit.core.design.MIcon.ChevronRight, MumchitColors.SkyText, size = 16.dp)
                 }
-                Gap(20)
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable {
-                    val v = !all; age = v; terms = v; marketing = v
-                }.padding(vertical = 12.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.padding(horizontal = 12.dp)) { UiCheckbox(all, round = true) }
-                    Text(stringResource(R.string.terms_all), fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                }
-                Box(Modifier.fillMaxWidth().padding(horizontal = 4.dp).height(1.dp).background(Color(0xFFE9EBEE)))
             }
-            TermRow(stringResource(R.string.term_age), true, age) { age = !age }
-            TermRow(stringResource(R.string.term_service), true, terms, onView = { viewing = LegalDoc.Terms }) { terms = !terms }
-            TermRow(stringResource(R.string.term_marketing), false, marketing) { marketing = !marketing }
-            Text(stringResource(R.string.terms_note), fontSize = 13.sp, lineHeight = 20.sp, color = MumchitColors.FgTertiary, modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
+            Gap(24)
+            // 필수 항목: 체크박스 없이 목록으로 보여 주고, 아래 버튼 한 번으로 동의해요
+            Text(stringResource(R.string.terms_required_head), fontSize = 14.sp, color = MumchitColors.FgTertiary)
+            Gap(4)
+            RequiredRow(stringResource(R.string.term_age))
+            RequiredRow(stringResource(R.string.term_service)) { viewing = LegalDoc.Terms }
+            Gap(16)
+            // 선택 항목: 줄 전체를 눌러 켜고 꺼요. 기본은 꺼져 있어요(광고성 정보는 직접 동의해야 해요).
+            Text(stringResource(R.string.terms_optional_head), fontSize = 14.sp, color = MumchitColors.FgTertiary)
+            Gap(4)
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { marketing = !marketing }.padding(vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.padding(end = 12.dp)) { UiCheckbox(marketing) }
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.term_marketing), fontSize = 15.sp)
+                    Text(stringResource(R.string.term_marketing_detail), fontSize = 13.sp, lineHeight = 19.sp, color = MumchitColors.FgTertiary)
+                }
+            }
+            Gap(16)
         }
-        Box(Modifier.padding(16.dp)) {
+        Column(Modifier.padding(16.dp)) {
+            Text(stringResource(R.string.terms_button_note), fontSize = 13.sp, lineHeight = 19.sp, color = MumchitColors.FgTertiary,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            Gap(10)
             UiButton(stringResource(R.string.terms_next), {
                 val v = AccountRepository.TERMS_VERSION
                 // privacy_notice: 개인정보 안내를 보여 준 기록이에요(동의가 아니에요)
-                onAgree(listOf(Consent("age14", v, age), Consent("terms", v, terms), Consent("privacy_notice", v, true), Consent("marketing", v, marketing)))
-            }, enabled = required)
+                onAgree(listOf(Consent("age14", v, true), Consent("terms", v, true), Consent("privacy_notice", v, true), Consent("marketing", v, marketing)))
+            })
+        }
+    }
+}
+
+@Composable
+private fun RequiredRow(label: String, onView: (() -> Unit)? = null) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).let { if (onView != null) it.clickable(onClick = onView) else it }
+        .padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        app.mumchit.core.design.UiIcon(app.mumchit.core.design.MIcon.Check, MumchitColors.SkyText, size = 20.dp)
+        Text(label, fontSize = 15.sp, modifier = Modifier.weight(1f).padding(start = 12.dp))
+        if (onView != null) {
+            Text(stringResource(R.string.terms_view), fontSize = 13.sp, color = MumchitColors.FgTertiary)
+            app.mumchit.core.design.UiIcon(app.mumchit.core.design.MIcon.ChevronRight, MumchitColors.FgTertiary, size = 18.dp)
         }
     }
 }
@@ -294,19 +311,6 @@ private fun PrivacyLine(key: String, value: String) {
     Row(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
         Text(key, fontSize = 14.sp, lineHeight = 21.sp, color = MumchitColors.FgTertiary, modifier = Modifier.width(64.dp))
         Text(value, fontSize = 14.sp, lineHeight = 21.sp, modifier = Modifier.weight(1f))
-    }
-}
-
-@Composable
-private fun TermRow(label: String, required: Boolean, on: Boolean, onView: (() -> Unit)? = null, onToggle: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = onToggle).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.padding(start = 4.dp, end = 12.dp)) { UiCheckbox(on) }
-        Text(stringResource(if (required) R.string.required else R.string.optional), fontSize = 14.sp,
-            color = if (required) MumchitColors.SkyText else MumchitColors.FgTertiary, modifier = Modifier.padding(end = 6.dp))
-        Text(label, fontSize = 15.sp, modifier = Modifier.weight(1f))
-        if (onView != null) Box(Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).clickable(onClick = onView), contentAlignment = Alignment.Center) {
-            app.mumchit.core.design.UiIcon(app.mumchit.core.design.MIcon.ChevronRight, MumchitColors.FgTertiary, size = 20.dp)
-        }
     }
 }
 
