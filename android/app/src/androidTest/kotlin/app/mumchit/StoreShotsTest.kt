@@ -12,6 +12,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import app.mumchit.core.account.Challenge
@@ -31,7 +32,6 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import kotlin.time.Clock
@@ -49,6 +49,17 @@ class StoreShotsTest {
         device.executeShellCommand("screencap -p /data/local/tmp/store_$name.png")
     }
 
+    /** 에뮬레이터가 막 켜졌을 때 뜨는 시스템 창을 닫으면서 글자가 보일 때까지 기다려요. 안 보이면 그때 화면을 남겨요. */
+    private fun waitFor(name: String, sel: BySelector) {
+        repeat(20) {
+            if (device.wait(Until.hasObject(sel), 1_500)) return
+            device.findObject(By.res("android:id/aerr_wait"))?.click()
+        }
+        shot("fail_$name")
+        val out = java.io.ByteArrayOutputStream().also { device.dumpWindowHierarchy(it) }.toString()
+        throw AssertionError("$name: " + Regex("(text|package)=\"([^\"]+)\"").findAll(out).map { it.groupValues[2] }.distinct().joinToString(" / ").take(1500))
+    }
+
     @Test fun intervention() {
         val pkg = "example.video"
         val day = EngineRuntime.get(ctx).todayKey()
@@ -63,10 +74,10 @@ class StoreShotsTest {
         }
         Thread.sleep(2_000)
         ctx.startActivity(InterventionActivity.intent(ctx, pkg, null, Method.TYPING, timeUp = false).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        assertTrue(device.wait(Until.hasObject(By.text(ctx.getString(R.string.give_up))), 20_000))
+        waitFor("entry", By.text(ctx.getString(R.string.give_up)))
         shot("entry")
         device.findObject(By.text(ctx.getString(R.string.open_anyway))).click()
-        assertTrue(device.wait(Until.hasObject(By.text(ctx.getString(R.string.typing_done))), 10_000))
+        waitFor("typing", By.text(ctx.getString(R.string.typing_done)))
         shot("typing")
         // 한 글자씩 따라 쓰는 중인 모습
         val target = "지금 이걸 열면"
@@ -91,7 +102,7 @@ class StoreShotsTest {
                     }
                 }
             }
-            assertTrue(device.wait(Until.hasObject(By.textContains("민지")), 10_000))
+            waitFor("challenge", By.textContains("민지"))
             shot("challenge")
         }
     }
