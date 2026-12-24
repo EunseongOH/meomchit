@@ -9,7 +9,6 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
-import android.widget.Toast
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -28,6 +27,8 @@ class MumchitAccessibilityService : AccessibilityService() {
     private val screenOff = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) = tracker.onScreenOff()
     }
+
+    private val passToast by lazy { PassToast(this) }
 
     /** 키보드 창도 앱이 바뀐 것처럼 신호가 와요. 키보드는 앞에 나온 앱으로 보지 않아요. */
     private var keyboards: Set<String> = emptySet()
@@ -53,6 +54,7 @@ class MumchitAccessibilityService : AccessibilityService() {
         instance = null
         runCatching { unregisterReceiver(screenOff) } // 연결되기 전에 끝나면 등록한 적이 없어요
         app.mumchit.core.data.DiagLog.add(this, "service destroyed")
+        passToast.remove()
         super.onDestroy()
     }
 
@@ -93,6 +95,7 @@ class MumchitAccessibilityService : AccessibilityService() {
     }
 
     private suspend fun act(pkg: String, decision: Decision) {
+        passToast.hideUnlessFor(pkg)
         when (decision) {
             Decision.Ignore -> Unit
             is Decision.Allow -> {
@@ -101,12 +104,12 @@ class MumchitAccessibilityService : AccessibilityService() {
                 runtime.clearLeft(pkg)
                 decision.outcome?.let { runtime.record(pkg, it) }
                 if (decision.toast && runtime.app(pkg)?.notifyFree != false) {
-                    val left = runtime.freeOpensLeftNow(pkg)
-                    Toast.makeText(this, getString(R.string.free_open_left, left), Toast.LENGTH_SHORT).show()
+                    passToast.show(pkg, runtime.label(pkg), nth = runtime.today(pkg).attempts, left = runtime.freeOpensLeftNow(pkg))
                 }
                 schedulePassCheck(pkg)
             }
             is Decision.Intervene -> {
+                passToast.remove() // 멈칫 화면을 가리지 않게요
                 val id = runtime.record(pkg, Outcome.PENDING, decision.method)
                 startActivity(InterventionActivity.intent(this, pkg, id, decision.method, timeUp = false))
             }

@@ -12,7 +12,9 @@ import androidx.test.uiautomator.UiScrollable
 import androidx.test.uiautomator.UiSelector
 import androidx.test.uiautomator.Until
 import app.mumchit.core.data.MumchitDatabase
+import app.mumchit.core.data.RestrictedAppEntity
 import app.mumchit.engine.EngineRuntime
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
 import org.junit.BeforeClass
@@ -55,6 +57,8 @@ class FlowsE2ETest {
             shell("dumpsys deviceidle whitelist +$PKG")
             shell("settings put secure enabled_accessibility_services $PKG/app.mumchit.engine.MumchitAccessibilityService")
             shell("settings put secure accessibility_enabled 1")
+            // 그냥 열림 알림은 2초만 떠요. 느린 에뮬레이터에서도 볼 수 있게 접근성의 안내 시간을 늘려 둬요.
+            shell("settings put secure accessibility_non_interactive_ui_timeout_ms 15000")
             Thread.sleep(3_000)
         }
     }
@@ -130,6 +134,10 @@ class FlowsE2ETest {
 
     private fun back() { device.pressBack(); device.waitForIdle(); Thread.sleep(600) }
 
+    /** 창 목록에서 그냥 열림 알림 창 부분. 없으면 빈 글이에요. */
+    private fun passToastWindow(): String = shell("dumpsys window windows").split(Regex("(?m)^  Window #"))
+        .firstOrNull { "MumchitPassToast" in it.lineSequence().first() }.orEmpty()
+
     private fun openMumchit() {
         repeat(3) { dismissSystemDialogs() }
         ctx.startActivity(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
@@ -203,6 +211,43 @@ class FlowsE2ETest {
         val after = runBlocking { MumchitDatabase.get(ctx).attempts().forApp(TARGET, today, today) }
         assertTrue("쓰는 중에 시도가 늘었어요: ${before.size} -> ${after.size}\n${app.mumchit.core.data.DiagLog.report(ctx)}", before.size == after.size)
         device.pressHome()
+
+        // 3-2. 그냥 열기 규칙이면 멈칫 화면 없이 열리고, 위쪽에 쉼이 알림(PassToast)이 떠요
+        Thread.sleep(3_000)
+        for ((shot, left, message) in listOf(
+            Triple("left", 1, s(Eng.string.pass_toast_left, 1)),
+            Triple("last", 0, s(Eng.string.pass_toast_last)),
+        )) {
+            device.pressHome()
+            Thread.sleep(1_000)
+            // 이번에 열고 나면 딱 left번 남게 맞춰요. 앞에서 몇 번 열었는지에 기대지 않아요.
+            runBlocking {
+                val db = MumchitDatabase.get(ctx)
+                val used = db.attempts().forApp(TARGET, today, today).count { it.outcome == "FREE_OPEN" }
+                val rule = db.restrictedApps().observe(TARGET).first()!!
+                db.restrictedApps().upsert(rule.copy(rule = RestrictedAppEntity.RULE_N_FREE, freeN = used + 1 + left))
+            }
+            Thread.sleep(2_000)
+            // 방금 나온 앱은 봐주기 시간이라 다시 세지 않아요. 기다리는 대신 나간 기록을 지워요.
+            EngineRuntime.get(ctx).clearLeft(TARGET)
+            val open = Runnable { ctx.startActivity(pm.getLaunchIntentForPackage(TARGET)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            // 누를 수 없는 창이라 UiAutomator의 화면 목록에는 없어요. 문구는 읽어 주기 신호로, 자리는 창 목록으로 확인해요.
+            try {
+                InstrumentationRegistry.getInstrumentation().getUiAutomation(FLAGS)
+                    .executeAndWaitForEvent(open, { e -> e.packageName == PKG && e.text.any { it.toString() == message } }, 20_000)
+            } catch (e: java.util.concurrent.TimeoutException) {
+                throw AssertionError("그냥 열림 알림이 안 떴어요: $message\n[판정 기록]\n${app.mumchit.core.data.DiagLog.report(ctx)}\n[오류 기록]\n${app.mumchit.core.data.CrashLog.read(ctx)}", e)
+            }
+            Thread.sleep(500) // 나타나는 움직임이 끝날 때까지
+            val window = passToastWindow()
+            val bottom = Regex("""\bframe=\[\d+,\d+]\[\d+,(\d+)]""").find(window)?.groupValues?.get(1)?.toInt()
+            assertTrue("알림은 화면 위쪽에 떠요:\n$window", bottom != null && bottom < device.displayHeight / 4)
+            shell("screencap -p /data/local/tmp/pass_toast_$shot.png")
+        }
+        device.pressHome()
+        val end = System.currentTimeMillis() + 5_000
+        while (passToastWindow().isNotEmpty() && System.currentTimeMillis() < end) Thread.sleep(300)
+        assertTrue("앱에서 나가면 알림도 사라져요", passToastWindow().isEmpty())
 
         // 4. 멈칫으로 돌아와서 탭과 화면을 모두 열어 봐요(꺼지지 않는지)
         Thread.sleep(3_000)
