@@ -658,6 +658,20 @@ internal fun ChallengeLinkShareScreen(share: LinkShare, onDone: () -> Unit) {
         url = share.url,
     )
     var sending by remember { mutableStateOf(false) }
+    // 링크를 만들자마자 카드 이미지를 그려 올려요. 메신저가 링크를 읽기 전에 올라가 있어야 미리보기에 나와요.
+    val social = remember { app.mumchit.core.account.SocialRepository.get(context) }
+    var cardUrl by remember(share.url) { mutableStateOf<String?>(null) }
+    var cardReady by remember(share.url) { mutableStateOf(false) }
+    LaunchedEffect(share.url) {
+        val code = share.url.trimEnd('/').substringAfterLast('/')
+        cardUrl = kotlinx.coroutines.withTimeoutOrNull(6_000) {
+            runCatching {
+                val jpeg = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { SharePreview.jpeg(context, card.line1, card.line2) }
+                social.uploadInviteCard(code, jpeg)
+            }.getOrNull()
+        }
+        cardReady = true
+    }
     Column(Modifier.fillMaxSize()) {
         UiTopNav(onBack = onDone, title = stringResource(R.string.link_share_nav))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
@@ -683,16 +697,16 @@ internal fun ChallengeLinkShareScreen(share: LinkShare, onDone: () -> Unit) {
                 sending = true
                 scope.launch {
                     // 공식 SDK로 미리보기 카드를 보내요. 안 되면 글과 링크만 카카오톡으로 넘겨요.
-                    if (!shareToKakao(context, card)) send("com.kakao.talk")
+                    if (!shareToKakao(context, card, cardUrl)) send("com.kakao.talk")
                     sending = false
                 }
-            }, enabled = !sending)
+            }, enabled = !sending && cardReady, loading = !cardReady || sending)
             UiButton(stringResource(R.string.link_copy), {
                 val cm = context.getSystemService(android.content.ClipboardManager::class.java)
                 cm.setPrimaryClip(android.content.ClipData.newPlainText("mumchit", text))
                 notice = copied
             }, variant = ButtonVariant.WEAK)
-            UiButton(stringResource(R.string.link_other), { send(null) }, variant = ButtonVariant.WEAK)
+            UiButton(stringResource(R.string.link_other), { send(null) }, variant = ButtonVariant.WEAK, enabled = cardReady)
             UiButton(stringResource(R.string.done), onDone, variant = ButtonVariant.GHOST, large = false)
         }
     }

@@ -138,6 +138,12 @@ fun SettingsScreen(
                     "hidden" -> R.string.visibility_hidden_short
                     else -> R.string.visibility_challenge_short
                 }), onClick = onVisibility)
+                // 혜택 소식(광고성 알림) 받기. 끄면 바로 서버에 철회를 남겨요. 도전과 응원 알림과는 상관없어요.
+                val marketing by account.marketing.collectAsState(initial = false)
+                var marketingError by remember { mutableStateOf(false) }
+                UiSwitchRow(stringResource(R.string.marketing_title), stringResource(if (marketingError) R.string.marketing_failed else R.string.marketing_detail), marketing) { on ->
+                    scope.launch { marketingError = runCatching { account.setMarketing(on) }.isFailure }
+                }
             } else {
                 UiListRow(stringResource(R.string.login_row), stringResource(R.string.login_row_detail), stringResource(R.string.login_none), onLogin)
             }
