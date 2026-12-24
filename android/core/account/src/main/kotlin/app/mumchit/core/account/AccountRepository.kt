@@ -16,6 +16,8 @@ import io.github.jan.supabase.auth.status.SessionStatus
 import io.github.jan.supabase.auth.user.UserSession
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.postgrest.Postgrest
+import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.postgrest.query.Order
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.request.get
@@ -33,6 +35,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -44,6 +48,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import java.util.UUID
+import kotlin.time.Instant
 
 /** 서버가 돌려준 오류. code는 개발 스펙 10장의 오류 코드예요. */
 class ApiException(val code: String, val status: Int) : Exception(code)
@@ -60,6 +65,13 @@ data class BackupInfo(val createdAt: String, val days: Int?, val apps: Int?)
 
 data class Consent(val item: String, val version: String, val agreed: Boolean)
 
+/** 내 정보 내려받기 요청. 준비되면 7일 동안 받을 수 있어요. */
+@Serializable
+data class ExportRequest(val status: String, @SerialName("expires_at") val expiresAt: String? = null) {
+    fun isReady(now: Instant): Boolean = status == "ready" && expiresAt != null && Instant.parse(expiresAt) > now
+    val isPreparing: Boolean get() = status == "queued" || status == "working"
+}
+
 enum class LoginProvider { KAKAO, NAVER, GOOGLE }
 
 private val Context.accountStore by preferencesDataStore(name = "account")
@@ -73,6 +85,7 @@ class AccountRepository private constructor(private val context: Context) {
     private val providerKey = stringPreferencesKey("provider")
     private val deviceKey = stringPreferencesKey("device_id")
     private val nicknameKey = stringPreferencesKey("nickname")
+    private val marketingKey = androidx.datastore.preferences.core.booleanPreferencesKey("marketing")
     private val lastBackupKey = longPreferencesKey("last_backup_at")
     private val lastBackupSizeKey = longPreferencesKey("last_backup_size")
     private val autoBackupKey = booleanPreferencesKey("auto_backup")
@@ -123,6 +136,14 @@ class AccountRepository private constructor(private val context: Context) {
         if (visibility != null) context.accountStore.edit { it[visibilityKey] = visibility }
     }
 
+    /** 혜택 소식(광고성 알림) 받기. 서버에 남긴 마지막 동의나 철회를 기기에도 둬요. */
+    val marketing: Flow<Boolean> = context.accountStore.data.map { it[marketingKey] ?: false }
+
+    suspend fun setMarketing(on: Boolean) {
+        call("settings-update", buildJsonObject { put("marketing", on) })
+        context.accountStore.edit { it[marketingKey] = on }
+    }
+
     suspend fun setAutoBackup(on: Boolean) { context.accountStore.edit { it[autoBackupKey] = on } }
     suspend fun clearOtherDevice() { context.accountStore.edit { it.remove(otherDeviceKey) } }
 
@@ -158,6 +179,20 @@ class AccountRepository private constructor(private val context: Context) {
     /** 내 정보 내려받기 예약. 30일 안에 다시 하면 ApiException(EXPORT_COOLDOWN) */
     suspend fun requestExport() {
         call("export-request", buildJsonObject { })
+    }
+
+    /** 가장 최근 내려받기 요청. 없으면 null */
+    suspend fun latestExport(): ExportRequest? = requireClient().from("export_requests").select {
+        order("created_at", Order.DESCENDING)
+        limit(1)
+    }.decodeList<ExportRequest>().firstOrNull()
+
+    /** 준비된 내 정보 파일(zip) 받기. 없거나 7일이 지났으면 ApiException(NO_EXPORT) */
+    suspend fun downloadExport(): ByteArray {
+        val url = call("export-download-url", buildJsonObject { }).string("signed_url") ?: throw ApiException("NO_EXPORT", 404)
+        val get = http.get(url)
+        if (!get.status.isSuccess()) throw ApiException("NO_EXPORT", get.status.value)
+        return get.readRawBytes()
     }
 
     /** 살아 있음 신호. 기록 기기가 아니면 다른 휴대폰 로그인으로 표시해요. */
@@ -234,6 +269,7 @@ class AccountRepository private constructor(private val context: Context) {
                 }
             })
         })
+        consents.firstOrNull { it.item == "marketing" }?.let { c -> context.accountStore.edit { it[marketingKey] = c.agreed } }
         return registerDevice()
     }
 
@@ -252,6 +288,7 @@ class AccountRepository private constructor(private val context: Context) {
             )
         }
         res.string("nickname")?.let { n -> context.accountStore.edit { it[nicknameKey] = n } }
+        res["marketing"]?.jsonPrimitive?.contentOrNull?.toBooleanStrictOrNull()?.let { m -> context.accountStore.edit { it[marketingKey] = m } }
         context.accountStore.edit { it.remove(otherDeviceKey) }
         return AfterLogin.Ready(backup)
     }
@@ -261,6 +298,7 @@ class AccountRepository private constructor(private val context: Context) {
         context.accountStore.edit {
             it.remove(providerKey)
             it.remove(nicknameKey)
+            it.remove(marketingKey)
         }
     }
 
