@@ -31,6 +31,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.mumchit.core.data.EntitlementRepository
 import app.mumchit.core.data.MumchitDatabase
 import app.mumchit.core.data.RestrictedAppEntity
 import app.mumchit.core.data.RuleDiff
@@ -50,6 +51,8 @@ import app.mumchit.core.design.UiSelectCard
 import app.mumchit.core.design.UiStepper
 import app.mumchit.core.design.UiSwitchRow
 import app.mumchit.core.design.UiTopNav
+import app.mumchit.core.model.entitlement.Feature
+import app.mumchit.core.model.entitlement.GateResult
 import app.mumchit.engine.EngineRuntime
 import app.mumchit.engine.TypeToConfirm
 import kotlinx.coroutines.flow.first
@@ -205,8 +208,8 @@ fun AppRuleScreen(pkg: String, onBack: () -> Unit, onWindows: () -> Unit, onRemo
     }
 
     when (sheet) {
-        Sheet.SOURCE -> SourceSheet(d, onDismiss = { sheet = null }) { mine, def ->
-            draft = d.copy(sourceMine = mine, sourceDefault = def); sheet = null
+        Sheet.SOURCE -> SourceSheet(d, onDismiss = { sheet = null }) { mine, def, eng ->
+            draft = d.copy(sourceMine = mine, sourceDefault = def, sourceEnglish = eng); sheet = null
         }
         Sheet.MEDITATION -> UiOptionSheet(
             stringResource(R.string.opt_meditation), stringResource(R.string.opt_meditation_desc),
@@ -241,6 +244,7 @@ private fun Divider() {
 private fun sourceText(d: RestrictedAppEntity): String = listOfNotNull(
     if (d.sourceMine) stringResource(R.string.source_mine) else null,
     if (d.sourceDefault) stringResource(R.string.source_default) else null,
+    if (d.sourceEnglish) stringResource(R.string.source_english) else null,
 ).joinToString(", ")
 
 @Composable
@@ -258,22 +262,30 @@ internal fun reentryText(sec: Int): String = when (sec) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SourceSheet(d: RestrictedAppEntity, onDismiss: () -> Unit, onSave: (Boolean, Boolean) -> Unit) {
+private fun SourceSheet(d: RestrictedAppEntity, onDismiss: () -> Unit, onSave: (Boolean, Boolean, Boolean) -> Unit) {
     var mine by remember { mutableStateOf(d.sourceMine) }
     var def by remember { mutableStateOf(d.sourceDefault) }
+    var eng by remember { mutableStateOf(d.sourceEnglish) }
+    val context = LocalContext.current
+    val englishOpen = remember { EntitlementRepository.get(context).gate().check(Feature.ENGLISH_SENTENCES) == GateResult.Allowed }
     MumchitSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
             Text(stringResource(R.string.opt_source), fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Gap(6)
             Text(stringResource(R.string.opt_source_desc), fontSize = 14.sp, color = MumchitColors.FgSecondary)
             Gap(12)
-            UiSelectCard(stringResource(R.string.source_mine), { if (def || !mine) mine = !mine }, on = mine, mode = SelectMode.CHECK,
+            UiSelectCard(stringResource(R.string.source_mine), { if (def || eng || !mine) mine = !mine }, on = mine, mode = SelectMode.CHECK,
                 detail = stringResource(R.string.source_mine_detail))
             Gap(8)
-            UiSelectCard(stringResource(R.string.source_default), { if (mine || !def) def = !def }, on = def, mode = SelectMode.CHECK,
+            UiSelectCard(stringResource(R.string.source_default), { if (mine || eng || !def) def = !def }, on = def, mode = SelectMode.CHECK,
                 detail = stringResource(R.string.source_default_detail))
+            if (englishOpen || eng) {
+                Gap(8)
+                UiSelectCard(stringResource(R.string.source_english), { if (mine || def || !eng) eng = !eng }, on = eng, mode = SelectMode.CHECK,
+                    detail = stringResource(R.string.source_english_detail))
+            }
             Gap(16)
-            UiButton(stringResource(R.string.save), { onSave(mine, def) }, enabled = mine || def)
+            UiButton(stringResource(R.string.save), { onSave(mine, def, eng) }, enabled = mine || def || eng)
         }
     }
 }

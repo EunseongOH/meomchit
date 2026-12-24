@@ -40,6 +40,8 @@ jobs:
             adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             adb shell am instrument -w -r app.mumchit.test/androidx.test.runner.AndroidJUnitRunner | tee instrument.txt
             adb exec-out screencap -p > last.png || true
+            adb pull /data/local/tmp/pass_toast_left.png . || true
+            adb pull /data/local/tmp/pass_toast_last.png . || true
             adb logcat -d > logcat.txt || true
             grep -q "FAILURES!!!\|INSTRUMENTATION_FAILED\|Process crashed" instrument.txt && exit 1 || grep -q "OK (" instrument.txt
       - if: always()
@@ -49,5 +51,6 @@ jobs:
           path: |
             android/instrument.txt
             android/last.png
+            android/pass_toast_*.png
             android/logcat.txt
           retention-days: 7

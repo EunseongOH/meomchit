@@ -31,7 +31,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -90,10 +89,11 @@ class InterventionActivity : ComponentActivity() {
             MumchitTheme {
                 Surface(Modifier.fillMaxSize()) {
                     var today by remember { mutableStateOf<EngineRuntime.Today?>(null) }
-                    val defaults = stringArrayResource(R.array.default_sentences).toList()
                     var task by remember { mutableStateOf<EngineRuntime.Task?>(null) }
                     LaunchedEffect(Unit) {
-                        task = if (preview) EngineRuntime.Task(defaults.random(), app?.meditationSec ?: 60) else runtime.taskFor(pkg, defaults)
+                        task = if (preview) SentenceBook.get(this@InterventionActivity).default.random().let {
+                            EngineRuntime.Task(it.text, app?.meditationSec ?: 60, sources = listOfNotNull(it.source))
+                        } else runtime.taskFor(pkg)
                         if (!preview) today = runtime.today(pkg)
                     }
                     InterventionFlow(
@@ -149,6 +149,16 @@ class InterventionActivity : ComponentActivity() {
     private fun giveUpNow() {
         markGaveUp()
         goHome()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (!preview && ::pkg.isInitialized) MumchitAccessibilityService.instance?.onInterventionShown(pkg)
+    }
+
+    override fun onPause() {
+        super.onPause()
+        if (!preview && ::pkg.isInitialized) MumchitAccessibilityService.instance?.onInterventionHidden(pkg)
     }
 
     override fun onStop() {
@@ -271,7 +281,7 @@ private fun InterventionFlow(
             }
             Step.TASK -> when {
                 task == null -> Unit
-                method == Method.TYPING -> TypingTask(task.sentence, task.cheer, onDone = afterTask)
+                method == Method.TYPING -> TypingTask(task.sentence, task.sources, task.meanings, task.cheer, onDone = afterTask)
                 else -> MeditationTask(task.meditationSec, onDone = afterTask)
             }
             Step.TIME -> {
@@ -302,7 +312,7 @@ private fun InterventionFlow(
 }
 
 @Composable
-private fun TypingTask(sentence: String, cheer: app.mumchit.core.data.CheerCache?, onDone: () -> Unit) {
+private fun TypingTask(sentence: String, sources: List<String>, meanings: List<String>, cheer: app.mumchit.core.data.CheerCache?, onDone: () -> Unit) {
     var typed by remember { mutableStateOf("") }
     var menu by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<Int?>(null) }
@@ -333,6 +343,14 @@ private fun TypingTask(sentence: String, cheer: app.mumchit.core.data.CheerCache
     Gap(12)
     // 기능 명세 4.3: 40자까지 22sp, 넘으면 18sp, 최대 7줄
     Text(sentence, fontSize = if (sentence.length <= 40) 22.sp else 18.sp, fontWeight = FontWeight.Bold, maxLines = 7, textAlign = TextAlign.Center)
+    if (meanings.isNotEmpty()) {
+        Gap(8)
+        Text(meanings.joinToString(" "), fontSize = 14.sp, color = MumchitColors.FgSecondary, textAlign = TextAlign.Center)
+    }
+    if (sources.isNotEmpty()) {
+        Gap(8)
+        sources.forEach { Text(it, fontSize = 13.sp, color = MumchitColors.FgTertiary, textAlign = TextAlign.Center) }
+    }
     Gap(20)
     OutlinedTextField(
         value = typed,

@@ -2,11 +2,16 @@ package app.mumchit.core.data
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
 
 class BackupCodecTest {
     @Test fun `백업은 gzip으로 담았다가 그대로 꺼내요`() {
         val file = BackupCodec.fromEntities(
-            apps = listOf(RestrictedAppEntity(pkg = "insta", label = "인스타그램", addedAt = 1)),
+            apps = listOf(RestrictedAppEntity(pkg = "insta", label = "인스타그램", addedAt = 1, sourceEnglish = true)),
             attempts = listOf(
                 AttemptEntity("1", "insta", 10, "2026-12-18", "GAVE_UP"),
                 AttemptEntity("2", "insta", 20, "2026-12-19", "FREE_OPEN"),
@@ -22,5 +27,30 @@ class BackupCodecTest {
         assertEquals(2, back.attempts.size) // PENDING은 빼요
         assertEquals(2, back.dayCount)
         assertEquals(180, back.dayStartMin)
+        assertEquals(true, back.apps.single().sourceEnglish)
+    }
+
+    @Test fun `영어 문장 모음이 없던 때의 백업도 읽어요`() {
+        val file = BackupCodec.fromEntities(listOf(RestrictedAppEntity(pkg = "a", label = "A", addedAt = 1)),
+            emptyList(), emptyList(), emptyList(), Settings(), now = 1)
+        val old = BackupCodec.toJson(file).replace(",\"sourceEnglish\":false", "")
+        assertEquals(false, "sourceEnglish" in old)
+        val gz = ByteArrayOutputStream().also { out -> java.util.zip.GZIPOutputStream(out).use { it.write(old.toByteArray()) } }.toByteArray()
+        assertEquals(file, BackupCodec.decode(gz))
+    }
+
+    @Test fun `내 정보 파일은 서버 파일에 휴대폰 기록을 더해요`() {
+        val server = ByteArrayOutputStream().also { out ->
+            ZipOutputStream(out).use { it.putNextEntry(ZipEntry("account.json")); it.write("{}".toByteArray()); it.closeEntry() }
+        }.toByteArray()
+        val phone = BackupCodec.fromEntities(emptyList(), listOf(AttemptEntity("1", "insta", 10, "2026-12-18", "GAVE_UP")),
+            emptyList(), emptyList(), Settings(), now = 99)
+        val files = mutableMapOf<String, String>()
+        ZipInputStream(ByteArrayInputStream(ExportZip.withPhoneRecords(server, phone))).use { zip ->
+            while (true) { val e = zip.nextEntry ?: break; files[e.name] = zip.readBytes().decodeToString() }
+        }
+        assertEquals(setOf("account.json", ExportZip.PHONE_FILE), files.keys)
+        assertEquals("{}", files["account.json"])
+        assertEquals(BackupCodec.toJson(phone), files[ExportZip.PHONE_FILE])
     }
 }

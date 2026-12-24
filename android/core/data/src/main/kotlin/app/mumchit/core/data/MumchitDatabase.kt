@@ -28,9 +28,16 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
     }
 }
 
+/** 3 → 4: 문장 출처에 영어 문장 모음. 처음에는 꺼져 있어요 */
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE restricted_app ADD COLUMN sourceEnglish INTEGER NOT NULL DEFAULT 0")
+    }
+}
+
 @Database(
     entities = [RestrictedAppEntity::class, AttemptEntity::class, TimeWindowEntity::class, SentenceEntity::class],
-    version = 3,
+    version = 4,
     exportSchema = false,
 )
 abstract class MumchitDatabase : RoomDatabase() {
@@ -45,7 +52,7 @@ abstract class MumchitDatabase : RoomDatabase() {
         fun get(context: Context): MumchitDatabase =
             instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(context.applicationContext, MumchitDatabase::class.java, "mumchit.db")
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .build().also { instance = it }
             }
     }

@@ -1,12 +1,15 @@
 package app.mumchit.engine
 
 import android.accessibilityservice.AccessibilityService
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
-import android.widget.Toast
+import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -19,11 +22,13 @@ class MumchitAccessibilityService : AccessibilityService() {
     private lateinit var runtime: EngineRuntime
     private val main = Handler(Looper.getMainLooper())
 
-    private var current: String? = null
-    /** 지금 앞에 있는 앱이 그냥 열렸거나 통과해서 열린 상태인지 */
-    private var currentOpen = false
-    private var lastPkg: String? = null
-    private var lastAt = 0L
+    private val tracker = ForegroundTracker(onLeft = { runtime.markLeft(it) })
+
+    private val screenOff = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) = tracker.onScreenOff()
+    }
+
+    private val passToast by lazy { PassToast(this) }
 
     /** 키보드 창도 앱이 바뀐 것처럼 신호가 와요. 키보드는 앞에 나온 앱으로 보지 않아요. */
     private var keyboards: Set<String> = emptySet()
@@ -31,6 +36,7 @@ class MumchitAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         runtime = EngineRuntime.get(this)
         instance = this
+        ContextCompat.registerReceiver(this, screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF), ContextCompat.RECEIVER_NOT_EXPORTED)
         keyboards = runCatching {
             getSystemService(android.view.inputmethod.InputMethodManager::class.java)
                 .enabledInputMethodList.map { it.packageName }.toSet()
@@ -46,7 +52,9 @@ class MumchitAccessibilityService : AccessibilityService() {
 
     override fun onDestroy() {
         instance = null
+        runCatching { unregisterReceiver(screenOff) } // 연결되기 전에 끝나면 등록한 적이 없어요
         app.mumchit.core.data.DiagLog.add(this, "service destroyed")
+        passToast.remove()
         super.onDestroy()
     }
 
@@ -63,38 +71,45 @@ class MumchitAccessibilityService : AccessibilityService() {
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
         if (pkg == packageName || pkg in ignored || pkg in keyboards) return
-        val t = SystemClock.elapsedRealtime()
-        if (pkg == lastPkg && t - lastAt < 1_000) return // 1초 안 같은 앱은 한 번으로
-        lastPkg = pkg
-        lastAt = t
-        onForeground(pkg)
+        when (tracker.onEvent(pkg, SystemClock.elapsedRealtime())) {
+            ForegroundTracker.Action.IGNORE -> Unit
+            ForegroundTracker.Action.JUDGE -> judge(pkg)
+            ForegroundTracker.Action.RECHECK -> judge(pkg, recheck = true)
+            ForegroundTracker.Action.TIME_UP -> showTimeUp(pkg)
+        }
     }
 
-    private fun onForeground(pkg: String) {
-        val prev = current
-        if (prev != null && prev != pkg && currentOpen) runtime.markLeft(prev)
-        current = pkg
-        currentOpen = false
+    private fun judge(pkg: String, recheck: Boolean = false) {
         runtime.launch {
             val decision = runtime.decideFor(pkg)
-            withContext(Dispatchers.Main) { if (current == pkg) act(pkg, decision) }
+            withContext(Dispatchers.Main) {
+                if (tracker.current != pkg) return@withContext
+                if (recheck) {
+                    // 다시 보는 사이에 이미 멈칫했거나, 열린 이유가 그대로면 그냥 둬요.
+                    if (!tracker.isOpen || tracker.stillAllowed(pkg, decision)) return@withContext
+                    tracker.close()
+                }
+                act(pkg, decision)
+            }
         }
     }
 
     private suspend fun act(pkg: String, decision: Decision) {
+        passToast.hideUnlessFor(pkg)
         when (decision) {
             Decision.Ignore -> Unit
             is Decision.Allow -> {
-                currentOpen = true
+                val until = runtime.passUntil(pkg)?.takeIf { it > SystemClock.elapsedRealtime() }
+                tracker.onAllowed(pkg, decision.outcome, until)
                 runtime.clearLeft(pkg)
                 decision.outcome?.let { runtime.record(pkg, it) }
                 if (decision.toast && runtime.app(pkg)?.notifyFree != false) {
-                    val left = runtime.freeOpensLeftNow(pkg)
-                    Toast.makeText(this, getString(R.string.free_open_left, left), Toast.LENGTH_SHORT).show()
+                    passToast.show(pkg, runtime.label(pkg), nth = runtime.today(pkg).attempts, left = runtime.freeOpensLeftNow(pkg))
                 }
                 schedulePassCheck(pkg)
             }
             is Decision.Intervene -> {
+                passToast.remove() // 멈칫 화면을 가리지 않게요
                 val id = runtime.record(pkg, Outcome.PENDING, decision.method)
                 startActivity(InterventionActivity.intent(this, pkg, id, decision.method, timeUp = false))
             }
@@ -107,29 +122,26 @@ class MumchitAccessibilityService : AccessibilityService() {
         val delay = until - SystemClock.elapsedRealtime()
         if (delay <= 0) return
         main.postDelayed({
-            if (current == pkg && (runtime.passUntil(pkg) ?: 0) <= SystemClock.elapsedRealtime()) {
-                currentOpen = false
-                val method = runtime.app(pkg)?.let { if (it.method == "MEDITATION") Method.MEDITATION else Method.TYPING }
-                    ?: Method.TYPING
-                startActivity(InterventionActivity.intent(this, pkg, attemptId = null, method = method, timeUp = true))
-            }
+            if (tracker.onPassTimer(pkg, SystemClock.elapsedRealtime()) == ForegroundTracker.Action.TIME_UP) showTimeUp(pkg)
         }, delay + 500)
+    }
+
+    private fun showTimeUp(pkg: String) {
+        val method = runtime.app(pkg)?.let { if (it.method == "MEDITATION") Method.MEDITATION else Method.TYPING } ?: Method.TYPING
+        startActivity(InterventionActivity.intent(this, pkg, attemptId = null, method = method, timeUp = true))
     }
 
     /** 멈칫 화면에서 통과하면 불러요. */
     fun onPassed(pkg: String) {
-        if (current == pkg || current == null) {
-            current = pkg
-            currentOpen = true
-        }
+        tracker.onOpenedByUser(pkg, runtime.passUntil(pkg))
         schedulePassCheck(pkg)
     }
 
     /** 급한 일처럼 통과 시간 없이 열었을 때 불러요. 나갔다 오면 봐주기 시간이 적용돼요. */
-    fun onOpened(pkg: String) {
-        current = pkg
-        currentOpen = true
-    }
+    fun onOpened(pkg: String) = tracker.onOpenedByUser(pkg, passUntil = null)
+
+    fun onInterventionShown(pkg: String) = tracker.onInterventionShown(pkg)
+    fun onInterventionHidden(pkg: String) = tracker.onInterventionHidden(pkg)
 
     override fun onInterrupt() = Unit
 

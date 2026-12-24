@@ -56,6 +56,8 @@ class EngineRuntime private constructor(private val appContext: Context) {
         db.timeWindows().observeAll().onEach { list -> windows.value = list.groupBy({ it.pkg }, { it.toModel() }) }.launchIn(scope)
         db.sentences().observeAll().onEach { sentences.value = it }.launchIn(scope)
         settingsStore.cheers.onEach { cheers.value = it }.launchIn(scope)
+        // 멈칫 화면이 뜰 때 파일을 읽느라 늦지 않게 미리 불러 둬요.
+        scope.launch { SentenceBook.get(appContext) }
     }
 
     fun now() = Now(wallMs = System.currentTimeMillis(), elapsedMs = SystemClock.elapsedRealtime())
@@ -128,26 +130,32 @@ class EngineRuntime private constructor(private val appContext: Context) {
     private fun snapshot() = SnapshotState(apps.value, counts.toMap(), session, settings.value.pause, windows.value, settings.value.zoneId, settings.value.challengeApps, settings.value.unlockGrants)
 
     /** 멈칫 화면에 쓸 문장과 명상 길이. 많이 열수록 길어지는 단계를 반영해요. */
-    data class Task(val sentence: String, val meditationSec: Int, val cheer: app.mumchit.core.data.CheerCache? = null)
+    data class Task(val sentence: String, val meditationSec: Int, val cheer: app.mumchit.core.data.CheerCache? = null, val sources: List<String> = emptyList(),
+        /** 영어 문장의 우리말 뜻 */
+        val meanings: List<String> = emptyList())
 
-    suspend fun taskFor(pkg: String, defaults: List<String>): Task = mutex.withLock {
+    suspend fun taskFor(pkg: String): Task = mutex.withLock {
         ensureCounts()
         val a = apps.value[pkg]
+        val book = SentenceBook.get(appContext)
         val step = Escalation.step(snapshot().interventionsToday(pkg), a?.escalate ?: false)
-        val candidates = SentencePick.candidates(pkg, a?.sourceMine ?: true, a?.sourceDefault ?: true, sentences.value, defaults)
+        val pools = SentencePick.pools(pkg, a?.sourceMine ?: true, a?.sourceDefault ?: true, sentences.value, book.default.map { it.text },
+            sourceEnglish = a?.sourceEnglish ?: false, english = book.english.map { it.text })
         val meditation = Escalation.meditationSec(a?.meditationSec ?: 60, step)
         // 도전 중인 앱이면 친구 응원도 번갈아 나와요. 한 문장만 쓰는 단계에서만 섞어요.
         val cheerPool = if (pkg in settings.value.challengeApps && step == 0) cheers.value.filter { it.text !in recent } else emptyList()
-        val useCheer = cheerPool.isNotEmpty() && kotlin.random.Random.nextInt(candidates.size + cheerPool.size) < cheerPool.size
+        val useCheer = cheerPool.isNotEmpty() && kotlin.random.Random.nextInt(pools.size + 1) == 0
         if (useCheer) {
             val c = cheerPool.random()
             rememberSentence(c.text)
             return@withLock Task(sentence = c.text, meditationSec = meditation, cheer = c)
         }
-        val fresh = candidates.filter { it !in recent }.takeIf { it.size >= Escalation.sentenceCount(step) } ?: candidates
-        val sentence = SentencePick.pick(fresh, Escalation.sentenceCount(step))
-        rememberSentence(sentence)
-        Task(sentence = sentence, meditationSec = meditation)
+        val count = Escalation.sentenceCount(step)
+        val picked = SentencePick.pick(SentencePick.fresh(pools, recent, count), count)
+        picked.forEach(::rememberSentence)
+        val fromBook = picked.mapNotNull(book::find)
+        Task(sentence = picked.joinToString(" "), meditationSec = meditation,
+            sources = fromBook.mapNotNull { it.source }.distinct(), meanings = fromBook.mapNotNull { it.meaning })
     }
 
     private fun rememberSentence(text: String) {
