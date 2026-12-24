@@ -13,6 +13,7 @@ export type ErrorCode =
   | "NOT_RECORD_DEVICE"
   | "NO_BACKUP"
   | "EXPORT_COOLDOWN"
+  | "NO_EXPORT"
   | "CONFIRM_MISMATCH"
   | "NAVER_TOKEN_INVALID"
   | "INVITE_EXPIRED"

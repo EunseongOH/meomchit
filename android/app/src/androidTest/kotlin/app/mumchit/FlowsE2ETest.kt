@@ -161,6 +161,28 @@ class FlowsE2ETest {
         val gaveUp = runBlocking { MumchitDatabase.get(ctx).attempts().forApp(TARGET, today, today) }.count { it.outcome == "GAVE_UP" }
         assertTrue("참은 기록이 있어야 해요: $gaveUp", gaveUp >= 1)
 
+        // 3-1. 급한 일로 연 뒤 앱을 계속 쓰면 멈칫 화면이 또 뜨거나 시도가 늘지 않아요
+        Thread.sleep(3_000)
+        device.pressHome()
+        Thread.sleep(1_500)
+        ctx.startActivity(pm.getLaunchIntentForPackage(TARGET)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        find(By.text(giveUp), giveUp, 20_000)
+        val emergency = s(Eng.string.emergency_link, 0).substringBefore("0").trim()
+        clickFresh(By.textContains(emergency), emergency, 10_000)
+        tap(s(Eng.string.emergency_open))
+        Thread.sleep(2_000)
+        val before = runBlocking { MumchitDatabase.get(ctx).attempts().forApp(TARGET, today, today) }
+        assertTrue("급한 일 기록이 있어야 해요", before.any { it.outcome == "EMERGENCY" })
+        // 알림창을 내렸다 올리면 같은 앱의 창 신호가 다시 와요
+        repeat(3) {
+            device.openNotification(); Thread.sleep(1_500)
+            shell("cmd statusbar collapse"); Thread.sleep(1_500)
+        }
+        assertTrue("쓰는 중에 멈칫 화면이 또 떴어요\n${app.mumchit.core.data.DiagLog.report(ctx)}", device.findObject(By.text(giveUp)) == null)
+        val after = runBlocking { MumchitDatabase.get(ctx).attempts().forApp(TARGET, today, today) }
+        assertTrue("쓰는 중에 시도가 늘었어요: ${before.size} -> ${after.size}\n${app.mumchit.core.data.DiagLog.report(ctx)}", before.size == after.size)
+        device.pressHome()
+
         // 4. 멈칫으로 돌아와서 탭과 화면을 모두 열어 봐요(꺼지지 않는지)
         Thread.sleep(3_000)
         openMumchit()
