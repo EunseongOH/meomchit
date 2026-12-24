@@ -38,7 +38,7 @@
 | `Records` | 기록 |
 | `AppRule` | 앱 상세 · 규칙 |
 | `LoosenConfirm` | 제한 끄기 전 확인 |
-| `Sentences` | 문장 |
+| `Sentences` | 문장 (미리보기, 내 문장과 문장 모음 켜고 끄기) |
 | `Settings` | 설정 |
 
 ## 3. 개입 (다른 앱 위 오버레이)
@@ -177,7 +177,6 @@
 |---|---|
 | `ChallengeFriendPick` | 도전 친구 고르기 (1명이면 1:1) |
 | `ChallengeFriendPickMany` | 도전 친구 고르기 (2명 이상이면 여럿이) |
-| `OptSentenceSource` | 앱 상세: 문장 출처 |
 | `OptMeditation` | 앱 상세: 명상 길이 |
 | `OptPassTime` | 앱 상세: 통과하면 쓸 시간 |
 | `OptReentry` | 앱 상세: 다시 들어올 때 봐주기 |

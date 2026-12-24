@@ -12,6 +12,7 @@ import androidx.test.uiautomator.UiScrollable
 import androidx.test.uiautomator.UiSelector
 import androidx.test.uiautomator.Until
 import app.mumchit.core.data.MumchitDatabase
+import app.mumchit.core.data.SentencePackId
 import app.mumchit.core.data.RestrictedAppEntity
 import app.mumchit.engine.EngineRuntime
 import kotlinx.coroutines.flow.first
@@ -22,6 +23,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import app.mumchit.feature.onboarding.R as Onb
 import app.mumchit.engine.R as Eng
+import app.mumchit.feature.sentences.R as Sen
 
 /**
  * 기기 E2E. 새로 설치한 앱으로 실제 이용자처럼 끝까지 가요.
@@ -70,7 +72,7 @@ class FlowsE2ETest {
         val book = ctx.resources.openRawResource(Eng.raw.classics).bufferedReader().useLines { app.mumchit.engine.SentenceBook.parse(it) }
         val ms = (System.nanoTime() - start) / 1_000_000.0
         InstrumentationRegistry.getInstrumentation().sendStatus(0, android.os.Bundle().apply { putString("sentence_load_ms", "$ms") })
-        assertTrue(book.default.isNotEmpty() && book.english.isNotEmpty())
+        assertTrue(book[SentencePackId.KOREAN].isNotEmpty() && book[SentencePackId.ENGLISH].isNotEmpty())
         assertTrue("문장 파일을 읽는 데 ${ms}ms 걸렸어요", ms < 1_000)
     }
 
@@ -261,16 +263,14 @@ class FlowsE2ETest {
         tap(ctx.getString(app.mumchit.feature.home.R.string.records_solo))
 
         tap(s(R.string.tab_sentences))
-        tap(ctx.getString(app.mumchit.feature.sentences.R.string.pack_default))   // PackDetail
-        waitText(ctx.getString(app.mumchit.feature.sentences.R.string.pack_how))   // 들어간 걸 확인하고
-        back()
-        waitText(s(R.string.tab_friends))                                          // 탭이 보이는 화면으로 돌아왔는지
-
-        scrollTo(s(app.mumchit.feature.sentences.R.string.pack_english))
-        tap(s(app.mumchit.feature.sentences.R.string.pack_english))                // PackDetail, 영어 문장
-        waitText(s(app.mumchit.feature.sentences.R.string.pack_english_how))
-        back()
-        waitText(s(R.string.tab_friends))
+        waitText(s(Sen.string.preview_next))
+        for (pack in listOf(Eng.string.pack_korean, Eng.string.pack_english)) {
+            scrollTo(s(pack))
+            tap(s(pack))                                // PackDetail
+            waitText(s(Sen.string.pack_show))
+            back()
+            waitText(s(R.string.tab_friends))           // 탭이 보이는 화면으로 돌아왔는지
+        }
 
         tap(s(R.string.tab_friends))                   // 로그인 전 친구 탭
         tap(s(R.string.tab_home))

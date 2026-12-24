@@ -6,6 +6,7 @@ import app.mumchit.core.data.AttemptEntity
 import app.mumchit.core.data.MumchitDatabase
 import app.mumchit.core.data.RestrictedAppEntity
 import app.mumchit.core.data.SentenceEntity
+import app.mumchit.core.data.SentencePackId
 import app.mumchit.core.model.TimeWindow
 import app.mumchit.core.data.Settings
 import app.mumchit.core.data.SettingsStore
@@ -139,8 +140,8 @@ class EngineRuntime private constructor(private val appContext: Context) {
         val a = apps.value[pkg]
         val book = SentenceBook.get(appContext)
         val step = Escalation.step(snapshot().interventionsToday(pkg), a?.escalate ?: false)
-        val pools = SentencePick.pools(pkg, a?.sourceMine ?: true, a?.sourceDefault ?: true, sentences.value, book.default.map { it.text },
-            sourceEnglish = a?.sourceEnglish ?: false, english = book.english.map { it.text })
+        val on = SentencePackId.enabled(settings.value.sentencePacks, apps.value.values)
+        val pools = SentencePick.pools(pkg, sentences.value, book.sentences(on).map { it.text }, book[SentencePackId.BASIC].map { it.text })
         val meditation = Escalation.meditationSec(a?.meditationSec ?: 60, step)
         // 도전 중인 앱이면 친구 응원도 번갈아 나와요. 한 문장만 쓰는 단계에서만 섞어요.
         val cheerPool = if (pkg in settings.value.challengeApps && step == 0) cheers.value.filter { it.text !in recent } else emptyList()

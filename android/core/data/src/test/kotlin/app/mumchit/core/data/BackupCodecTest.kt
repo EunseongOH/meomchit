@@ -19,7 +19,7 @@ class BackupCodecTest {
             ),
             windows = listOf(TimeWindowEntity(id = 5, pkg = "insta", days = 31, startMin = 1320, endMin = 420)),
             sentences = listOf(SentenceEntity("s", "지금 이게 제일 중요해?", createdAt = 2)),
-            settings = Settings(dayStartMin = 180, emergencyPerDay = 1, strictMode = true),
+            settings = Settings(dayStartMin = 180, emergencyPerDay = 1, strictMode = true, sentencePacks = setOf("world", "basic")),
             now = 99,
         )
         val back = BackupCodec.decode(BackupCodec.encode(file))
@@ -28,13 +28,14 @@ class BackupCodecTest {
         assertEquals(2, back.dayCount)
         assertEquals(180, back.dayStartMin)
         assertEquals(true, back.apps.single().sourceEnglish)
+        assertEquals(listOf("basic", "world"), back.sentencePacks)
     }
 
     @Test fun `영어 문장 모음이 없던 때의 백업도 읽어요`() {
         val file = BackupCodec.fromEntities(listOf(RestrictedAppEntity(pkg = "a", label = "A", addedAt = 1)),
             emptyList(), emptyList(), emptyList(), Settings(), now = 1)
-        val old = BackupCodec.toJson(file).replace(",\"sourceEnglish\":false", "")
-        assertEquals(false, "sourceEnglish" in old)
+        val old = BackupCodec.toJson(file).replace(",\"sourceEnglish\":false", "").replace(",\"sentencePacks\":null", "")
+        assertEquals(false, "sourceEnglish" in old || "sentencePacks" in old)
         val gz = ByteArrayOutputStream().also { out -> java.util.zip.GZIPOutputStream(out).use { it.write(old.toByteArray()) } }.toByteArray()
         assertEquals(file, BackupCodec.decode(gz))
     }

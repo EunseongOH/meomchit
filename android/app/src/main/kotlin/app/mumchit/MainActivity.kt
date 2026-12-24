@@ -200,7 +200,7 @@ private fun MainTabs(inviteSignal: Int) {
                 SentencesScreen(
                     onAll = { nav.navigate("MySentences") },
                     onWrite = { nav.navigate("SentenceWrite") },
-                    onPack = { english -> nav.navigate("PackDetail?english=$english") },
+                    onPack = { pack -> nav.navigate("PackDetail/${pack.key}") },
                     onEdit = { id -> nav.navigate("SentenceEdit/$id") },
                 )
             }
@@ -208,15 +208,18 @@ private fun MainTabs(inviteSignal: Int) {
                 MySentencesScreen(onBack = { nav.popBackStack() }, onWrite = { nav.navigate("SentenceWrite") },
                     onEdit = { id -> nav.navigate("SentenceEdit/$id") })
             }
-            composable("PackDetail?english={english}") { e ->
-                app.mumchit.feature.sentences.PackDetailScreen(english = e.arguments?.getString("english") == "true") { nav.popBackStack() }
+            composable("PackDetail/{pack}") { e ->
+                val pack = app.mumchit.core.data.SentencePackId.of(e.arguments?.getString("pack")) ?: app.mumchit.core.data.SentencePackId.BASIC
+                app.mumchit.feature.sentences.PackDetailScreen(pack, onBack = { nav.popBackStack() })
             }
             composable("SentenceWrite") { SentenceWriteScreen(id = null, onBack = { nav.popBackStack() }) }
             composable("SentenceEdit/{id}") { e -> SentenceWriteScreen(id = e.arguments?.getString("id"), onBack = { nav.popBackStack() }) }
             composable("AppRule/{pkg}") { e ->
                 val pkg = e.arguments?.getString("pkg").orEmpty()
                 AppRuleScreen(pkg, onBack = { nav.popBackStack() }, onWindows = { nav.navigate("TimeWindows/$pkg") },
-                    onRemove = { nav.navigate("LoosenConfirm/$pkg") }, onUnlockRequest = { nav.navigate("UnlockRequest/$pkg") })
+                    onRemove = { nav.navigate("LoosenConfirm/$pkg") }, onUnlockRequest = { nav.navigate("UnlockRequest/$pkg") },
+                    // 뒤로 가면 보던 앱 상세로 돌아와요.
+                    onSentences = { nav.navigate(Tab.Sentences.route) { launchSingleTop = true } })
             }
             composable("UnlockRequest/{pkg}") { e -> UnlockForAppScreen(e.arguments?.getString("pkg").orEmpty(), onBack = { nav.popBackStack() }) }
             composable("TimeWindows/{pkg}") { e -> TimeWindowsScreen(e.arguments?.getString("pkg").orEmpty(), onBack = { nav.popBackStack() }) }

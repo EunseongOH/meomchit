@@ -31,10 +31,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.mumchit.core.data.EntitlementRepository
 import app.mumchit.core.data.MumchitDatabase
 import app.mumchit.core.data.RestrictedAppEntity
 import app.mumchit.core.data.RuleDiff
+import app.mumchit.core.data.SentenceEntity
+import app.mumchit.core.data.SentencePackId
 import app.mumchit.core.data.Settings
 import app.mumchit.core.data.SettingsStore
 import app.mumchit.core.design.Gap
@@ -51,10 +52,9 @@ import app.mumchit.core.design.UiSelectCard
 import app.mumchit.core.design.UiStepper
 import app.mumchit.core.design.UiSwitchRow
 import app.mumchit.core.design.UiTopNav
-import app.mumchit.core.model.entitlement.Feature
-import app.mumchit.core.model.entitlement.GateResult
 import app.mumchit.engine.EngineRuntime
 import app.mumchit.engine.TypeToConfirm
+import app.mumchit.engine.nameRes
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -69,11 +69,11 @@ internal object AppOptions {
     const val FREE_MAX = 10
 }
 
-private enum class Sheet { SOURCE, MEDITATION, PASS, REENTRY }
+private enum class Sheet { MEDITATION, PASS, REENTRY }
 
 /** AppRule: 앱 상세의 규칙. 바꾼 값은 저장을 눌러야 적용돼요. */
 @Composable
-fun AppRuleScreen(pkg: String, onBack: () -> Unit, onWindows: () -> Unit, onRemove: () -> Unit, onUnlockRequest: () -> Unit = {}) {
+fun AppRuleScreen(pkg: String, onBack: () -> Unit, onWindows: () -> Unit, onRemove: () -> Unit, onUnlockRequest: () -> Unit = {}, onSentences: () -> Unit = {}) {
     val context = LocalContext.current
     val db = remember { MumchitDatabase.get(context) }
     val runtime = remember { EngineRuntime.get(context) }
@@ -90,6 +90,9 @@ fun AppRuleScreen(pkg: String, onBack: () -> Unit, onWindows: () -> Unit, onRemo
     val saved by db.restrictedApps().observe(pkg).collectAsState(initial = null)
     val windows by db.timeWindows().observeFor(pkg).collectAsState(initial = emptyList())
     val attempts by remember { db.attempts().observeDay(runtime.todayKey()) }.collectAsState(initial = emptyList())
+    val apps by db.restrictedApps().observeAll().collectAsState(initial = emptyList())
+    val mine by db.sentences().observeAll().collectAsState(initial = emptyList())
+    val packs = SentencePackId.enabled(settings.sentencePacks, apps)
     var sheet by remember { mutableStateOf<Sheet?>(null) }
     var confirmLoosen by remember { mutableStateOf(false) }
     var lockedNotice by remember { mutableStateOf(false) }
@@ -174,7 +177,7 @@ fun AppRuleScreen(pkg: String, onBack: () -> Unit, onWindows: () -> Unit, onRemo
                     on = meditation, mode = SelectMode.CHECK)
             }
             Gap(8)
-            if (typing) UiListRow(stringResource(R.string.opt_source), value = sourceText(d), onClick = { sheet = Sheet.SOURCE })
+            if (typing) UiListRow(stringResource(R.string.opt_source), detail = sentencesText(pkg, mine, packs), value = stringResource(R.string.opt_source_go), onClick = onSentences)
             if (meditation) UiListRow(stringResource(R.string.opt_meditation), value = meditationText(d.meditationSec), onClick = { sheet = Sheet.MEDITATION })
             UiListRow(stringResource(R.string.opt_pass), value = passText(d.passMinutes), onClick = { sheet = Sheet.PASS })
             UiSwitchRow(stringResource(R.string.opt_escalate), stringResource(R.string.opt_escalate_detail), d.escalate) { draft = d.copy(escalate = it) }
@@ -208,9 +211,6 @@ fun AppRuleScreen(pkg: String, onBack: () -> Unit, onWindows: () -> Unit, onRemo
     }
 
     when (sheet) {
-        Sheet.SOURCE -> SourceSheet(d, onDismiss = { sheet = null }) { mine, def, eng ->
-            draft = d.copy(sourceMine = mine, sourceDefault = def, sourceEnglish = eng); sheet = null
-        }
         Sheet.MEDITATION -> UiOptionSheet(
             stringResource(R.string.opt_meditation), stringResource(R.string.opt_meditation_desc),
             AppOptions.meditationSec.map { meditationText(it) }, selected = AppOptions.meditationSec.indexOf(d.meditationSec),
@@ -240,12 +240,15 @@ private fun Divider() {
     Gap(16)
 }
 
+/** 이 앱에서 나오는 문장. 내 문장은 이 앱에 고른 것이 있을 때만 적어요. */
 @Composable
-private fun sourceText(d: RestrictedAppEntity): String = listOfNotNull(
-    if (d.sourceMine) stringResource(R.string.source_mine) else null,
-    if (d.sourceDefault) stringResource(R.string.source_default) else null,
-    if (d.sourceEnglish) stringResource(R.string.source_english) else null,
-).joinToString(", ")
+private fun sentencesText(pkg: String, mine: List<SentenceEntity>, packs: Set<SentencePackId>): String {
+    val names = buildList {
+        if (mine.any { it.enabled && it.appliesTo(pkg) }) add(stringResource(R.string.source_mine))
+        SentencePackId.entries.filter { it in packs }.forEach { add(stringResource(it.nameRes)) }
+    }
+    return names.ifEmpty { listOf(stringResource(SentencePackId.BASIC.nameRes)) }.joinToString(", ")
+}
 
 @Composable
 internal fun meditationText(sec: Int): String =
@@ -258,34 +261,4 @@ internal fun passText(min: Int?): String = if (min == null) stringResource(R.str
 internal fun reentryText(sec: Int): String = when (sec) {
     0 -> stringResource(R.string.reentry_0)
     else -> stringResource(R.string.reentry_n, sec / 60)
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun SourceSheet(d: RestrictedAppEntity, onDismiss: () -> Unit, onSave: (Boolean, Boolean, Boolean) -> Unit) {
-    var mine by remember { mutableStateOf(d.sourceMine) }
-    var def by remember { mutableStateOf(d.sourceDefault) }
-    var eng by remember { mutableStateOf(d.sourceEnglish) }
-    val context = LocalContext.current
-    val englishOpen = remember { EntitlementRepository.get(context).gate().check(Feature.ENGLISH_SENTENCES) == GateResult.Allowed }
-    MumchitSheet(onDismissRequest = onDismiss) {
-        Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
-            Text(stringResource(R.string.opt_source), fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            Gap(6)
-            Text(stringResource(R.string.opt_source_desc), fontSize = 14.sp, color = MumchitColors.FgSecondary)
-            Gap(12)
-            UiSelectCard(stringResource(R.string.source_mine), { if (def || eng || !mine) mine = !mine }, on = mine, mode = SelectMode.CHECK,
-                detail = stringResource(R.string.source_mine_detail))
-            Gap(8)
-            UiSelectCard(stringResource(R.string.source_default), { if (mine || eng || !def) def = !def }, on = def, mode = SelectMode.CHECK,
-                detail = stringResource(R.string.source_default_detail))
-            if (englishOpen || eng) {
-                Gap(8)
-                UiSelectCard(stringResource(R.string.source_english), { if (mine || def || !eng) eng = !eng }, on = eng, mode = SelectMode.CHECK,
-                    detail = stringResource(R.string.source_english_detail))
-            }
-            Gap(16)
-            UiButton(stringResource(R.string.save), { onSave(mine, def, eng) }, enabled = mine || def || eng)
-        }
-    }
 }

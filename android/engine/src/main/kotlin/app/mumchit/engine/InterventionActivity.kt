@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
+import app.mumchit.core.data.SentencePackId
 import app.mumchit.core.design.ButtonVariant
 import app.mumchit.core.design.Gap
 import app.mumchit.core.design.Mascot
@@ -91,7 +92,7 @@ class InterventionActivity : ComponentActivity() {
                     var today by remember { mutableStateOf<EngineRuntime.Today?>(null) }
                     var task by remember { mutableStateOf<EngineRuntime.Task?>(null) }
                     LaunchedEffect(Unit) {
-                        task = if (preview) SentenceBook.get(this@InterventionActivity).default.random().let {
+                        task = if (preview) SentenceBook.get(this@InterventionActivity)[SentencePackId.BASIC].random().let {
                             EngineRuntime.Task(it.text, app?.meditationSec ?: 60, sources = listOfNotNull(it.source))
                         } else runtime.taskFor(pkg)
                         if (!preview) today = runtime.today(pkg)

@@ -1,17 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sentences_title">문장</string>
-    <string name="sentences_head">멈칫 화면에서 내가 보여줄 문장들</string>
-    <string name="sentences_head_detail">켜둔 내 문장 %1$d개와 기본 문장 모음에서 골라요</string>
     <string name="mine">내 문장</string>
     <string name="all_n">전체 %1$d개 ›</string>
-    <string name="mine_empty">아직 쓴 문장이 없어요. 나한테 해주고 싶은 말을 적어 보세요.</string>
+    <string name="mine_empty">나한테 해주고 싶은 말을 적어 두면 멈칫 화면에 나와요.</string>
     <string name="write">내 문장 쓰기</string>
     <string name="edit_title">문장 고치기</string>
     <string name="packs">문장 모음</string>
-    <string name="packs_detail">앱 상세의 문장 출처에서 켜고 꺼요</string>
-    <string name="pack_default">기본 문장 모음</string>
-    <string name="pack_default_detail">멈칫이 준비한 문장 %1$d개</string>
+    <string name="packs_detail">켜둔 문장이 모든 앱에서 번갈아 나와요</string>
     <string name="all_apps">모든 앱</string>
     <string name="mine_all_detail">켜둔 문장 중에서 멈칫 화면에 하나씩 나와요. 눌러서 고치고, 더보기에서 지울 수 있어요.</string>
     <string name="off">꺼둠</string>
@@ -35,14 +31,30 @@
         <item>하려던 일부터 끝내자</item>
     </string-array>
     <string name="deleted_n">%d개를 지웠어요</string>
-    <string name="switched_to_default">%s는 기본 문장 모음으로 바꿨어요</string>
+    <string name="switched_to_default">켜둔 문장이 없어서 기본 문장을 켰어요</string>
     <string name="picked_n">%1$d개 골랐어요</string>
     <string name="done">완료</string>
     <string name="edit_mode">편집</string>
     <string name="more">더보기</string>
     <string name="delete_n">%1$d개 지우기</string>
-    <string name="pack_how">앱 상세의 문장 출처에서 기본 문장 모음을 켜면 이 문장들이 번갈아 나와요.</string>
-    <string name="pack_english">영어 문장 모음</string>
-    <string name="pack_english_detail">원문 그대로 따라 쓰는 영어 고전 %1$d개</string>
-    <string name="pack_english_how">앱 상세의 문장 출처에서 영어 문장 모음을 켜면 이 문장들이 번갈아 나와요. 대문자와 소문자는 구분하지 않아요.</string>
+    <string name="write_short">문장 쓰기</string>
+    <string name="preview_title">멈칫 화면에 이렇게 나와요</string>
+    <string name="preview_next">다른 문장 보기</string>
+    <string name="keep_one">하나는 켜 둬야 멈칫 화면에 문장이 나와요</string>
+    <string name="show_label">%1$s 보여주기</string>
+    <string name="packs_books">책 속 문장</string>
+    <string name="pack_basic_quote">잠시 멈추면 하고 싶은 일이 보여요</string>
+    <string name="pack_korean_quote">타고 남은 재가 다시 기름이 됩니다</string>
+    <string name="pack_world_quote">미루는 사이에 인생은 지나가 버린다.</string>
+    <string name="pack_english_quote" translatable="false">Things do not change; we change.</string>
+    <string name="pack_basic_detail">멈칫이 건네는 짧은 말 %1$d개예요.</string>
+    <string name="pack_korean_detail">한국 시와 산문에서 고른 문장 %1$d개예요.</string>
+    <string name="pack_world_detail">오래 사랑받은 해외 책에서 고른 문장 %1$d개예요.</string>
+    <string name="pack_english_detail">영어 그대로 따라 쓰는 문장 %1$d개예요. 대문자와 소문자는 구분하지 않아요.</string>
+    <string name="pack_show">멈칫 화면에 보여주기</string>
+    <string name="pack_show_on">모든 앱에서 번갈아 나와요</string>
+    <string name="pack_show_off">지금은 나오지 않아요</string>
+    <string name="authors_all">전체</string>
+    <string name="author_n">%1$s %2$d</string>
+    <string name="authors_other">그 밖의 작가 %1$d</string>
 </resources>

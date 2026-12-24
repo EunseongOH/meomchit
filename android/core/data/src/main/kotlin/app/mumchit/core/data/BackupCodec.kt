@@ -21,6 +21,8 @@ data class BackupFile(
     val dayStartMin: Int,
     val emergencyPerDay: Int,
     val strictMode: Boolean,
+    /** 켜둔 문장 모음. 이 값이 없던 때의 백업은 null이에요. */
+    val sentencePacks: List<String>? = null,
 ) {
     @Serializable data class App(
         val pkg: String, val label: String, val rule: String, val freeN: Int, val method: String, val meditationSec: Int,
@@ -79,6 +81,7 @@ object BackupCodec {
         dayStartMin = settings.dayStartMin,
         emergencyPerDay = settings.emergencyPerDay,
         strictMode = settings.strictMode,
+        sentencePacks = settings.sentencePacks?.sorted(),
     )
 
     /** 지금 기기의 내용을 백업 파일로 */
@@ -107,5 +110,6 @@ object BackupCodec {
         store.setDayStart(file.dayStartMin)
         store.setEmergencyPerDay(file.emergencyPerDay)
         store.setStrictMode(file.strictMode)
+        store.setSentencePacks(file.sentencePacks?.toSet())
     }
 }

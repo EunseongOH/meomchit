@@ -11,6 +11,9 @@ object MumchitColors {
     val Sky = Color(0xFF4FD6F8)
     val SkyText = Color(0xFF007AA3)
     val SelectedBg = Color(0xFFEFFBFF)
+    /** 하늘색 카드 바탕과 그 위의 글자(5.6:1) */
+    val SkyCard = Color(0xFFE3F8FE)
+    val SkyCardText = Color(0xFF00678A)
     /** 스위치, 체크박스. 흰 바탕 3.8:1(화면 요소 기준 3:1 이상) */
     val Control = Color(0xFF0A8FB3)
     val NeutralCta = Color(0xFF2A3038)
