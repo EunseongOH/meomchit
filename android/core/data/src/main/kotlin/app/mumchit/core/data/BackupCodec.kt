@@ -51,6 +51,9 @@ object BackupCodec {
         return out.toByteArray()
     }
 
+    /** 사람이 열어 볼 수 있는 JSON 글자 */
+    fun toJson(file: BackupFile): String = json.encodeToString(BackupFile.serializer(), file)
+
     fun decode(bytes: ByteArray): BackupFile {
         val text = GZIPInputStream(ByteArrayInputStream(bytes)).use { it.readBytes() }.decodeToString()
         val file = json.decodeFromString(BackupFile.serializer(), text)

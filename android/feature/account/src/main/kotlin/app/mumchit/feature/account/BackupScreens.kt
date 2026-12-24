@@ -2,6 +2,8 @@ package app.mumchit.feature.account
 
 import android.text.format.DateUtils
 import android.text.format.Formatter
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,8 +15,10 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -27,9 +31,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.mumchit.core.account.AccountRepository
 import app.mumchit.core.account.ApiException
 import app.mumchit.core.account.BackupInfo
+import app.mumchit.core.account.ExportRequest
 import app.mumchit.core.design.ButtonVariant
 import app.mumchit.core.design.Gap
 import app.mumchit.core.design.Mascot
@@ -40,7 +46,9 @@ import app.mumchit.core.design.UiListRow
 import app.mumchit.core.design.UiSwitchRow
 import app.mumchit.core.design.UiTextLink
 import app.mumchit.core.design.UiTopNav
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import kotlin.time.Clock
 
 /** Backup: 기록 백업 */
 @Composable
@@ -148,7 +156,7 @@ fun BackupOfferScreen(info: BackupInfo, onDone: () -> Unit) {
     }
 }
 
-/** DataExport: 내 정보 내려받기 */
+/** DataExport: 내 정보 내려받기. 요청하고, 준비되면 이 휴대폰 기록까지 담아 파일로 저장해요. */
 @Composable
 fun DataExportScreen(onBack: () -> Unit) {
     val context = LocalContext.current
@@ -156,16 +164,52 @@ fun DataExportScreen(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     var message by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var latest by remember { mutableStateOf<ExportRequest?>(null) }
+    var refresh by remember { mutableIntStateOf(0) }
     val ok = stringResource(R.string.export_ok)
     val cooldown = stringResource(R.string.export_cooldown)
     val failed = stringResource(R.string.backup_failed)
+    val saved = stringResource(R.string.export_saved)
+    val saveFailed = stringResource(R.string.export_save_failed)
+    val fileName = stringResource(R.string.export_file_name)
+
+    // 알림을 보고 돌아왔을 때도 준비됐는지 다시 봐요.
+    LifecycleResumeEffect(Unit) {
+        refresh++
+        onPauseOrDispose { }
+    }
+    LaunchedEffect(refresh) { runCatching { repo.latestExport() }.onSuccess { latest = it } }
+
+    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        busy = true
+        scope.launch {
+            message = try {
+                Exports.save(context, uri)
+                saved
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                saveFailed
+            } finally {
+                busy = false
+            }
+        }
+    }
+    val ready = latest?.isReady(Clock.System.now()) == true
+    val preparing = latest?.isPreparing == true
+
     Column(Modifier.fillMaxSize()) {
         UiTopNav(onBack = onBack, title = stringResource(R.string.export_title))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                        Column(Modifier.padding(horizontal = 16.dp)) {
+            Column(Modifier.padding(horizontal = 16.dp)) {
                 Text(stringResource(R.string.export_head), fontSize = 24.sp, fontWeight = FontWeight.Bold, lineHeight = 30.sp)
                 Gap(6)
-                Text(stringResource(R.string.export_sub), fontSize = 14.sp, color = MumchitColors.FgSecondary)
+                Text(stringResource(when {
+                    ready -> R.string.export_ready_sub
+                    preparing -> R.string.export_preparing_sub
+                    else -> R.string.export_sub
+                }), fontSize = 14.sp, color = MumchitColors.FgSecondary)
                 Gap(16)
                 listOf(R.string.export_item1, R.string.export_item2, R.string.export_item3).forEach {
                     Text("• " + stringResource(it), fontSize = 14.sp, modifier = Modifier.padding(vertical = 4.dp))
@@ -176,19 +220,25 @@ fun DataExportScreen(onBack: () -> Unit) {
             }
         }
         Box(Modifier.padding(16.dp)) {
-            UiButton(stringResource(R.string.export_request), {
-                busy = true
-                scope.launch {
-                    message = try {
-                        repo.requestExport(); ok
-                    } catch (e: ApiException) {
-                        if (e.code == "EXPORT_COOLDOWN") cooldown else failed
-                    } catch (_: Exception) {
-                        failed
+            if (ready) {
+                UiButton(stringResource(R.string.export_save), { save.launch(fileName) }, enabled = !busy)
+            } else {
+                UiButton(stringResource(R.string.export_request), {
+                    busy = true
+                    scope.launch {
+                        message = try {
+                            repo.requestExport()
+                            refresh++
+                            ok
+                        } catch (e: ApiException) {
+                            if (e.code == "EXPORT_COOLDOWN") cooldown else failed
+                        } catch (_: Exception) {
+                            failed
+                        }
+                        busy = false
                     }
-                    busy = false
-                }
-            }, enabled = !busy)
+                }, enabled = !busy && !preparing)
+            }
         }
     }
 }

@@ -16,6 +16,8 @@ import io.github.jan.supabase.auth.status.SessionStatus
 import io.github.jan.supabase.auth.user.UserSession
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.postgrest.Postgrest
+import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.postgrest.query.Order
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.request.get
@@ -33,6 +35,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -44,6 +48,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import java.util.UUID
+import kotlin.time.Instant
 
 /** 서버가 돌려준 오류. code는 개발 스펙 10장의 오류 코드예요. */
 class ApiException(val code: String, val status: Int) : Exception(code)
@@ -59,6 +64,13 @@ sealed interface AfterLogin {
 data class BackupInfo(val createdAt: String, val days: Int?, val apps: Int?)
 
 data class Consent(val item: String, val version: String, val agreed: Boolean)
+
+/** 내 정보 내려받기 요청. 준비되면 7일 동안 받을 수 있어요. */
+@Serializable
+data class ExportRequest(val status: String, @SerialName("expires_at") val expiresAt: String? = null) {
+    fun isReady(now: Instant): Boolean = status == "ready" && expiresAt != null && Instant.parse(expiresAt) > now
+    val isPreparing: Boolean get() = status == "queued" || status == "working"
+}
 
 enum class LoginProvider { KAKAO, NAVER, GOOGLE }
 
@@ -167,6 +179,20 @@ class AccountRepository private constructor(private val context: Context) {
     /** 내 정보 내려받기 예약. 30일 안에 다시 하면 ApiException(EXPORT_COOLDOWN) */
     suspend fun requestExport() {
         call("export-request", buildJsonObject { })
+    }
+
+    /** 가장 최근 내려받기 요청. 없으면 null */
+    suspend fun latestExport(): ExportRequest? = requireClient().from("export_requests").select {
+        order("created_at", Order.DESCENDING)
+        limit(1)
+    }.decodeList<ExportRequest>().firstOrNull()
+
+    /** 준비된 내 정보 파일(zip) 받기. 없거나 7일이 지났으면 ApiException(NO_EXPORT) */
+    suspend fun downloadExport(): ByteArray {
+        val url = call("export-download-url", buildJsonObject { }).string("signed_url") ?: throw ApiException("NO_EXPORT", 404)
+        val get = http.get(url)
+        if (!get.status.isSuccess()) throw ApiException("NO_EXPORT", get.status.value)
+        return get.readRawBytes()
     }
 
     /** 살아 있음 신호. 기록 기기가 아니면 다른 휴대폰 로그인으로 표시해요. */

@@ -115,6 +115,7 @@ object PushText {
             "cheer" -> Triple(Push.CH_CHEER, app, c.getString(R.string.push_cheer, name))
             "friend_joined" -> Triple(Push.CH_SYSTEM, app, c.getString(R.string.push_friend_joined, name))
             "other_device_login" -> Triple(Push.CH_SYSTEM, app, c.getString(R.string.push_other_device))
+            "export_ready" -> Triple(Push.CH_SYSTEM, app, c.getString(R.string.push_export_ready))
             "trial_ending" -> Triple(Push.CH_SYSTEM, app, c.getString(R.string.push_trial_ending))
             else -> null
         }
