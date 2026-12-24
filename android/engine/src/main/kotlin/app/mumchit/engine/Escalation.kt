@@ -23,13 +23,10 @@ object SentencePick {
     /** 여러 문장을 이어 써도 이 길이를 넘기지 않아요. 멈칫 화면의 7줄 안에 다 보여야 해요(기능 명세 4.3). */
     const val MAX_LENGTH = 100
 
-    /** 출처별 문장 묶음. 비어 있는 출처는 빼고, 모두 비면 기본 문장 모음을 써요. */
-    fun pools(
-        pkg: String, sourceMine: Boolean, sourceDefault: Boolean, mine: List<app.mumchit.core.data.SentenceEntity>, defaults: List<String>,
-        sourceEnglish: Boolean = false, english: List<String> = emptyList(),
-    ): List<List<String>> {
-        val own = if (sourceMine) mine.filter { it.enabled && it.appliesTo(pkg) }.map { it.text } else emptyList()
-        return listOf(own, if (sourceDefault) defaults else emptyList(), if (sourceEnglish) english else emptyList()).filter { it.isNotEmpty() }.ifEmpty { listOf(defaults) }
+    /** 내 문장 묶음과 켜둔 문장 모음 묶음. 비어 있는 묶음은 빼고, 둘 다 비면 [fallback]을 써요. */
+    fun pools(pkg: String, mine: List<app.mumchit.core.data.SentenceEntity>, packs: List<String>, fallback: List<String>): List<List<String>> {
+        val own = mine.filter { it.enabled && it.appliesTo(pkg) }.map { it.text }
+        return listOf(own, packs).filter { it.isNotEmpty() }.ifEmpty { listOf(fallback) }
     }
 
     /** 최근에 나온 문장은 빼요. 남은 문장이 모자라면 빼지 않아요. */

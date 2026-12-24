@@ -27,6 +27,8 @@ data class Settings(
     val challengeApps: Set<String> = emptySet(),
     /** 허락받은 해제: 앱 → 끝나는 시각(서버 시각, ms) */
     val unlockGrants: Map<String, Long> = emptyMap(),
+    /** 켜둔 문장 모음. 문장 탭에서 아직 고르지 않았으면 null이에요(SentencePackId.enabled로 읽어요). */
+    val sentencePacks: Set<String>? = null,
 )
 
 /**
@@ -96,6 +98,7 @@ class SettingsStore(private val context: Context) {
     private val strictKey = booleanPreferencesKey("strict_mode")
     private val challengeAppsKey = stringSetPreferencesKey("challenge_apps")
     private val grantsKey = stringSetPreferencesKey("unlock_grants")
+    private val sentencePacksKey = stringSetPreferencesKey("sentence_packs")
     private val cheersKey = stringPreferencesKey("cheers")
     private val hiddenCheersKey = stringSetPreferencesKey("hidden_cheers")
     private val pendingReportsKey = stringSetPreferencesKey("pending_cheer_reports")
@@ -142,6 +145,7 @@ class SettingsStore(private val context: Context) {
                 if (i <= 0) null else e.substring(0, i) to (e.substring(i + 1).toLongOrNull() ?: return@mapNotNull null)
             }.toMap(),
             pause = p[pauseKey]?.let(PauseState::decode),
+            sentencePacks = p[sentencePacksKey],
         )
     }
 
@@ -159,6 +163,10 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setChallengeApps(pkgs: Set<String>) {
         context.dataStore.edit { it[challengeAppsKey] = pkgs }
+    }
+
+    suspend fun setSentencePacks(keys: Set<String>?) {
+        context.dataStore.edit { if (keys == null) it.remove(sentencePacksKey) else it[sentencePacksKey] = keys }
     }
 
     suspend fun setStrictMode(on: Boolean) {

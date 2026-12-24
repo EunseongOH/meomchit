@@ -51,4 +51,9 @@
     <string name="cheer_report">신고하기</string>
     <string name="cheer_hidden">이 응원은 다시 나오지 않아요</string>
     <string name="cheer_reported">신고했어요. 이 응원은 다시 나오지 않아요</string>
+    <!-- 문장 모음 이름. 문장 탭과 앱 상세에서 같이 써요 -->
+    <string name="pack_basic">기본 문장</string>
+    <string name="pack_korean">한국 고전</string>
+    <string name="pack_world">해외 고전</string>
+    <string name="pack_english">영어 원문</string>
 </resources>

@@ -1,5 +1,6 @@
 package app.mumchit.engine
 
+import app.mumchit.core.data.SentencePackId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -14,43 +15,38 @@ class BookSentenceTest {
     @Test fun `문장과 출처를 나눠 읽어요`() {
         val b = SentenceBook.parse(sequenceOf(
             "[korean]", "@윤동주|서시|하늘과 바람과 별과 시", "별을 노래하는 마음으로", "@이육사|청란몽", "꿈은 유쾌한 것",
-            "[translated]", "@헤르만 헤세|데미안", "옮긴 문장",
+            "[world]", "@헤르만 헤세|데미안", "옮긴 문장",
             "[english]", "@Jane Austen|Emma", "Hello.|안녕.",
         ))
-        assertEquals(listOf("별을 노래하는 마음으로", "꿈은 유쾌한 것", "옮긴 문장"), b.default.map { it.text })
-        assertEquals("윤동주, 서시", b.default[0].source)
-        assertEquals("윤동주, 서시, 하늘과 바람과 별과 시", b.default[0].fullSource)
-        assertEquals("이육사, 청란몽", b.default[1].fullSource)
-        assertEquals(listOf(false, false, true), b.default.map { it.translated })
-        assertEquals("Hello.", b.english.single().text)
-        assertEquals("안녕.", b.english.single().meaning)
+        val korean = b[SentencePackId.KOREAN]
+        assertEquals(listOf("별을 노래하는 마음으로", "꿈은 유쾌한 것"), korean.map { it.text })
+        assertEquals("윤동주, 서시", korean[0].source)
+        assertEquals("서시, 하늘과 바람과 별과 시", korean[0].workLine)
+        assertEquals("청란몽", korean[1].workLine)
+        assertEquals(listOf("옮긴 문장"), b[SentencePackId.WORLD].map { it.text })
+        assertEquals("안녕.", b[SentencePackId.ENGLISH].single().meaning)
         assertEquals("Jane Austen, Emma", b.find("Hello.")?.source)
+        assertEquals(listOf("옮긴 문장", "Hello."), b.sentences(setOf(SentencePackId.ENGLISH, SentencePackId.WORLD)).map { it.text })
         assertNull(BookSentence("멈칫 문장").source)
+        assertNull(BookSentence("멈칫 문장").workLine)
     }
 
     @Test fun `고전 문장은 모두 작가와 작품이 있고 겹치지 않아요`() {
-        assertEquals(100, book.default.size)
-        assertEquals(50, book.english.size)
-        val all = book.default + book.english
+        val classics = listOf(SentencePackId.KOREAN, SentencePackId.WORLD, SentencePackId.ENGLISH)
+        classics.forEach { assertEquals(50, book[it].size) }
+        val all = classics.flatMap { book[it] }
         all.forEach {
             assertTrue(it.text, !it.author.isNullOrBlank() && !it.work.isNullOrBlank())
             assertTrue(it.text, it.text.length <= SentencePick.MAX_LENGTH)
             assertFalse(it.text, "·" in it.text)
         }
         assertEquals(all.size, all.map { it.text }.distinct().size)
-        assertTrue(book.default.all { it.meaning == null })
     }
 
-    @Test fun `영어 문장은 뜻이 있고 자판으로 칠 수 있는 글자만 있어요`() = book.english.forEach { s ->
+    @Test fun `영어 문장은 뜻이 있고 자판으로 칠 수 있는 글자만 있어요`() = book[SentencePackId.ENGLISH].forEach { s ->
         assertFalse(s.text, s.meaning.isNullOrBlank())
         assertTrue(s.text, s.text.all { it.code < 128 })
         assertTrue(s.text, Typing.isDone(s.text, s.text.lowercase()))
-    }
-
-    @Test fun `영어 문장은 켠 앱에서만 나와요`() {
-        fun pools(on: Boolean) = SentencePick.pools("a", true, true, emptyList(), listOf("기본"), sourceEnglish = on, english = listOf("Hi"))
-        assertEquals(listOf(listOf("기본")), pools(false))
-        assertEquals(listOf(listOf("기본"), listOf("Hi")), pools(true))
     }
 
     @Test fun `이어 쓰는 문장은 길이를 넘지 않고 하나는 꼭 나와요`() {

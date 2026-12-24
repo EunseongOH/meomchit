@@ -63,11 +63,18 @@ fun UiSwitchRow(title: String, detail: String? = null, on: Boolean, onChange: (B
             Text(title, fontSize = MumchitType.Body1, fontWeight = FontWeight.Medium)
             if (detail != null) Text(detail, fontSize = MumchitType.Caption1, color = MumchitColors.FgTertiary)
         }
-        Switch(
-            checked = on, onCheckedChange = onChange,
-            colors = SwitchDefaults.colors(checkedTrackColor = MumchitColors.Sky, checkedThumbColor = MumchitColors.White),
-        )
+        UiSwitch(on, onChange)
     }
+}
+
+/** 스위치. 줄의 글자와 따로 누를 때는 [label]로 무엇을 켜는지 읽어 줘요. */
+@Composable
+fun UiSwitch(on: Boolean, onChange: (Boolean) -> Unit, label: String? = null) {
+    Switch(
+        checked = on, onCheckedChange = onChange,
+        modifier = if (label == null) Modifier else Modifier.semantics { contentDescription = label },
+        colors = SwitchDefaults.colors(checkedTrackColor = MumchitColors.Control, checkedThumbColor = MumchitColors.White),
+    )
 }
 
 /** 하나를 고르는 아래 시트(OptPassTime, OptReentry, OptMeditation, OptEmergency, OptDayStart). */
