@@ -107,6 +107,16 @@ class FlowsE2ETest {
 
     private fun tapDescription(desc: String) = clickFresh(By.desc(desc), "설명이 '$desc'인 것", 10_000)
 
+    /** 글자가 화면에 보일 때까지 위로 밀어요(아래에 있는 줄). 끝까지 밀어도 없으면 그냥 돌아가요. */
+    private fun scrollTo(text: String) {
+        repeat(8) {
+            if (device.findObject(By.text(text)) != null) return
+            val h = device.displayHeight; val w = device.displayWidth
+            device.swipe(w / 2, h * 3 / 4, w / 2, h / 3, 20)
+            device.waitForIdle(); Thread.sleep(300)
+        }
+    }
+
     private fun back() { device.pressBack(); device.waitForIdle(); Thread.sleep(600) }
 
     private fun openMumchit() {
@@ -185,11 +195,12 @@ class FlowsE2ETest {
             app.mumchit.feature.settings.R.string.terms_title to app.mumchit.feature.settings.R.string.terms_privacy,
             app.mumchit.feature.settings.R.string.support_title to app.mumchit.feature.settings.R.string.faq,
         )) {
-            runCatching { UiScrollable(UiSelector().scrollable(true)).scrollTextIntoView(s(row)) }
+            scrollTo(s(row))
             tap(s(row))
             waitText(s(mark))
             back()
-            runCatching { UiScrollable(UiSelector().scrollable(true)).scrollTextIntoView(settingsAnchor) }
+            device.swipe(device.displayWidth / 2, device.displayHeight / 3, device.displayWidth / 2, device.displayHeight * 3 / 4, 20)
+            scrollTo(settingsAnchor)
             waitText(settingsAnchor)
         }
         // 하루 시작 시간: 직접 정하기에서 30분 늦추고 저장
