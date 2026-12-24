@@ -34,6 +34,10 @@ Deno.serve(handler("settings-update", async ({ userId, admin, body }) => {
   if (body.marketing !== undefined) {
     if (typeof body.marketing !== "boolean") throw new ApiError("BAD_REQUEST", 400, { field: "marketing" });
     marketing = body.marketing;
+    if (marketing) {
+      const { data: me } = await admin.from("profiles").select("under14").eq("id", userId).maybeSingle();
+      if (me?.under14) throw new ApiError("BAD_REQUEST", 400, { field: "marketing" });
+    }
     const { error } = await admin.from("consents").upsert({
       user_id: userId, item: "marketing", version: "settings", agreed: marketing, at: new Date().toISOString(),
     });

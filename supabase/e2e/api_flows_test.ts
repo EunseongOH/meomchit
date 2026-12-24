@@ -192,6 +192,76 @@ Deno.test("서버 흐름 E2E", async (t) => {
     assertEquals(r.body?.error?.code, "FEATURE_LOCKED", JSON.stringify(r.body));
   });
 
+  await t.step("도전을 먼저 만들고 사람을 모아요: 초대, 거두기, 링크, 시작", async () => {
+    const app = { app: "com.google.android.youtube", app_label: "YouTube" };
+    const id = ok(await fn("challenge-create", a.token, { room: true, days: 7, criterion: "fewer_opens", bet: "설거지하기", ...app }), "만들기").challenge_id;
+    fails(await fn("challenge-invite", a.token, { challenge_id: id, user_id: c.id }), 403, "FRIEND_REQUIRED", "연결되지 않은 사람");
+    ok(await fn("challenge-invite", a.token, { challenge_id: id, user_id: b.id }), "B 초대");
+    fails(await fn("invite-create", a.token, { kind: "challenge", challenge_id: id }), 402, "FEATURE_LOCKED", "두 번째부터는 여럿이 기능");
+    fails(await fn("challenge-remove", b.token, { challenge_id: id, user_id: a.id }), 400, "BAD_REQUEST", "만든 사람만 빼요");
+    ok(await fn("challenge-remove", a.token, { challenge_id: id, user_id: b.id }), "B 초대 거두기");
+
+    const code = ok(await fn("invite-create", a.token, { kind: "challenge", challenge_id: id }), "링크").code;
+    assertEquals(ok(await fn("invite-create", a.token, { kind: "challenge", challenge_id: id }), "링크 다시").code, code);
+    const seen = await http("/functions/v1/invite-preview", { method: "POST", body: JSON.stringify({ code }) });
+    assertEquals([seen.body.state, seen.body.gathered, seen.body.bet], ["open", 1, "설거지하기"]);
+    fails(await fn("invite-accept", b.token, { code, app: "com.other.app" }), 422, "APP_MUST_MATCH", "다른 앱");
+    ok(await fn("invite-accept", b.token, { code, ...app }), "B 참여");
+    ok(await fn("challenge-respond", b.token, { challenge_id: id, accept: false }), "B 참여 취소");
+    ok(await fn("invite-accept", b.token, { code, ...app }), "B 다시 참여");
+    const full = await http("/functions/v1/invite-preview", { method: "POST", body: JSON.stringify({ code }) });
+    assertEquals(full.body.state, "full");
+    fails(await fn("challenge-start", b.token, { challenge_id: id }), 400, "BAD_REQUEST", "만든 사람만 시작해요");
+    ok(await fn("challenge-start", a.token, { challenge_id: id }), "둘이 시작");
+    const [ch] = await rest(`challenges?select=status,kind&id=eq.${id}`, b.token);
+    assertEquals([ch.status, ch.kind], ["waiting", "duel"]);
+    ok(await fn("challenge-cancel", a.token, { challenge_id: id }), "취소");
+  });
+
+  await t.step("만 14세 미만: 보호자가 동의해야 가입하고, 취소하면 바로 지워져요", async () => {
+    const pub = (name: string, body: Record<string, unknown>) => http(`/functions/v1/${name}`, { method: "POST", body: JSON.stringify(body) });
+    const child = await user("child");
+    const mine = CONSENTS.slice(1);
+    fails(await fn("profile-setup", child.token, { consents: mine }), 422, "CONSENT_REQUIRED", "나이 확인도 동의도 없음");
+
+    const asked = ok(await pub("guardian-request", { action: "create" }), "부탁 만들기");
+    const key = { id: asked.id, secret: asked.secret };
+    fails(await fn("profile-setup", child.token, { consents: mine, guardian: key }), 409, "GUARDIAN_REQUIRED", "답하기 전");
+    fails(await pub("guardian-request", { action: "status", id: asked.id, secret: "x" }), 410, "GUARDIAN_CLOSED", "비밀 값 틀림");
+    ok(await pub("guardian-request", { action: "ask_inviter", ...key, invite: friendCode }), "초대한 사람에게 부탁");
+    const got = await rest("guardian_requests?select=id,status", a.token);
+    assertEquals(got.map((r) => r.id), [asked.id], "초대한 사람에게 부탁이 보여요");
+    assertEquals((await rest("guardian_requests?select=id", b.token)).length, 0, "다른 사람에게는 안 보여요");
+
+    const answer = { agree: true, name: "김영희", phone: "010-1234-5678" };
+    fails(await fn("guardian-respond", b.token, { id: asked.id, ...answer }), 410, "GUARDIAN_CLOSED", "부탁받지 않은 사람");
+    const code = asked.url.split("/").pop();
+    fails(await pub("guardian-answer", { code, ...answer, phone: "02-123-4567" }), 400, "BAD_REQUEST", "휴대폰 번호 아님");
+    assertEquals(ok(await pub("guardian-answer", { code }), "부탁 보기").status, "pending");
+    assertEquals(ok(await pub("guardian-answer", { code, ...answer }), "동의").status, "agreed");
+    assertEquals(ok(await pub("guardian-request", { action: "status", ...key }), "답 확인").status, "agreed");
+
+    ok(await fn("profile-setup", child.token, { consents: [...mine, { item: "marketing", version: "x", agreed: true }], guardian: key }), "가입");
+    const reg = ok(await fn("device-register", child.token, { device_id: crypto.randomUUID(), platform: "android", app_version: "e2e" }), "기기");
+    assertEquals([reg.under14, reg.marketing], [true, false], "광고 동의는 받지 않아요");
+    fails(await fn("settings-update", child.token, { marketing: true }), 400, "BAD_REQUEST", "나중에도 켤 수 없어요");
+
+    const saved = await http(`/rest/v1/guardian_consents?select=manage_token&request_id=eq.${asked.id}`, { key: SERVICE });
+    const token = saved.body[0].manage_token;
+    const view = ok(await pub("guardian-manage", { token }), "동의 내용 보기");
+    assertEquals([view.name, view.phone, view.joined], ["김**", "010-****-5678", true]);
+    assertEquals(ok(await pub("guardian-manage", { token, action: "cancel" }), "취소").status, "canceled");
+    assertEquals((await http(`/auth/v1/admin/users/${child.id}`, { key: SERVICE })).status, 404, "계정이 없어져요");
+    fails(await pub("guardian-manage", { token }), 410, "GUARDIAN_CLOSED", "보호자 정보도 없어져요");
+  });
+
+  await t.step("가입을 그만두면 방금 받은 로그인 정보를 지워요", async () => {
+    const left = await user("left");
+    ok(await fn("signup-cancel", left.token), "그만두기");
+    assertEquals((await http(`/auth/v1/admin/users/${left.id}`, { key: SERVICE })).status, 404);
+    fails(await fn("signup-cancel", a.token), 400, "BAD_REQUEST", "가입한 계정은 못 지워요");
+  });
+
   let dayKey = "";
   await t.step("시작 시간이 되면 진행 중이 되고 하루 횟수를 올려요", async () => {
     const [ch] = await rest(`challenges?select=*&id=eq.${challengeId}`, a.token);

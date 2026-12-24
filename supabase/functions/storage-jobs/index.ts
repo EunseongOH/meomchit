@@ -4,20 +4,7 @@
 import { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { strToU8, zipSync } from "npm:fflate@0.8.2";
 import { adminClient, ApiError } from "../_shared/http.ts";
-
-const PAGE = 100;
-
-/** 한 사용자의 폴더를 비워요. 남은 파일이 있으면 오류를 던져서 계정을 지우지 않게 해요. */
-async function emptyFolder(admin: SupabaseClient, bucket: string, folder: string) {
-  for (let i = 0; i < 20; i++) {
-    const { data, error } = await admin.storage.from(bucket).list(folder, { limit: PAGE });
-    if (error) throw error;
-    if (!data?.length) return;
-    const { error: removeError } = await admin.storage.from(bucket).remove(data.map((f) => `${folder}/${f.name}`));
-    if (removeError) throw removeError;
-  }
-  throw new Error("folder not empty");
-}
+import { emptyFolder, PAGE } from "../_shared/storage.ts";
 
 async function buildExport(admin: SupabaseClient, id: string, userId: string) {
   const { data, error } = await admin.rpc("export_data", { p_user: userId });

@@ -39,6 +39,8 @@ jobs:
         with:
           deno-version: v2.x
       - run: test -f supabase/config.toml || supabase init --force
+      # 로컬에서는 문자를 실제로 보내지 않아요(_shared/sms.ts).
+      - run: echo "SMS_DRY_RUN=1" > supabase/functions/.env
       - run: supabase start -x studio,imgproxy,logflare,vector,supavisor
       - name: E2E
         run: |

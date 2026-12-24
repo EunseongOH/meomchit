@@ -10,7 +10,7 @@
 2. 저장소의 마이그레이션 올리기: 컴퓨터에서 `supabase link --project-ref <ref>` 후 `supabase db push`.
 3. Database > Extensions에서 **pg_cron**, **pg_net**을 켜요. 켠 뒤 `supabase db push`를 한 번 더 하면 예약 작업이 등록돼요.
 4. Edge Function 올리기: `supabase functions deploy` (모든 함수).
-   - 로그인 없이 부르는 함수는 JWT 확인을 꺼요: `auth-naver`, `invite-preview`, `push-dispatch`, `storage-jobs`, `billing-rtdn`
+   - 로그인 없이 부르는 함수는 JWT 확인을 꺼요: `auth-naver`, `invite-preview`, `push-dispatch`, `storage-jobs`, `billing-rtdn`, `guardian-request`, `guardian-answer`, `guardian-manage`
      (`supabase functions deploy <이름> --no-verify-jwt`).
 5. Authentication > Sign In / Providers
    - **Kakao**: 켜고 REST API 키와 Client Secret을 넣어요. "Allow users without an email"을 켜요.
@@ -27,6 +27,10 @@
 | `PLAY_SERVICE_ACCOUNT` | Play Developer API 권한이 있는 서비스 계정 JSON 전체 |
 | `RTDN_SECRET` | 아무 긴 임의 문자열 |
 | `INVITE_BASE_URL` | `https://meomchit.sortify.kr/i/` |
+| `SOLAPI_API_KEY`, `SOLAPI_API_SECRET` | 솔라피(solapi.com) 콘솔에서 만든 API 키와 비밀 값 |
+| `SOLAPI_SENDER` | 솔라피에 등록한 발신번호(숫자만) |
+
+`SOLAPI_*` 세 개는 만 14세 미만 가입의 보호자 동의 확인 문자에 써요. 하나라도 없으면 보호자 동의를 받지 않고, 앱은 아직 준비 중이라고 알려요.
 
 ## 2. 로그인 키
 
