@@ -7,8 +7,10 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
+import app.mumchit.core.data.DiagLog
 import app.mumchit.core.data.MumchitDatabase
 import app.mumchit.core.data.RestrictedAppEntity
+import app.mumchit.engine.EngineRuntime
 import app.mumchit.engine.R
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
@@ -41,6 +43,11 @@ class ReopenE2ETest {
         runBlocking {
             MumchitDatabase.get(ctx).restrictedApps().upsert(RestrictedAppEntity(pkg = pkg, label = "연락처", rule = RestrictedAppEntity.RULE_EVERY))
         }
+        Thread.sleep(2_000)
+        // 다른 테스트가 이 앱을 방금 열었으면 봐주기 시간이라 그냥 열려요. 나간 기록을 지우고 시작해요.
+        device.pressHome()
+        Thread.sleep(1_500)
+        EngineRuntime.get(ctx).clearLeft(pkg)
         val giveUp = By.text(ctx.getString(R.string.give_up))
         val missed = mutableListOf<Int>()
         repeat(ROUNDS) { round ->
@@ -63,7 +70,7 @@ class ReopenE2ETest {
             if (first == null || !shown || !stays) missed += round
         }
         device.pressHome()
-        assertTrue("멈칫 화면이 안 뜬 회차: $missed / $ROUNDS", missed.isEmpty())
+        assertTrue("멈칫 화면이 안 뜬 회차: $missed / $ROUNDS\n[판정 기록]\n${DiagLog.report(ctx)}", missed.isEmpty())
     }
 
     private companion object { const val ROUNDS = 4 }
