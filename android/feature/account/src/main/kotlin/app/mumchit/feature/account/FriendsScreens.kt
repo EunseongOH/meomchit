@@ -116,7 +116,8 @@ fun FriendsHomeScreen(actions: FriendsHomeActions, refreshKey: Int = 0, notice: 
                 Gap(4)
                 Text(stringResource(R.string.invite_card_body), fontSize = 13.sp, color = MumchitColors.FgSecondary)
                 Gap(12)
-                ShareActions(stringResource(R.string.invite_kakao), { shareFailed = null; friendShare(context) }, { shareFailed = it })
+                ShareActions(stringResource(R.string.invite_kakao), { shareFailed = null; friendShare(context) }, { shareFailed = it },
+                    shareLabel = stringResource(R.string.invite_link))
                 shareFailed?.let { Gap(8); Text(challengeError(it), fontSize = 13.sp, color = MumchitColors.CriticalText) }
             }
             Gap(24)

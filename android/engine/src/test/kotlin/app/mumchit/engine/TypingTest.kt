@@ -21,4 +21,23 @@ class TypingTest {
         assertTrue(Typing.acceptChange("잠시", "잠시 멈"))
         assertFalse(Typing.acceptChange("", target))
     }
+
+    @Test fun `영어와 일본어 자판이 한 단어씩 넣는 것은 받아요`() {
+        assertTrue(Typing.acceptChange("I am ", "I am learning "))
+        assertFalse(Typing.acceptChange("", "I am learning"))
+        assertTrue(Typing.acceptChange("少し", "少し止まると"))
+        assertFalse(Typing.acceptChange("", "少し止まると、本当にやりたいことが見えてくる"))
+        assertFalse(Typing.acceptChange("", "하고싶은"))
+    }
+
+    @Test fun `전각과 반각 글자를 같게 봐요`() {
+        assertTrue(Typing.isDone("15分だけ休んで", "１５分だけ、休んで。"))
+    }
+
+    @Test fun `쓰는 도중의 한글과 일본어는 틀렸다고 하지 않아요`() {
+        assertFalse(Typing.hasMistake("少し止まると", "少しとま", 2 until 4))
+        assertTrue(Typing.hasMistake("少し止まると", "少しとま"))
+        assertFalse(Typing.hasMistake(target, "잠시 멈ㅊ", 4 until 5))
+        assertTrue(Typing.hasMistake("Hope is", "Hopr", 0 until 4))
+    }
 }

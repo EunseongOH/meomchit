@@ -1,5 +1,6 @@
 package app.mumchit.feature.apps
 
+import app.mumchit.core.data.AppLanguage
 import app.mumchit.core.design.MumchitSheet
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -91,7 +92,7 @@ fun AppRuleScreen(pkg: String, onBack: () -> Unit, onWindows: () -> Unit, onRemo
     val attempts by remember { db.attempts().observeDay(runtime.todayKey()) }.collectAsState(initial = emptyList())
     val apps by db.restrictedApps().observeAll().collectAsState(initial = emptyList())
     val mine by db.sentences().observeAll().collectAsState(initial = emptyList())
-    val packs = SentencePackId.enabled(settings.sentencePacks, apps)
+    val packs = SentencePackId.enabled(settings.sentencePacks, apps, AppLanguage.of(context))
     val hasMine = mine.any { it.enabled && it.appliesTo(pkg) }
     var sheet by remember { mutableStateOf<Sheet?>(null) }
     var confirmLoosen by remember { mutableStateOf(false) }
@@ -158,8 +159,8 @@ fun AppRuleScreen(pkg: String, onBack: () -> Unit, onWindows: () -> Unit, onRemo
                 UiSwitchRow(stringResource(R.string.rule_notify), stringResource(R.string.rule_notify_detail), d.notifyFree) { draft = d.copy(notifyFree = it) }
             }
             Divider()
-            UiSectionLabel(stringResource(R.string.method_title))
-            Text(stringResource(R.string.method_detail), fontSize = 13.sp, color = MumchitColors.FgTertiary, modifier = Modifier.padding(horizontal = 16.dp))
+            UiSectionLabel(stringResource(R.string.rule_method_title))
+            Text(stringResource(R.string.rule_method_detail), fontSize = 13.sp, color = MumchitColors.FgTertiary, modifier = Modifier.padding(horizontal = 16.dp))
             Gap(8)
             val typing = d.method != RestrictedAppEntity.METHOD_MEDITATION
             val meditation = d.method != RestrictedAppEntity.METHOD_TYPING
@@ -173,7 +174,7 @@ fun AppRuleScreen(pkg: String, onBack: () -> Unit, onWindows: () -> Unit, onRemo
                 UiSelectCard(stringResource(R.string.method_typing), { if (meditation || !typing) draft = d.copy(method = method(!typing, meditation)) },
                     on = typing, mode = SelectMode.CHECK)
                 Gap(8)
-                UiSelectCard(stringResource(R.string.method_meditation), { if (typing || !meditation) draft = d.copy(method = method(typing, !meditation)) },
+                UiSelectCard(stringResource(R.string.rule_method_meditation), { if (typing || !meditation) draft = d.copy(method = method(typing, !meditation)) },
                     on = meditation, mode = SelectMode.CHECK)
             }
             Gap(8)

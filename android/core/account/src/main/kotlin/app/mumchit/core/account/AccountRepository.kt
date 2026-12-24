@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import app.mumchit.core.data.AppLanguage
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.auth.auth
@@ -263,7 +264,7 @@ class AccountRepository private constructor(private val context: Context) {
 
     /** nickname-suggest: 겹치지 않는 닉네임 후보. 실패하면 빈 값이에요(빈 값으로 보내면 서버가 정해요). */
     suspend fun suggestNickname(): String = runCatching {
-        call("nickname-suggest", buildJsonObject { }).string("nickname")
+        call("nickname-suggest", buildJsonObject { put("lang", AppLanguage.of(context)) }).string("nickname")
     }.getOrNull().orEmpty()
 
     /** nickname-change: 설정에서 닉네임 바꾸기 */
@@ -277,6 +278,7 @@ class AccountRepository private constructor(private val context: Context) {
         call("profile-setup", buildJsonObject {
             guardian?.let { g -> put("guardian", buildJsonObject { put("id", g.id); put("secret", g.secret) }) }
             put("nickname", nickname.trim())
+            put("lang", AppLanguage.of(context))
             put("consents", buildJsonArray {
                 consents.forEach { c ->
                     add(buildJsonObject { put("item", c.item); put("version", c.version); put("agreed", c.agreed) })
@@ -391,8 +393,8 @@ class AccountRepository private constructor(private val context: Context) {
     }
 
     /** 탈퇴. 성공하면 세션을 끝내요. 이 기기의 기록을 지울지는 화면에서 정해요. */
-    suspend fun deleteAccount(confirmText: String) {
-        call("account-delete", buildJsonObject { put("confirm_text", confirmText) })
+    suspend fun deleteAccount() {
+        call("account-delete", buildJsonObject { put("confirm_text", AccountRules.DELETE_CONFIRM) })
         signOut()
     }
 

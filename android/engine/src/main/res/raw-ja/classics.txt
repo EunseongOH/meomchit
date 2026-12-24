@@ -1,0 +1,163 @@
+[japanese]
+@夏目漱石|『草枕』
+智に働けば角が立つ。情に棹させば流される。
+意地を通せば窮屈だ。とかくに人の世は住みにくい。
+@夏目漱石|『三四郎』
+日本より頭の中のほうが広いでしょう
+とらわれちゃだめだ。
+@夏目漱石|『私の個人主義』
+ああここにおれの進むべき道があった！　ようやく掘り当てた！
+@夏目漱石|芥川龍之介と久米正雄への手紙
+根気づくでお出でなさい。
+@芥川龍之介|『侏儒の言葉』
+人生は一箱のマッチに似ている。
+人生を幸福にする為には、日常の瑣事を愛さなければならぬ。
+自由は山巓の空気に似ている。
+@芥川龍之介|『杜子春』
+何になっても、人間らしい、正直な暮しをするつもりです
+@宮沢賢治|『雨ニモマケズ』
+雨ニモマケズ　風ニモマケズ
+@宮沢賢治|『農民芸術概論綱要』
+世界がぜんたい幸福にならないうちは個人の幸福はあり得ない
+永久の未完成これ完成である
+正しく強く生きるとは銀河系を自らの中に意識してこれに応じて行くことである
+求道すでに道である
+なべての悩みをたきぎと燃やし　なべての心を心とせよ
+@宮沢賢治|『銀河鉄道の夜』
+僕もうあんな大きな暗の中だってこわくない。
+どこまでもどこまでも僕たち一緒に進んで行こう。
+@宮沢賢治|『注文の多い料理店』序
+きれいにすきとおった風をたべ、桃いろのうつくしい朝の日光をのむことができます。
+@宮沢賢治|『セロ弾きのゴーシュ』
+おれは怒ったんじゃなかったんだ。
+@石川啄木|『一握の砂』
+ふるさとの訛なつかし　停車場の人ごみの中に　そを聴きにゆく
+こころよき疲れなるかな　息もつかず　仕事をしたる後のこの疲れ
+@国木田独歩|『武蔵野』
+武蔵野に散歩する人は、道に迷うことを苦にしてはならない。
+@中島敦|『山月記』
+人生は何事をも為さぬには余りに長いが、何事かを為すには余りに短い
+@新美南吉|『でんでんむしのかなしみ』
+かなしみはだれでももっているのだ。わたしばかりではないのだ。
+@新美南吉|『手袋を買いに』
+ほんとうに人間はいいものかしら。
+@寺田寅彦|『小爆発二件』
+正当にこわがることはなかなかむつかしい
+@寺田寅彦|『科学者とあたま』
+科学者になるには自然を恋人としなければならない。
+@有島武郎|『小さき者へ』
+前途は遠い。そして暗い。然し恐れてはならぬ。
+恐れない者の前に道は開ける。
+行け。勇んで。小さき者よ。
+@八木重吉|『素朴な琴』|『貧しき信徒』
+この明るさのなかへ　ひとつの素朴な琴をおけば　秋の美くしさに耐えかね　琴はしずかに鳴りいだすだろう
+@福沢諭吉|『学問のすすめ』
+天は人の上に人を造らず人の下に人を造らず
+信の世界に偽詐多く、疑いの世界に真理多し。
+@岡倉天心|『茶の本』
+まあ、茶でも一口すすろうではないか。
+茶道の要義は「不完全なもの」を崇拝するにある。
+@西田幾多郎|『善の研究』
+花を見た時は即ち自己が花となっているのである。
+@種田山頭火|『草木塔』
+分け入っても分け入っても青い山
+まっすぐな道でさみしい
+どうしようもないわたしが歩いている
+あるけばきんぽうげすわればきんぽうげ
+@尾崎放哉|『大空』
+入れものが無い両手で受ける
+咳をしても一人
+@鴨長明|『方丈記』
+ゆく河の流れは絶えずして、しかももとの水にあらず。
+@松尾芭蕉|『おくのほそ道』
+閑さや岩にしみ入る蝉の声
+@与謝蕪村|『蕪村句集』
+春の海終日のたりのたりかな
+@小林一茶|『おらが春』
+我と来て遊べや親のない雀
+[english]
+@Henry David Thoreau|Walden
+Our life is frittered away by detail.|私たちの人生は、ささいなことにすり減らされていく。
+Only that day dawns to which we are awake.|目覚めている日にだけ、夜は明ける。
+Things do not change; we change.|物事は変わらない。変わるのは私たちだ。
+Time is but the stream I go a-fishing in.|時間とは、私が釣り糸を垂れる小川にすぎない。
+I love a broad margin to my life.|私は、人生に広い余白があるのが好きだ。
+To affect the quality of the day, that is the highest of arts.|一日の質を変えること、それが何よりすぐれた芸術だ。
+A man is rich in proportion to the number of things which he can afford to let alone.|手を出さずにいられるものが多い人ほど、豊かである。
+@Ralph Waldo Emerson|Self-Reliance|Essays: First Series
+Trust thyself: every heart vibrates to that iron string.|自分を信じよ。その力強い調べに、どんな心も共鳴する。
+Nothing can bring you peace but yourself.|あなたに安らぎをもたらせるのは、あなた自身だけだ。
+@Ralph Waldo Emerson|Circles|Essays: First Series
+Nothing great was ever achieved without enthusiasm.|情熱なしに成しとげられた偉業は、ひとつもない。
+@Jane Austen|Pride and Prejudice
+Think only of the past as its remembrance gives you pleasure.|過去は、思い出して楽しいことだけを考えればいいのです。
+@Jane Austen|Emma
+There is no charm equal to tenderness of heart.|やさしい心にまさる魅力はありません。
+@Jane Austen|Northanger Abbey
+It is well to have as many holds upon happiness as possible.|幸せをつかむ手がかりは、多ければ多いほどいい。
+@Jane Austen|Sense and Sensibility
+Know your own happiness.|自分の幸せに気づいてください。
+@Jane Austen|Mansfield Park
+We have all a better guide in ourselves, if we would attend to it, than any other person can be.|耳を傾けさえすれば、だれよりもよい導き手が自分の中にいるのです。
+@Charlotte Brontë|Jane Eyre
+I am no bird; and no net ensnares me.|私は鳥ではありません。どんな網も、私を捕らえることはできません。
+I would always rather be happy than dignified.|私はいつだって、立派であるより幸せでいたい。
+@L. M. Montgomery|Anne of Green Gables
+Isn't it nice to think that tomorrow is a new day with no mistakes in it yet?|明日は、まだひとつも失敗していない新しい日。そう思うと、すてきじゃない？
+I'm so glad I live in a world where there are Octobers.|十月のある世界に生きていて、本当にうれしいわ。
+Kindred spirits are not so scarce as I used to think.|心の通いあう人は、前に思っていたほど少なくないのね。
+It's delightful when your imaginations come true, isn't it?|想像していたことが本当になるって、うれしいものね。
+@Louisa May Alcott|Little Women
+I'm not afraid of storms, for I'm learning how to sail my ship.|嵐はこわくない。自分の船の動かし方を学んでいるところだから。
+@Lewis Carroll|Alice's Adventures in Wonderland
+It's no use going back to yesterday, because I was a different person then.|きのうに戻っても仕方がないわ。だって、きのうの私は別の人だったんだもの。
+@Lewis Carroll|Through the Looking-Glass
+It takes all the running you can do, to keep in the same place.|同じ場所にとどまるには、力のかぎり走りつづけなければならない。
+@L. Frank Baum|The Wonderful Wizard of Oz
+The True courage is in facing danger when you are afraid.|本当の勇気とは、こわいと思いながらも危険に立ち向かうことだ。
+There is no place like home.|わが家にまさる場所はない。
+@J. M. Barrie|The Little White Bird
+The moment you doubt whether you can fly, you cease forever to be able to do it.|飛べるかどうかを疑った瞬間に、永遠に飛べなくなってしまう。
+@Frances Hodgson Burnett|The Secret Garden
+Where you tend a rose, my lad, A thistle cannot grow.|バラを育てる場所に、アザミは育たないものだよ。
+@Herman Melville|Moby-Dick
+Be it what it will, I'll go to it laughing.|何が来ようと、笑って迎えに行こう。
+@Walt Whitman|Song of Myself|Leaves of Grass
+I am large, I contain multitudes.|私は大きい。私の中には、たくさんのものがいる。
+I exist as I am, that is enough.|私はあるがままに存在する。それで十分だ。
+@Walt Whitman|Song of the Open Road|Leaves of Grass
+Henceforth I ask not good-fortune, I myself am good-fortune.|これからは幸運を求めない。私自身が幸運なのだ。
+@Walt Whitman|Miracles|Leaves of Grass
+To me every hour of the light and dark is a miracle.|光と闇のひとときひとときが、私には奇跡だ。
+@Emily Dickinson|Hope|Poems
+Hope is the thing with feathers That perches in the soul.|希望とは、羽のあるもの。魂にそっと舞い降りる。
+@Emily Dickinson|Life|Poems
+If I can stop one heart from breaking, I shall not live in vain.|ひとつの心が壊れるのを止められたなら、私の人生はむだではない。
+@Charles Dickens|Great Expectations
+Take nothing on its looks; take everything on evidence.|何ごとも見かけで決めず、証拠で判断しなさい。
+@Charles Dickens|David Copperfield
+Procrastination is the thief of time.|先延ばしは時間の泥棒だ。
+@George Eliot|Middlemarch
+What do we live for, if it is not to make life less difficult to each other?|互いの人生を少しでも楽にするためでないなら、私たちは何のために生きているのでしょう。
+@William Shakespeare|Hamlet
+There is nothing either good or bad but thinking makes it so.|もともと良いも悪いもない。考え方がそうするだけだ。
+This above all: to thine own self be true.|何よりもまず、自分自身に誠実であれ。
+@William Shakespeare|Othello
+What wound did ever heal but by degrees?|少しずつ癒えていかない傷など、あっただろうか。
+@Kahlil Gibran|The Prophet
+Work is love made visible.|仕事とは、目に見えるようになった愛である。
+But let there be spaces in your togetherness.|寄り添いながらも、ふたりの間に余白を残しなさい。
+@Oscar Wilde|Lady Windermere's Fan
+We are all in the gutter, but some of us are looking at the stars.|私たちはみな、どぶの中にいる。それでも星を見上げている者もいる。
+@F. Scott Fitzgerald|The Great Gatsby
+So we beat on, boats against the current, borne back ceaselessly into the past.|こうして私たちは、流れに逆らう舟のように、たえず過去へ押し戻されながらも漕ぎつづける。
+@Arthur Conan Doyle|A Scandal in Bohemia|The Adventures of Sherlock Holmes
+You see, but you do not observe.|君は見ているだけで、観察していないんだ。
+@Robert Louis Stevenson|El Dorado|Virginibus Puerisque
+To travel hopefully is a better thing than to arrive.|希望を抱いて旅することは、たどり着くことよりもすばらしい。
+@Rabindranath Tagore|Stray Birds
+If you shed tears when you miss the sun, you also miss the stars.|太陽が見えないと涙を流していたら、星まで見えなくなってしまう。
+@James Allen|As a Man Thinketh
+Calmness of mind is one of the beautiful jewels of wisdom.|心の静けさは、知恵の美しい宝石のひとつである。
+@Virginia Woolf|A Room of One's Own
+No need to hurry. No need to sparkle. No need to be anybody but oneself.|急がなくていい。輝かなくていい。自分以外のだれかになろうとしなくていい。

@@ -1,5 +1,7 @@
 package app.mumchit.core.design
 
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.em
 
 import androidx.compose.ui.unit.sp
@@ -40,6 +42,9 @@ private fun Typography.withFamily(f: FontFamily): Typography {
 /** 앱 전체 테마 */
 @Composable
 fun MumchitTheme(content: @Composable () -> Unit) {
+    // Pretendard에는 한자가 없어서 일본어는 휴대폰 글꼴을 써요. 줄도 낱말 중간이 아니라 문절에서 바꿔요.
+    val japanese = LocalConfiguration.current.locales[0].language == "ja"
+    val family = if (japanese) FontFamily.SansSerif else Pretendard
     MaterialTheme(
         colorScheme = lightColorScheme(
             primary = MumchitColors.Control,
@@ -66,7 +71,7 @@ fun MumchitTheme(content: @Composable () -> Unit) {
             outlineVariant = MumchitColors.Line,
             error = MumchitColors.Critical,
         ),
-        typography = Typography().withFamily(Pretendard),
+        typography = Typography().withFamily(family),
     ) {
         // Android 15부터 화면이 상태 표시줄과 내비게이션 바 아래까지 그려져요(대상 SDK 35 이상에서 강제).
         // 모든 화면이 시스템 바와 키보드에 가리지 않게 여기서 한 번에 여백을 줘요.
@@ -77,7 +82,8 @@ fun MumchitTheme(content: @Composable () -> Unit) {
             // 어두운 버튼에 어두운 글자가 올라가요. 기본 글자색은 LocalContentColor로 줘요.
             androidx.compose.material3.LocalContentColor provides MumchitColors.Fg,
             androidx.compose.material3.LocalTextStyle provides TextStyle(
-                fontFamily = Pretendard, fontSize = 16.sp, lineHeight = 1.4.em,
+                fontFamily = family, fontSize = 16.sp, lineHeight = 1.4.em,
+                lineBreak = if (japanese) LineBreak.Heading else LineBreak.Unspecified,
                 lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(
                     androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center,
                     androidx.compose.ui.text.style.LineHeightStyle.Trim.None,

@@ -44,6 +44,8 @@ android {
             if (keystorePath != null) signingConfig = signingConfigs.getByName("upload")
         }
     }
+    // 라이브러리가 가져오는 다른 언어의 문구는 빼요. 앱 문구와 다른 언어가 섞여 보이지 않아요.
+    androidResources { localeFilters += listOf("en", "ko", "ja") }
     buildFeatures { compose = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -52,6 +54,7 @@ android {
 }
 /**
  * 약관과 개인정보처리방침을 웹(web/)에서 그대로 가져와 앱에 넣어요. 문서는 한 곳(web/)에서만 고쳐요.
+ * 한국어는 web/terms, 영어와 일본어는 web/en/terms, web/ja/terms예요.
  * 앱 안에서는 사이트 머리글과 아래 링크를 빼고, 문서끼리 링크만 앱 안 파일로 바꿔요.
  */
 abstract class CopyLegalDocs : DefaultTask() {
@@ -60,14 +63,16 @@ abstract class CopyLegalDocs : DefaultTask() {
 
     @TaskAction
     fun run() {
-        val out = outputDir.get().asFile.resolve("legal").apply { deleteRecursively(); mkdirs() }
+        val legal = outputDir.get().asFile.resolve("legal").apply { deleteRecursively(); mkdirs() }
         val web = webDir.get().asFile
-        web.resolve("legal.css").copyTo(out.resolve("legal.css"), overwrite = true)
-        for (name in listOf("terms", "privacy")) {
-            var html = web.resolve("$name/index.html").readText()
+        for (lang in listOf("ko", "en", "ja")) for (name in listOf("terms", "privacy")) {
+            val out = legal.resolve(lang).apply { mkdirs() }
+            val prefix = if (lang == "ko") "" else "/$lang"
+            web.resolve("legal.css").copyTo(out.resolve("legal.css"), overwrite = true)
+            var html = web.resolve("${prefix.drop(1)}/$name/index.html".trimStart('/')).readText()
             html = html.replace("href=\"/legal.css\"", "href=\"legal.css\"")
-                .replace("href=\"/terms/\"", "href=\"terms.html\"")
-                .replace("href=\"/privacy/\"", "href=\"privacy.html\"")
+                .replace("href=\"$prefix/terms/\"", "href=\"terms.html\"")
+                .replace("href=\"$prefix/privacy/\"", "href=\"privacy.html\"")
                 .replace(Regex("<a class=\"brand\"[^>]*>.*?</a>"), "")
                 .replace(Regex("<nav class=\"links\">.*?</nav>", RegexOption.DOT_MATCHES_ALL), "")
                 .replace("</head>", "<style>main{padding-top:4px} h1{display:none} .meta{margin-top:4px}</style>\n</head>")

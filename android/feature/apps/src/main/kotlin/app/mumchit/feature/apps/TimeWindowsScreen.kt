@@ -1,5 +1,6 @@
 package app.mumchit.feature.apps
 
+import android.text.format.DateFormat
 import app.mumchit.core.design.MumchitSheet
 import android.app.TimePickerDialog
 import androidx.compose.foundation.clickable
@@ -180,7 +181,7 @@ private fun WindowSheet(initial: TimeWindowEntity, onDismiss: () -> Unit, onSave
     var end by remember { mutableIntStateOf(initial.endMin) }
     val names = stringArrayResource(R.array.day_names)
     fun pick(current: Int, set: (Int) -> Unit) {
-        TimePickerDialog(context, { _, h, m -> set(h * 60 + m) }, current / 60, current % 60, false).show()
+        TimePickerDialog(context, { _, h, m -> set(h * 60 + m) }, current / 60, current % 60, DateFormat.is24HourFormat(context)).show()
     }
     MumchitSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp)) {

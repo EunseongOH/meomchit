@@ -25,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.mumchit.core.data.AppLanguage
 import app.mumchit.core.data.EntitlementRepository
 import app.mumchit.core.design.Gap
 import app.mumchit.core.design.Mascot
@@ -147,7 +148,7 @@ fun SubscriptionManageScreen(onBack: () -> Unit) {
     val entitlements by remember { EntitlementRepository.get(context).current }.collectAsState()
     val until = entitlements.validUntil?.let { runCatching { kotlin.time.Instant.parse(it) }.getOrNull() }
     val date = until?.let {
-        java.text.SimpleDateFormat(stringResource(R.string.sub_date_pattern), java.util.Locale.KOREAN).format(java.util.Date(it.toEpochMilliseconds()))
+        AppLanguage.format(context, "yMMMd", java.util.Date(it.toEpochMilliseconds()))
     }
     var restored by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {

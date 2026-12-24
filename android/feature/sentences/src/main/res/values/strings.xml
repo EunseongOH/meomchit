@@ -1,62 +1,64 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="sentences_title">문장</string>
-    <string name="mine">내 문장</string>
-    <string name="all_n">전체 %1$d개 ›</string>
-    <string name="mine_empty">나한테 해주고 싶은 말을 적어 두면 멈칫 화면에 나와요.</string>
-    <string name="write">내 문장 쓰기</string>
-    <string name="edit_title">문장 고치기</string>
-    <string name="packs">문장 모음</string>
-    <string name="packs_detail">켜둔 문장이 번갈아 나와요. 앱 상세에서 앱마다 뺄 수 있어요</string>
-    <string name="all_apps">모든 앱</string>
-    <string name="mine_all_detail">켜둔 문장 중에서 멈칫 화면에 하나씩 나와요. 눌러서 고치고, 더보기에서 지울 수 있어요.</string>
-    <string name="off">꺼둠</string>
-    <string name="edit">고치기</string>
-    <string name="turn_off">멈칫 화면에서 끄기</string>
-    <string name="turn_on">멈칫 화면에서 켜기</string>
-    <string name="delete">지우기</string>
-    <string name="deleted">문장을 지웠어요</string>
-    <string name="undo">되돌리기</string>
-    <string name="limit_note">내 문장은 %1$d개까지 켜둘 수 있어요</string>
-    <string name="write_bubble">나한테 해주고 싶은 말을 적어줘</string>
-    <string name="write_placeholder">예) 지금 이걸 열면 30분이 사라져</string>
-    <string name="write_hint">길수록 따라 쓰는 시간도 길어져요</string>
-    <string name="write_apps">어떤 앱 앞에서 보여줄까요</string>
-    <string name="write_stuck">막히면 골라서 고쳐 써요</string>
-    <string name="save">저장</string>
+    <string name="sentences_title">Lines</string>
+    <string name="mine">My lines</string>
+    <string name="all_n">See all (%1$d) ›</string>
+    <string name="mine_empty">Write something you’d want to tell yourself. It’ll show up when you pause.</string>
+    <string name="write">Write a line</string>
+    <string name="edit_title">Edit line</string>
+    <string name="packs">Collections</string>
+    <string name="packs_detail">The ones you turn on take turns. You can turn them off for a single app in its settings</string>
+    <string name="all_apps">All apps</string>
+    <string name="mine_all_detail">One of your lines that are on appears each time you pause. Tap to edit, or use the menu to delete.</string>
+    <string name="off">Off</string>
+    <string name="edit">Edit</string>
+    <string name="turn_off">Stop showing</string>
+    <string name="turn_on">Show when I pause</string>
+    <string name="delete">Delete</string>
+    <string name="deleted">Line deleted</string>
+    <string name="undo">Undo</string>
+    <string name="limit_note">You can have up to %1$d of your lines on</string>
+    <string name="write_bubble">What would you tell yourself?</string>
+    <string name="write_placeholder">e.g. Opening this costs me 30 minutes</string>
+    <string name="write_hint">The longer the line, the longer the pause</string>
+    <string name="write_apps">Which apps should it show up for?</string>
+    <string name="write_stuck">Stuck? Start from one of these</string>
+    <string name="save">Save</string>
     <string-array name="sentence_suggestions">
-        <item>지금 이게 제일 중요해?</item>
-        <item>지금 이걸 열면 30분이 사라져</item>
-        <item>내일 아침의 나는 고마워할까?</item>
-        <item>하려던 일부터 끝내자</item>
+        <item>Is this what matters most right now?</item>
+        <item>Opening this costs me 30 minutes</item>
+        <item>Will I be glad about this tomorrow morning?</item>
+        <item>Finish what I started first</item>
     </string-array>
-    <string name="deleted_n">%d개를 지웠어요</string>
-    <string name="switched_to_default">켜둔 문장이 없어서 기본 문장을 켰어요</string>
-    <string name="picked_n">%1$d개 골랐어요</string>
-    <string name="done">완료</string>
-    <string name="edit_mode">편집</string>
-    <string name="more">더보기</string>
-    <string name="delete_n">%1$d개 지우기</string>
-    <string name="write_short">문장 쓰기</string>
-    <string name="preview_title">멈칫 화면에 이렇게 나와요</string>
-    <string name="preview_next">다른 문장 보기</string>
-    <string name="keep_one">하나는 켜 둬야 멈칫 화면에 문장이 나와요</string>
-    <string name="show_label">%1$s 보여주기</string>
-    <string name="packs_books">책 속 문장</string>
-    <string name="pack_basic_quote">잠시 멈추면 하고 싶은 일이 보여요</string>
+    <string name="deleted_n">Lines deleted: %d</string>
+    <string name="switched_to_default">No lines were on, so we turned on a collection</string>
+    <string name="picked_n">%1$d selected</string>
+    <string name="done">Done</string>
+    <string name="edit_mode">Edit</string>
+    <string name="more">More options</string>
+    <string name="delete_n">Delete (%1$d)</string>
+    <string name="write_short">Write</string>
+    <string name="preview_title">This is what you’ll see when you pause</string>
+    <string name="preview_next">Show another</string>
+    <string name="keep_one">Keep at least one on so there’s a line to show</string>
+    <string name="show_label">Show: %1$s</string>
+    <string name="packs_books">From books</string>
+    <string name="pack_basic_quote">When I pause, I see what I really want to do</string>
     <string name="pack_korean_quote">타고 남은 재가 다시 기름이 됩니다</string>
     <string name="pack_world_quote">미루는 사이에 인생은 지나가 버린다.</string>
-    <string name="pack_english_quote" translatable="false">Things do not change; we change.</string>
-    <string name="pack_basic_detail">멈칫이 건네는 짧은 말 %1$d개예요.</string>
-    <string name="pack_korean_detail">한국 시와 산문에서 고른 문장 %1$d개예요.</string>
-    <string name="pack_world_detail">오래 사랑받은 해외 책에서 고른 문장 %1$d개예요.</string>
-    <string name="pack_english_detail">영어 그대로 따라 쓰는 문장 %1$d개예요. 대문자와 소문자는 구분하지 않아요.</string>
-    <string name="pack_show">멈칫 화면에 보여주기</string>
-    <string name="pack_show_on">모든 앱에서 번갈아 나와요</string>
-    <string name="pack_show_some">앱 %1$d개만 빼고 번갈아 나와요</string>
-    <string name="pack_show_none">앱 상세에서 모든 앱에 빼 두었어요</string>
-    <string name="pack_show_off">지금은 나오지 않아요</string>
-    <string name="authors_all">전체</string>
+    <string name="pack_basic_detail">Short lines to get you started (%1$d).</string>
+    <string name="pack_korean_detail">Lines from Korean poems and prose (%1$d).</string>
+    <string name="pack_world_detail">Lines from well-loved books around the world (%1$d).</string>
+    <string name="pack_english_detail">Lines from well-loved books (%1$d). Capital letters don’t matter when you type.</string>
+    <string name="pack_show">Show when I pause</string>
+    <string name="pack_show_on">Takes turns in all your apps</string>
+    <string name="pack_show_some">Turned off for some apps (%1$d)</string>
+    <string name="pack_show_none">Turned off in every app’s settings</string>
+    <string name="pack_show_off">Not showing right now</string>
+    <string name="authors_all">All</string>
     <string name="author_n">%1$s %2$d</string>
-    <string name="authors_other">그 밖의 작가 %1$d</string>
+    <string name="authors_other">Others %1$d</string>
+    <string name="pack_japanese_quote">雨ニモマケズ</string>
+    <string name="pack_japanese_detail">Lines from Japanese poems and prose (%1$d).</string>
+    <string name="pack_english_quote" translatable="false">Things do not change; we change.</string>
 </resources>

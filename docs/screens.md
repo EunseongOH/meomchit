@@ -229,6 +229,7 @@
 
 | 이름 | 화면 |
 |---|---|
+| `Under14` | 한국어가 아닌 화면에서 혼자 쓰는 기능 안내 |
 | `GuardianAsk` | 보호자에게 부탁하기 |
 | `GuardianAskInviter` | 초대한 사람에게 부탁하기 |
 | `GuardianWait` | 보호자의 답 기다리기 |

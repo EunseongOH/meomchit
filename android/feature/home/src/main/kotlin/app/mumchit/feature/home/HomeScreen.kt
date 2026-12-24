@@ -1,5 +1,6 @@
 package app.mumchit.feature.home
 
+import app.mumchit.core.data.AppLanguage
 import app.mumchit.core.design.MIcon
 import app.mumchit.core.design.UiIcon
 import androidx.compose.foundation.background
@@ -55,9 +56,7 @@ import app.mumchit.engine.AccessibilityStatus
 import app.mumchit.engine.AccessibilitySettings
 import app.mumchit.engine.EngineRuntime
 import app.mumchit.engine.TypeToConfirm
-import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 
 private val sky = Brush.verticalGradient(listOf(MumchitColors.GradientTop, MumchitColors.GradientMid, MumchitColors.White))
 
@@ -162,7 +161,7 @@ fun HomeScreen(
                 }
                 Gap(12)
             }
-            Text(SimpleDateFormat(stringResource(R.string.date_pattern), Locale.KOREAN).format(Date()), fontSize = 14.sp, color = MumchitColors.FgSecondary)
+            Text(AppLanguage.format(context, "MMMMEEEEd", Date()), fontSize = 14.sp, color = MumchitColors.FgSecondary)
             Gap(4)
             Text(
                 when {
@@ -178,7 +177,7 @@ fun HomeScreen(
             UiBubble(
                 when {
                     !accessibilityOn || stuck -> stringResource(R.string.bubble_perm_off)
-                    pause != null -> stringResource(R.string.bubble_paused, SimpleDateFormat("a h:mm", Locale.KOREAN).format(Date(pause.untilWall)))
+                    pause != null -> stringResource(R.string.bubble_paused, AppLanguage.time(context, pause.untilWall))
                     else -> when (HomeModel.bubble(totals)) {
                         HomeModel.Bubble.FIRST -> stringResource(R.string.bubble_first)
                         HomeModel.Bubble.GREAT -> stringResource(R.string.bubble_great, totals.gaveUp)

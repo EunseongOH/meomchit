@@ -42,6 +42,7 @@ import app.mumchit.core.account.ApiException
 import app.mumchit.core.account.Challenge
 import app.mumchit.core.account.ChallengeRepository
 import app.mumchit.core.account.Friend
+import app.mumchit.core.data.AppLanguage
 import app.mumchit.core.data.MumchitDatabase
 import app.mumchit.core.data.RestrictedAppEntity
 import app.mumchit.core.design.ButtonVariant
@@ -58,7 +59,6 @@ import app.mumchit.core.design.UiTextLink
 import app.mumchit.core.design.UiTopNav
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
-import kotlinx.datetime.number
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
@@ -94,14 +94,14 @@ internal fun challengeError(e: Throwable): String = when ((e as? ApiException)?.
     else -> stringResource(R.string.offline)
 }
 
-/** 날짜 범위 "12월 20일(일)부터 26일(토)까지" */
+/** 날짜 범위 "12월 20일 (일)부터 26일 (토)까지". 한국어와 일본어는 같은 달이면 뒤에는 날만 써요. */
 @Composable
 internal fun rangeText(first: LocalDate?, days: Int): String {
     if (first == null) return stringResource(R.string.range_after_accept, days)
     val last = first.plus(DatePeriod(days = days - 1))
-    val names = stringArrayResource(R.array.weekday_short)
-    return stringResource(R.string.range, first.month.number, first.day, names[first.dayOfWeek.ordinal],
-        last.day, names[last.dayOfWeek.ordinal])
+    val context = LocalContext.current
+    val short = first.month == last.month && AppLanguage.of(context) != AppLanguage.ENGLISH
+    return stringResource(R.string.range, AppLanguage.date(context, "MMMEd", first), AppLanguage.date(context, if (short) "Ed" else "MMMEd", last))
 }
 
 /**

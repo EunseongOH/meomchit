@@ -6,20 +6,25 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
 
 /**
  * 약관과 개인정보처리방침. 웹(web/)과 같은 파일을 앱에 넣어 두고 인터넷 없이 보여 줘요.
- * 빌드할 때 web/terms, web/privacy를 assets/legal로 복사해요(app/build.gradle.kts). 앱 크기는 20KB쯤 늘어요.
+ * 빌드할 때 web/terms, web/privacy를 assets/legal로 언어별로 복사해요(app/build.gradle.kts).
  */
-enum class LegalDoc(val title: String, val asset: String) {
-    Terms("이용약관", "legal/terms.html"),
-    Privacy("개인정보처리방침", "legal/privacy.html"),
+enum class LegalDoc(@StringRes val title: Int, private val file: String) {
+    Terms(R.string.legal_terms, "terms"),
+    Privacy(R.string.legal_privacy, "privacy");
+
+    /** 문서는 언어마다 따로 있어요(legal/ko/terms.html). */
+    internal fun asset(language: String) = "legal/$language/$file.html"
 }
 
 @SuppressLint("SetJavaScriptEnabled")
@@ -27,7 +32,7 @@ enum class LegalDoc(val title: String, val asset: String) {
 fun LegalDocScreen(doc: LegalDoc, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
     Column(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.White)) {
-        UiTopNav(onBack = onBack, title = doc.title)
+        UiTopNav(onBack = onBack, title = stringResource(doc.title))
         AndroidView(
             modifier = Modifier.fillMaxSize(),
             factory = { ctx ->
@@ -44,7 +49,7 @@ fun LegalDocScreen(doc: LegalDoc, onBack: () -> Unit) {
                             return true
                         }
                     }
-                    loadUrl("file:///android_asset/${doc.asset}")
+                    loadUrl("file:///android_asset/${doc.asset(ctx.getString(R.string.legal_language))}")
                 }
             },
         )

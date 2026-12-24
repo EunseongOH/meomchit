@@ -23,7 +23,7 @@ Deno.serve(handler("profile-setup", async ({ userId, admin, body }) => {
   }
   // 닉네임을 비워 보내면 서버가 겹치지 않는 닉네임을 정해요.
   const given = String(body.nickname ?? "").trim();
-  const nickname = given ? checkNickname(given) : await generateNickname(admin);
+  const nickname = given ? checkNickname(given) : await generateNickname(admin, body.lang);
   await ensureFree(admin, nickname, userId);
 
   if (guardian) {

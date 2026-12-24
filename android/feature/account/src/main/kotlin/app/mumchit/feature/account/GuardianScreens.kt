@@ -109,6 +109,17 @@ fun GuardianFlow(inviter: String?, inviteCode: String?, onBack: () -> Unit, onAl
     }
 }
 
+/** Under14: 한국어가 아닌 화면에서 만 14세 미만에게 혼자 쓰는 기능을 안내해요. */
+@Composable
+internal fun Under14Screen(onBack: () -> Unit, onAlone: () -> Unit) {
+    BackHandler(onBack = onBack)
+    Column(Modifier.fillMaxSize()) {
+        UiTopNav(onBack = onBack)
+        GuardianHead(Mood.CALM, stringResource(R.string.under14_title), stringResource(R.string.under14_body), Modifier.weight(1f))
+        Column(Modifier.padding(16.dp)) { UiButton(stringResource(R.string.guardian_alone), onAlone) }
+    }
+}
+
 /** GuardianAsk, GuardianAskInviter: 보호자에게 부탁하기. 초대한 사람이 있으면 그 사람에게 바로 부탁할 수 있어요. */
 @Composable
 private fun GuardianAskScreen(inviter: String?, inviteCode: String?, onBack: () -> Unit, onAlone: () -> Unit, onAsked: () -> Unit) {

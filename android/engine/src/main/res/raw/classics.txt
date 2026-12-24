@@ -1,266 +1,86 @@
-[korean]
-@윤동주|서시|하늘과 바람과 별과 시 (1948)
-죽는 날까지 하늘을 우러러 한 점 부끄럼이 없기를
-별을 노래하는 마음으로 모든 죽어 가는 것을 사랑해야지
-@윤동주|길|하늘과 바람과 별과 시 (1948)
-내가 사는 것은 다만, 잃은 것을 찾는 까닭입니다
-@윤동주|새로운 길|하늘과 바람과 별과 시 (1948)
-어제도 가고 오늘도 갈 나의 길 새로운 길
-@윤동주|별 헤는 밤|하늘과 바람과 별과 시 (1948)
-별 하나에 추억과 별 하나에 사랑과 별 하나에 쓸쓸함과 별 하나에 동경과
-@윤동주|눈 감고 간다|하늘과 바람과 별과 시 (1948)
-가진 바 씨앗을 뿌리면서 가거라
-@윤동주|쉽게 씌어진 시|하늘과 바람과 별과 시 (1948)
-등불을 밝혀 어둠을 조금 내몰고, 시대처럼 올 아침을 기다리는 최후의 나
-나는 나에게 작은 손을 내밀어 눈물과 위안으로 잡는 최초의 악수
-@김소월|못 잊어|진달래꽃
-그런대로 한세상 지내시구려, 사노라면 잊힐 날 있으리다
-@김소월|산유화|진달래꽃
-산에 산에 피는 꽃은 저만치 혼자서 피어 있네
-@김소월|엄마야 누나야|진달래꽃
-엄마야 누나야 강변 살자, 뜰에는 반짝는 금모래빛
-@김소월|바라건대는 우리에게 우리의 보습 대일 땅이 있었더면|진달래꽃
-나는 나아가리라 한 걸음, 또 한 걸음
-@김소월|고락
-때로는 고개 들어 사방 산천의 시원한 세상 풍경 바라보시오
-보시오 해가 져도 달이 뜬다오 그믐밤 날 궂거든 쉬어 가시오
-@김소월|시혼|개벽 1925년 5월
-우리는 낮에 보지 못하던 아름다움을, 그곳에서, 볼 수도 있고 느낄 수도 있습니다
-@한용운|님의 침묵|님의 침묵
-우리는 만날 때에 떠날 것을 염려하는 것과 같이 떠날 때에 다시 만날 것을 믿습니다
-@한용운|알 수 없어요|님의 침묵
-타고 남은 재가 다시 기름이 됩니다
-@한용운|나의 길|님의 침묵
-이 세상에는 길도 많기도 합니다 산에는 돌길이 있습니다 바다에는 뱃길이 있습니다 공중에는 달과 별의 길이 있습니다
-@한용운|독자에게|님의 침묵
-설악산의 무거운 그림자는 엷어 갑니다 새벽종을 기다리면서 붓을 던집니다
-@한용운|성공
-백 리를 갈 양이면 구십 리가 반이라네
-@한용운|조선 청년에게|조선일보 1929년 1월
-나침반은 지방과 기후의 차이를 좇아서 지침의 방향을 고치는 것은 아니다
-@이육사|광야|육사시집 (1946)
-지금 눈 내리고 매화 향기 홀로 아득하니 내 여기 가난한 노래의 씨를 뿌려라
-@이육사|청포도|육사시집 (1946)
-내 고장 칠월은 청포도가 익어 가는 시절
-@이육사|한 개의 별을 노래하자|풍림 1936년 12월
-한 개의 별을 노래하자 꼭 한 개의 별을
-@이육사|꽃|육사시집 (1946)
-북쪽 툰드라에도 찬 새벽은 눈 속 깊이 꽃 맹아리가 옴작거려
-@이육사|계절의 오행
-내 길을 사랑하는 마음, 그것은 나 자신에 희생을 요구하는 노력이오
-@이육사|청란몽
-꿈은 유쾌한 것, 영원한 것이기도 하다
-@김영랑|돌담에 속삭이는 햇발|영랑시집 (1935)
-돌담에 속삭이는 햇발같이 풀 아래 웃음 짓는 샘물같이
-내 마음 고요히 고운 봄 길 위에 오늘 하루 하늘을 우러르고 싶다
-@김영랑|끝없는 강물이 흐르네|영랑시집 (1935)
-내 마음의 어딘 듯 한편에 끝없는 강물이 흐르네
-@김영랑|모란이 피기까지는|영랑시집 (1935)
-모란이 피기까지는 나는 아직 나의 봄을 기둘리고 있을 테요
-@박용철|떠나가는 배|시문학 창간호, 1930년 3월
-나의 이 젊은 나이를 눈물로야 보낼 거냐 나 두 야 가련다
-@심훈|토막 생각|그날이 오면
-몇 백 년이나 묵어 구멍 뚫린 고목에도 가지마다 파릇파릇 새 움이 돋네
-@심훈|필경|그날이 오면
-우리의 붓끝은 날마다 흰 종이 위를 갈며 나간다
-@이상화|빼앗긴 들에도 봄은 오는가|개벽 1926년 6월
-나는 온몸에 햇살을 받고 푸른 하늘 푸른 들이 맞붙은 곳으로 가르마 같은 논길을 따라 꿈속을 가듯 걸어만 간다
-@이상화|마음의 꽃|백조 3호, 1923년 9월
-오늘을 넘어선 가리지 말라! 슬픔이든, 기쁨이든, 무엇이든
-@변영로|벗들이여|조선의 마음 (1924)
-구름인 다음에야, 설마 하늘보다 더 오래가랴
-@방정환|없는 이의 행복|학생 1930년 1월
-용기다. 아침 햇발같이 내뻗을 줄만 아는 용기다
-@방정환|어린이 찬미|신여성 1924년 6월
-어린이는 모두 시인이다. 본 것, 느낀 것을 그대로 노래하는 시인이다
-@방정환|마음|유심 3호, 1918년 12월
-마음만 굳세면 못할 일 없네
-@이효석|낙엽을 태우면서
-지상 천국은 별다른 곳이 아니다. 늘 들어가는 집 안의 목욕실이 바로 그것인 것이다
-@김구|나의 소원|백범일지
-오직 한없이 가지고 싶은 것은 높은 문화의 힘이다
-공원의 꽃을 꺾는 자유가 아니라 공원에 꽃을 심는 자유다
-@김유정|오월의 산골짜기
-이런 산속에 누워 생각하자면 비로소 자연의 아름다움을 고요히 느끼게 된다
-@나혜석|인형의 가
-나를 사람으로 만드는 사명의 길로 밟아서 사람이 되고자
-@양사언|태산이 높다 하되|청구영언
-태산이 높다 하되 하늘 아래 뫼이로다 오르고 또 오르면 못 오를 리 없건마는
-@황진이|동짓달 기나긴 밤을|청구영언
-동짓달 기나긴 밤을 한 허리를 베어 내어 춘풍 이불 아래 서리서리 넣었다가
-@윤선도|오우가|산중신곡
-내 벗이 몇이나 하니 수석과 송죽이라 동산에 달 오르니 그 더욱 반갑구나
-@윤선도|하우요|산중신곡
-심심은 하다마는 일 없을손 장마로다 답답은 하다마는 한가할손 밤이로다
-@이상|산촌여정|매일신보 1935년 9~10월
-공기는 수정처럼 맑아서 별빛만으로라도 넉넉히 좋아하는 누가복음도 읽을 수 있을 것 같습니다
-[world]
-@앙투안 드 생텍쥐페리|어린 왕자
-마음으로 보아야 잘 보여. 가장 중요한 건 눈에 보이지 않아.
-네 장미가 그토록 소중해진 건 네가 장미에게 들인 시간 때문이야.
-사막이 아름다운 건 어딘가에 우물을 숨기고 있기 때문이야.
-어른들도 처음에는 모두 아이였다.
-네가 오후 네 시에 온다면 나는 세 시부터 행복해질 거야.
-남을 판단하는 것보다 자기 자신을 판단하는 것이 훨씬 더 어렵다.
-@블레즈 파스칼|팡세
-인간의 모든 불행은 단 한 가지, 방 안에 가만히 머물 줄 모르는 데서 온다.
-인간은 자연에서 가장 연약한 갈대일 뿐이지만, 생각하는 갈대다.
-@미셸 드 몽테뉴|수상록
-세상에서 가장 위대한 일은 내가 나의 주인으로 사는 법을 아는 것이다.
-나는 춤출 때 춤추고, 잠잘 때 잠잔다.
-@장 드 라퐁텐|우화집
-달려 봐야 소용없다. 제때 출발해야 한다.
-@빅토르 위고|레 미제라블
-인생에서 가장 큰 행복은 사랑받고 있다는 확신이다.
-@볼테르|캉디드
-우리는 우리 정원을 가꾸어야 한다.
-@프랑수아 드 라로슈푸코|잠언집
-자기 안에서 쉼을 찾지 못하면 다른 곳에서 찾아도 소용없다.
-@요한 볼프강 폰 괴테|파우스트
-인간은 노력하는 한 헤매기 마련이다.
-모든 이론은 잿빛이고, 삶의 황금 나무는 푸르다.
-@프리드리히 니체|차라투스트라는 이렇게 말했다
-춤추는 별을 낳으려면 자기 안에 아직 혼돈을 품고 있어야 한다.
-폭풍을 몰고 오는 것은 가장 조용한 말이다.
-@헤르만 헤세|데미안
-새는 알에서 나오려고 싸운다. 알은 세계다.
-나는 그저 내 안에서 저절로 우러나오는 대로 살아 보려 했을 뿐이다.
-@헤르만 헤세|싯다르타
-지혜는 남에게 전해 줄 수 없다.
-@세네카|루킬리우스에게 보내는 편지
-미루는 사이에 인생은 지나가 버린다.
-모든 것은 남의 것이고, 시간만이 우리의 것이다.
-@세네카|인생의 짧음에 대하여
-시간이 적은 것이 아니라, 우리가 많은 시간을 잃어버리는 것이다.
-인생은 쓸 줄만 알면 길다.
-@호라티우스|송가
-오늘을 붙잡아라. 내일은 되도록 믿지 말고.
-@미겔 데 세르반테스|돈키호테
-사람은 누구나 자기 운명을 스스로 빚는다.
-자유는 하늘이 사람에게 내린 가장 귀한 선물 가운데 하나라네, 산초.
-@단테 알리기에리|신곡
-그리하여 우리는 밖으로 나와 다시 별을 보았다.
-@공자|논어
-아는 사람은 좋아하는 사람만 못하고, 좋아하는 사람은 즐기는 사람만 못하다.
-잘못하고도 고치지 않는 것, 그것이 바로 잘못이다.
-@노자|도덕경
-천 리 길도 발밑에서 시작된다.
-만족할 줄 아는 사람이 부자다.
-@맹자|맹자
-구하면 얻고, 놓아 버리면 잃는다.
-@홍자성|채근담
-칭찬에도 모욕에도 놀라지 않고, 뜰 앞에 피고 지는 꽃을 한가로이 바라본다.
-@미야자와 겐지|비에도 지지 않고
-비에도 지지 않고 바람에도 지지 않고
-@안톤 체호프|바냐 외삼촌
-어쩌겠어요, 살아가야지요! 바냐 외삼촌, 우리 살아가요.
-@레프 톨스토이|안나 카레니나
-행복한 가정은 모두 서로 닮았고, 불행한 가정은 저마다의 방식으로 불행하다.
-@헨리 데이비드 소로|월든
-우리의 삶은 사소한 일들로 조금씩 새어 나간다.
-우리가 깨어 있는 날에만 비로소 새벽이 밝아 온다.
-하루의 질을 바꾸는 일이 가장 뛰어난 예술이다.
-@랠프 월도 에머슨|자기 신뢰
-너 자신 말고는 그 무엇도 너에게 평화를 줄 수 없다.
-@루시 모드 몽고메리|빨간 머리 앤
-내일은 아직 아무 실수도 하지 않은 새날이에요. 그렇게 생각하면 기분 좋지 않아요?
-@루이자 메이 올컷|작은 아씨들
-나는 폭풍이 두렵지 않아. 내 배를 모는 법을 배우고 있으니까.
-@루이스 캐럴|이상한 나라의 앨리스
-어제로 돌아가 봐야 소용없어요. 그때의 나는 지금과 다른 사람이었거든요.
-@샬럿 브론테|제인 에어
-나는 새가 아니에요. 어떤 그물로도 나를 붙잡을 수 없어요.
-@조지 엘리엇|미들마치
-서로의 삶을 덜 힘들게 해 주는 일이 아니라면, 우리는 무엇을 위해 사는 걸까요?
-@라빈드라나트 타고르|길 잃은 새
-해를 놓쳤다고 눈물을 흘리면 별마저 놓치고 만다.
-@버지니아 울프|자기만의 방
-서두르지 않아도 된다. 반짝이지 않아도 된다. 나 아닌 다른 누군가가 되지 않아도 된다.
-@로버트 루이스 스티븐슨|젊은이들을 위하여
-희망을 품고 여행하는 것이 도착하는 것보다 더 좋다.
 [english]
 @Henry David Thoreau|Walden
-Our life is frittered away by detail.|우리의 삶은 사소한 일들로 조금씩 새어 나간다.
-Only that day dawns to which we are awake.|우리가 깨어 있는 날에만 비로소 새벽이 밝아 온다.
-Things do not change; we change.|세상이 바뀌는 것이 아니라 우리가 바뀐다.
-Time is but the stream I go a-fishing in.|시간은 내가 낚시하러 가는 개울일 뿐이다.
-I love a broad margin to my life.|나는 내 삶에 넉넉한 여백이 있는 것이 좋다.
-To affect the quality of the day, that is the highest of arts.|하루의 질을 바꾸는 일이 가장 뛰어난 예술이다.
-A man is rich in proportion to the number of things which he can afford to let alone.|사람은 그냥 내버려 둘 수 있는 것이 많은 만큼 부유하다.
+Our life is frittered away by detail.
+Only that day dawns to which we are awake.
+Things do not change; we change.
+Time is but the stream I go a-fishing in.
+I love a broad margin to my life.
+To affect the quality of the day, that is the highest of arts.
+A man is rich in proportion to the number of things which he can afford to let alone.
 @Ralph Waldo Emerson|Self-Reliance|Essays: First Series
-Trust thyself: every heart vibrates to that iron string.|너 자신을 믿어라. 모든 마음은 그 단단한 현에 맞춰 울린다.
-Nothing can bring you peace but yourself.|너 자신 말고는 그 무엇도 너에게 평화를 줄 수 없다.
+Trust thyself: every heart vibrates to that iron string.
+Nothing can bring you peace but yourself.
 @Ralph Waldo Emerson|Circles|Essays: First Series
-Nothing great was ever achieved without enthusiasm.|열정 없이 이루어진 위대한 일은 하나도 없다.
+Nothing great was ever achieved without enthusiasm.
 @Jane Austen|Pride and Prejudice
-Think only of the past as its remembrance gives you pleasure.|지난 일은 떠올려서 즐거운 것만 생각하세요.
+Think only of the past as its remembrance gives you pleasure.
 @Jane Austen|Emma
-There is no charm equal to tenderness of heart.|다정한 마음만 한 매력은 없다.
+There is no charm equal to tenderness of heart.
 @Jane Austen|Northanger Abbey
-It is well to have as many holds upon happiness as possible.|행복을 붙잡을 손잡이는 많을수록 좋다.
+It is well to have as many holds upon happiness as possible.
 @Jane Austen|Sense and Sensibility
-Know your own happiness.|당신이 얼마나 행복한지 알아차리세요.
+Know your own happiness.
 @Jane Austen|Mansfield Park
-We have all a better guide in ourselves, if we would attend to it, than any other person can be.|귀를 기울이기만 하면, 우리 안에는 그 누구보다 나은 안내자가 있다.
+We have all a better guide in ourselves, if we would attend to it, than any other person can be.
 @Charlotte Brontë|Jane Eyre
-I am no bird; and no net ensnares me.|나는 새가 아니에요. 어떤 그물로도 나를 붙잡을 수 없어요.
-I would always rather be happy than dignified.|나는 언제나 품위 있기보다 행복하고 싶다.
+I am no bird; and no net ensnares me.
+I would always rather be happy than dignified.
 @L. M. Montgomery|Anne of Green Gables
-Isn't it nice to think that tomorrow is a new day with no mistakes in it yet?|내일은 아직 아무 실수도 하지 않은 새날이에요. 그렇게 생각하면 기분 좋지 않아요?
-I'm so glad I live in a world where there are Octobers.|시월이 있는 세상에 살고 있어서 정말 기뻐요.
-Kindred spirits are not so scarce as I used to think.|마음이 통하는 사람은 예전에 생각했던 것만큼 드물지 않아요.
-It's delightful when your imaginations come true, isn't it?|상상하던 일이 이루어지면 정말 기쁘지 않아요?
+Isn't it nice to think that tomorrow is a new day with no mistakes in it yet?
+I'm so glad I live in a world where there are Octobers.
+Kindred spirits are not so scarce as I used to think.
+It's delightful when your imaginations come true, isn't it?
 @Louisa May Alcott|Little Women
-I'm not afraid of storms, for I'm learning how to sail my ship.|나는 폭풍이 두렵지 않아. 내 배를 모는 법을 배우고 있으니까.
+I'm not afraid of storms, for I'm learning how to sail my ship.
 @Lewis Carroll|Alice's Adventures in Wonderland
-It's no use going back to yesterday, because I was a different person then.|어제로 돌아가 봐야 소용없어요. 그때의 나는 지금과 다른 사람이었거든요.
+It's no use going back to yesterday, because I was a different person then.
 @Lewis Carroll|Through the Looking-Glass
-It takes all the running you can do, to keep in the same place.|제자리에 있으려면 있는 힘껏 달려야 한다.
+It takes all the running you can do, to keep in the same place.
 @L. Frank Baum|The Wonderful Wizard of Oz
-The True courage is in facing danger when you are afraid.|진짜 용기는 두려우면서도 위험에 맞서는 것이다.
-There is no place like home.|집만 한 곳은 없다.
+The True courage is in facing danger when you are afraid.
+There is no place like home.
 @J. M. Barrie|The Little White Bird
-The moment you doubt whether you can fly, you cease forever to be able to do it.|날 수 있을지 의심하는 순간, 영영 날 수 없게 된다.
+The moment you doubt whether you can fly, you cease forever to be able to do it.
 @Frances Hodgson Burnett|The Secret Garden
-Where you tend a rose, my lad, A thistle cannot grow.|얘야, 장미를 가꾸는 자리에는 엉겅퀴가 자랄 수 없단다.
+Where you tend a rose, my lad, A thistle cannot grow.
 @Herman Melville|Moby-Dick
-Be it what it will, I'll go to it laughing.|무엇이 오든 나는 웃으며 맞으러 가겠다.
+Be it what it will, I'll go to it laughing.
 @Walt Whitman|Song of Myself|Leaves of Grass
-I am large, I contain multitudes.|나는 넓고, 내 안에는 수많은 것이 들어 있다.
-I exist as I am, that is enough.|나는 있는 그대로 존재한다. 그것으로 충분하다.
+I am large, I contain multitudes.
+I exist as I am, that is enough.
 @Walt Whitman|Song of the Open Road|Leaves of Grass
-Henceforth I ask not good-fortune, I myself am good-fortune.|이제 나는 행운을 바라지 않는다. 나 자신이 행운이다.
+Henceforth I ask not good-fortune, I myself am good-fortune.
 @Walt Whitman|Miracles|Leaves of Grass
-To me every hour of the light and dark is a miracle.|나에게는 빛과 어둠의 모든 시간이 기적이다.
+To me every hour of the light and dark is a miracle.
 @Emily Dickinson|Hope|Poems
-Hope is the thing with feathers That perches in the soul.|희망은 깃털 달린 것, 영혼 속에 내려앉아 있네.
+Hope is the thing with feathers That perches in the soul.
 @Emily Dickinson|Life|Poems
-If I can stop one heart from breaking, I shall not live in vain.|한 사람의 마음이 부서지는 것을 막을 수 있다면, 내 삶은 헛되지 않으리.
+If I can stop one heart from breaking, I shall not live in vain.
 @Charles Dickens|Great Expectations
-Take nothing on its looks; take everything on evidence.|무엇이든 겉모습으로 판단하지 말고 증거로 판단하세요.
+Take nothing on its looks; take everything on evidence.
 @Charles Dickens|David Copperfield
-Procrastination is the thief of time.|미루는 버릇은 시간 도둑이다.
+Procrastination is the thief of time.
 @George Eliot|Middlemarch
-What do we live for, if it is not to make life less difficult to each other?|서로의 삶을 덜 힘들게 해 주는 일이 아니라면, 우리는 무엇을 위해 사는 걸까요?
+What do we live for, if it is not to make life less difficult to each other?
 @William Shakespeare|Hamlet
-There is nothing either good or bad but thinking makes it so.|본래 좋고 나쁜 것은 없다. 생각이 그렇게 만들 뿐이다.
-This above all: to thine own self be true.|무엇보다도 너 자신에게 진실해라.
+There is nothing either good or bad but thinking makes it so.
+This above all: to thine own self be true.
 @William Shakespeare|Othello
-What wound did ever heal but by degrees?|조금씩 낫지 않는 상처가 어디 있던가?
+What wound did ever heal but by degrees?
 @Kahlil Gibran|The Prophet
-Work is love made visible.|일은 눈에 보이게 된 사랑이다.
-But let there be spaces in your togetherness.|함께 있되 둘 사이에 빈자리를 두어라.
+Work is love made visible.
+But let there be spaces in your togetherness.
 @Oscar Wilde|Lady Windermere's Fan
-We are all in the gutter, but some of us are looking at the stars.|우리는 모두 시궁창에 있지만, 그중 몇몇은 별을 바라보고 있다.
+We are all in the gutter, but some of us are looking at the stars.
 @F. Scott Fitzgerald|The Great Gatsby
-So we beat on, boats against the current, borne back ceaselessly into the past.|그렇게 우리는 물살을 거스르는 배처럼 끊임없이 과거로 떠밀리면서도 나아간다.
+So we beat on, boats against the current, borne back ceaselessly into the past.
 @Arthur Conan Doyle|A Scandal in Bohemia|The Adventures of Sherlock Holmes
-You see, but you do not observe.|자네는 보기만 하고 관찰하지는 않아.
+You see, but you do not observe.
 @Robert Louis Stevenson|El Dorado|Virginibus Puerisque
-To travel hopefully is a better thing than to arrive.|희망을 품고 여행하는 것이 도착하는 것보다 더 좋다.
+To travel hopefully is a better thing than to arrive.
 @Rabindranath Tagore|Stray Birds
-If you shed tears when you miss the sun, you also miss the stars.|해를 놓쳤다고 눈물을 흘리면 별마저 놓치고 만다.
+If you shed tears when you miss the sun, you also miss the stars.
 @James Allen|As a Man Thinketh
-Calmness of mind is one of the beautiful jewels of wisdom.|마음의 고요는 지혜가 지닌 아름다운 보석 가운데 하나다.
+Calmness of mind is one of the beautiful jewels of wisdom.
 @Virginia Woolf|A Room of One's Own
-No need to hurry. No need to sparkle. No need to be anybody but oneself.|서두르지 않아도 된다. 반짝이지 않아도 된다. 나 아닌 다른 누군가가 되지 않아도 된다.
+No need to hurry. No need to sparkle. No need to be anybody but oneself.

@@ -32,6 +32,7 @@ import app.mumchit.core.account.ApiException
 import app.mumchit.core.account.Challenge
 import app.mumchit.core.account.ChallengeRepository
 import app.mumchit.core.account.UnlockRequest
+import app.mumchit.core.data.AppLanguage
 import app.mumchit.core.design.ButtonVariant
 import app.mumchit.core.design.Gap
 import app.mumchit.core.design.MumchitColors
@@ -41,9 +42,6 @@ import app.mumchit.core.design.UiCallout
 import app.mumchit.core.design.UiSelectCard
 import app.mumchit.core.design.UiTopNav
 import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 private const val REASON_MAX = 40
 private val DURATIONS = listOf("1h" to R.string.dur_1h, "today" to R.string.dur_today, "until_end" to R.string.dur_end)
@@ -116,7 +114,6 @@ fun UnlockCards(challenge: Challenge, myId: String, refreshKey: Int, onRequest: 
     val closed = stringResource(R.string.err_closed)
     LaunchedEffect(refreshKey, reload) { runCatching { repo.unlockRequests() }.onSuccess { l -> list = l.filter { it.challengeId == challenge.id } } }
     val names = challenge.members.associate { it.userId to it.nickname }
-    val fmt = SimpleDateFormat("M월 d일 a h:mm", Locale.KOREAN)
     val now = System.currentTimeMillis()
     val mine = list.filter { it.requester == myId }
     val waiting = mine.firstOrNull { it.status == "pending" }
@@ -145,12 +142,12 @@ fun UnlockCards(challenge: Challenge, myId: String, refreshKey: Int, onRequest: 
         }
         when {
             granted != null -> Card {
-                Text(stringResource(R.string.granted_until, fmt.format(Date(granted.grantUntil!!.toEpochMilliseconds()))), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.granted_until, AppLanguage.dateTime(context, granted.grantUntil!!.toEpochMilliseconds())), fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 Text(stringResource(R.string.unlock_counts), fontSize = 13.sp, color = MumchitColors.FgTertiary)
             }
             waiting != null -> Card {
                 Text(stringResource(R.string.waiting_head), fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                Text(stringResource(R.string.waiting_until, fmt.format(Date(waiting.expiresAt.toEpochMilliseconds()))), fontSize = 13.sp, color = MumchitColors.FgTertiary)
+                Text(stringResource(R.string.waiting_until, AppLanguage.dateTime(context, waiting.expiresAt.toEpochMilliseconds())), fontSize = 13.sp, color = MumchitColors.FgTertiary)
                 UiButton(stringResource(R.string.cancel_request), {
                     scope.launch { runCatching { repo.cancelUnlock(waiting.id) }.onSuccess { reload++ }.onFailure { error = offline } }
                 }, variant = ButtonVariant.GHOST, large = false)

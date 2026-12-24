@@ -113,7 +113,7 @@ fun ChallengeRoomScreen(id: String, myId: String, onDone: () -> Unit, onPlus: ()
                     if (!canInviteMore()) throw ApiException("FEATURE_LOCKED", 402)
                     val now = challenge ?: throw ApiException("CHALLENGE_EXPIRED", 410)
                     challengeShare(context, now, now.me(myId))
-                }, ::failed) { reload++ }
+                }, ::failed, onShared = { reload++ }, shareLabel = stringResource(R.string.invite_link))
             }
             if (friends.isNotEmpty()) {
                 Gap(24)

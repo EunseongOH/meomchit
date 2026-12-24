@@ -28,6 +28,7 @@ import app.mumchit.core.account.Friend
 import app.mumchit.core.account.GuardianTodo
 import app.mumchit.core.account.InvitePreview
 import app.mumchit.core.account.SocialRepository
+import app.mumchit.core.data.AppLanguage
 import app.mumchit.core.data.MumchitDatabase
 import io.github.jan.supabase.auth.status.SessionStatus
 import kotlinx.coroutines.launch
@@ -157,6 +158,9 @@ fun FriendsTab(onPlus: () -> Unit, onHome: () -> Unit) {
         Step.Start -> if (loggedIn && nickname == null) {
             // 로그인은 했는데 프로필을 아직 만들지 않았어요(앱을 닫았다 연 경우).
             LaunchedEffect(Unit) { step = Step.Terms }
+        } else if (asChild && guardian == null && !AppLanguage.isKorean(context)) {
+            // 보호자 동의는 한국 이메일 답장으로만 받아요. 다른 언어에서는 혼자 쓰는 기능을 안내해요.
+            Under14Screen(onBack = { guardianOpen = false }, onAlone = onHome)
         } else if (asChild) {
             GuardianFlow(inviter, pendingInvite, onBack = { guardianOpen = false }, onAlone = onHome) { result ->
                 seenInvite = pendingInvite.takeIf { inviter != null }

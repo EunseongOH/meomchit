@@ -47,6 +47,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -57,6 +58,7 @@ import app.mumchit.core.account.AfterLogin
 import app.mumchit.core.account.ApiException
 import app.mumchit.core.account.Consent
 import app.mumchit.core.account.LoginProvider
+import app.mumchit.core.data.AppLanguage
 import app.mumchit.core.data.MumchitDatabase
 import app.mumchit.core.data.SettingsStore
 import app.mumchit.core.design.ButtonVariant
@@ -72,6 +74,7 @@ import app.mumchit.core.design.LegalDocScreen
 import app.mumchit.core.design.UiListRow
 import app.mumchit.core.design.UiTextLink
 import app.mumchit.core.design.UiTopNav
+import app.mumchit.engine.CopyTextField
 import app.mumchit.engine.Typing
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -115,7 +118,10 @@ fun FriendStartScreen(inviter: String?, onUnder14: () -> Unit, onResult: (AfterL
     }
 }
 
-/** 로그인 버튼 모음. 카카오를 크게, 네이버와 Google은 구분선 아래에 둬요. FriendStart와 GuardianReady가 같이 써요. */
+/**
+ * 로그인 버튼 모음. 한국어 화면은 카카오를, 다른 언어는 Google을 크게 두고 나머지는 구분선 아래에 둬요.
+ * FriendStart와 GuardianReady가 같이 써요.
+ */
 @Composable
 internal fun LoginButtons(onResult: (AfterLogin) -> Unit) {
     val context = LocalContext.current
@@ -152,7 +158,9 @@ internal fun LoginButtons(onResult: (AfterLogin) -> Unit) {
     }
 
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        ProviderButton(stringResource(R.string.kakao), AccountConfig.kakaoReady, busy, kakao = true) { login(LoginProvider.KAKAO) }
+        val korean = AppLanguage.isKorean(context)
+        if (korean) ProviderButton(stringResource(R.string.kakao), BrandMark.KAKAO, AccountConfig.kakaoReady, busy) { login(LoginProvider.KAKAO) }
+        else ProviderButton(stringResource(R.string.google), BrandMark.GOOGLE, AccountConfig.googleReady, busy) { login(LoginProvider.GOOGLE) }
         Gap(16)
         // 디자인 캔버스 FriendStart: 다른 방법은 구분선 아래 둥근 버튼으로 둬요.
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -162,8 +170,9 @@ internal fun LoginButtons(onResult: (AfterLogin) -> Unit) {
         }
         Gap(12)
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            if (!korean) RoundProvider(stringResource(R.string.kakao), BrandMark.KAKAO, AccountConfig.kakaoReady && !busy) { login(LoginProvider.KAKAO) }
             RoundProvider(stringResource(R.string.naver), BrandMark.NAVER, AccountConfig.naverReady && !busy) { login(LoginProvider.NAVER) }
-            RoundProvider(stringResource(R.string.google), BrandMark.GOOGLE, AccountConfig.googleReady && !busy) { login(LoginProvider.GOOGLE) }
+            if (korean) RoundProvider(stringResource(R.string.google), BrandMark.GOOGLE, AccountConfig.googleReady && !busy) { login(LoginProvider.GOOGLE) }
         }
         error?.let { Gap(8); androidx.compose.foundation.text.selection.SelectionContainer { Text(it, fontSize = 13.sp, color = MumchitColors.CriticalText, textAlign = TextAlign.Center) } }
         if (!AccountConfig.serverReady) {
@@ -174,21 +183,21 @@ internal fun LoginButtons(onResult: (AfterLogin) -> Unit) {
 }
 
 @Composable
-private fun ProviderButton(label: String, ready: Boolean, busy: Boolean, kakao: Boolean = false, onClick: () -> Unit) {
+private fun ProviderButton(label: String, mark: BrandMark, ready: Boolean, busy: Boolean, onClick: () -> Unit) {
+    val kakao = mark == BrandMark.KAKAO
     Button(
         onClick = onClick,
         enabled = ready && !busy,
         modifier = Modifier.fillMaxWidth().height(52.dp),
         shape = RoundedCornerShape(12.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = if (kakao) MumchitColors.Kakao else MumchitColors.Gray100,
+            containerColor = if (kakao) MumchitColors.Kakao else MumchitColors.White,
             contentColor = if (kakao) Color(0xFF191919) else MumchitColors.Fg,
         ),
+        border = if (kakao) null else androidx.compose.foundation.BorderStroke(1.dp, Color(0x23000F33)),
     ) {
-        if (kakao) {
-            Icon(BrandMark.KAKAO.vector(), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(8.dp))
-        }
+        Icon(remember(mark) { mark.vector() }, contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(8.dp))
         Text(if (ready) label else stringResource(R.string.provider_not_ready, label), fontSize = 18.sp, fontWeight = FontWeight.Bold)
     }
 }
@@ -227,8 +236,12 @@ private fun RoundProvider(label: String, mark: BrandMark, enabled: Boolean, onCl
     val dim = if (enabled) 1f else 0.4f
     Box(
         Modifier.size(48.dp)
-            .background(if (naver) Color(0xFF03C75A).copy(alpha = dim) else MumchitColors.White, androidx.compose.foundation.shape.CircleShape)
-            .then(if (naver) Modifier else Modifier.border(1.dp, Color(0x23000F33), androidx.compose.foundation.shape.CircleShape))
+            .background(when (mark) {
+                BrandMark.NAVER -> Color(0xFF03C75A).copy(alpha = dim)
+                BrandMark.KAKAO -> MumchitColors.Kakao.copy(alpha = dim)
+                BrandMark.GOOGLE -> MumchitColors.White
+            }, androidx.compose.foundation.shape.CircleShape)
+            .then(if (mark != BrandMark.GOOGLE) Modifier else Modifier.border(1.dp, Color(0x23000F33), androidx.compose.foundation.shape.CircleShape))
             .clip(androidx.compose.foundation.shape.CircleShape)
             .clickable(enabled = enabled, onClickLabel = label, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
             .semantics { contentDescription = label },
@@ -254,7 +267,7 @@ fun TermsAgreeScreen(onBack: () -> Unit, child: Boolean, onUnder14: () -> Unit, 
     Column(Modifier.fillMaxSize()) {
         UiTopNav(onBack = onBack)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-            Text(stringResource(R.string.terms_title), fontSize = 24.sp, fontWeight = FontWeight.Bold, lineHeight = 32.sp)
+            Text(stringResource(R.string.consent_title), fontSize = 24.sp, fontWeight = FontWeight.Bold, lineHeight = 32.sp)
             Gap(8)
             Text(stringResource(R.string.terms_sub), fontSize = 14.sp, lineHeight = 22.sp, color = MumchitColors.FgSecondary)
             Gap(24)
@@ -505,10 +518,11 @@ fun DeleteAccountScreen(onBack: () -> Unit, onDone: () -> Unit) {
     var checked by remember { mutableStateOf(false) }
     var wipeLocal by remember { mutableStateOf(false) }
     var confirming by remember { mutableStateOf(false) }
-    var typed by remember { mutableStateOf("") }
+    var typed by remember { mutableStateOf(TextFieldValue()) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val failed = stringResource(R.string.delete_failed)
+    val phrase = stringResource(R.string.delete_phrase)
 
     if (confirming) {
         Column(Modifier.fillMaxSize()) {
@@ -517,12 +531,9 @@ fun DeleteAccountScreen(onBack: () -> Unit, onDone: () -> Unit) {
                 Column(Modifier.padding(horizontal = 16.dp)) {
                     Text(stringResource(R.string.delete_q), fontSize = 24.sp, fontWeight = FontWeight.Bold)
                     Gap(8)
-                    Text(stringResource(R.string.delete_q_body, AccountRules.DELETE_CONFIRM), fontSize = 14.sp, color = MumchitColors.FgSecondary)
+                    Text(stringResource(R.string.delete_q_body, phrase), fontSize = 14.sp, color = MumchitColors.FgSecondary)
                     Gap(16)
-                    OutlinedTextField(
-                        typed, { new -> if (Typing.acceptChange(typed, new)) typed = new },
-                        Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.delete_input)) }, singleLine = true,
-                    )
+                    CopyTextField(phrase, typed, { typed = it }, label = stringResource(R.string.delete_input), singleLine = true)
                     Text(stringResource(R.string.no_paste), fontSize = 13.sp, color = MumchitColors.FgTertiary)
                     error?.let { Gap(8); androidx.compose.foundation.text.selection.SelectionContainer { Text(it, fontSize = 13.sp, color = MumchitColors.CriticalText, textAlign = TextAlign.Center) } }
                     Gap(24)
@@ -531,7 +542,7 @@ fun DeleteAccountScreen(onBack: () -> Unit, onDone: () -> Unit) {
                         error = null
                         scope.launch {
                             try {
-                                repo.deleteAccount(typed)
+                                repo.deleteAccount()
                                 if (wipeLocal) wipeDevice(context)
                                 onDone()
                             } catch (e: ApiException) {
@@ -542,7 +553,7 @@ fun DeleteAccountScreen(onBack: () -> Unit, onDone: () -> Unit) {
                                 busy = false
                             }
                         }
-                    }, enabled = AccountRules.deleteConfirmed(typed) && !busy, variant = ButtonVariant.CRITICAL)
+                    }, enabled = Typing.isDone(phrase, typed.text) && !busy, variant = ButtonVariant.CRITICAL)
                     UiButton(stringResource(R.string.cancel), { confirming = false }, variant = ButtonVariant.GHOST, large = false)
                 }
             }
@@ -596,10 +607,10 @@ fun DeleteDoneScreen(onHome: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Mascot(Mood.CALM, 170)
         Gap(16)
-        Text(stringResource(R.string.done_title), fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.delete_done_title), fontSize = 24.sp, fontWeight = FontWeight.Bold)
         Gap(8)
         Text(stringResource(R.string.done_bubble), fontSize = 16.sp, color = MumchitColors.FgSecondary)
-        Text(stringResource(R.string.done_body), fontSize = 14.sp, color = MumchitColors.FgSecondary)
+        Text(stringResource(R.string.delete_done_body), fontSize = 14.sp, color = MumchitColors.FgSecondary)
         Gap(24)
         UiButton(stringResource(R.string.done_home), onHome)
         UiTextLink(stringResource(R.string.done_subs), {

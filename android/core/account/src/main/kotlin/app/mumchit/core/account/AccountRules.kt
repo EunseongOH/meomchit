@@ -7,8 +7,8 @@ import kotlinx.serialization.json.jsonPrimitive
 
 /** 서버와 같은 규칙. 순수 함수라 테스트해요. */
 object AccountRules {
-    /** profile-setup과 같은 닉네임 규칙: 한글, 영문, 숫자 2~10자 */
-    private val NICKNAME = Regex("^[가-힣a-zA-Z0-9]{2,10}$")
+    /** profile-setup과 같은 닉네임 규칙: 한글, 일본어, 영문, 숫자 2~10자 */
+    private val NICKNAME = Regex("^[가-힣ぁ-ゖァ-ヺー一-鿿々a-zA-Z0-9]{2,10}$")
     const val NICKNAME_MAX = 10
 
     enum class NicknameProblem { TOO_SHORT, BAD_CHARS }
@@ -25,9 +25,8 @@ object AccountRules {
     fun isGuardianName(s: String) = GUARDIAN_NAME.matches(s.trim())
     fun isEmail(s: String) = EMAIL.matches(s.trim())
 
-    /** 탈퇴 확인 문구(account-delete와 같아요). 띄어쓰기는 보지 않아요. */
+    /** account-delete가 확인하는 문구. 화면에서는 이용자의 언어로 된 문구를 따라 쓰고, 서버에는 언제나 이 값을 보내요. */
     const val DELETE_CONFIRM = "탈퇴하겠습니다"
-    fun deleteConfirmed(typed: String) = typed.filterNot { it.isWhitespace() } == DELETE_CONFIRM
 
     /** 서버 오류 본문 {"error": {"code": ...}} */
     fun errorCode(body: String): String? = runCatching {

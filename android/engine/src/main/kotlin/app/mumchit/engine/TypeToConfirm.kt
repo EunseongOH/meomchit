@@ -3,12 +3,9 @@ package app.mumchit.engine
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -18,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.mumchit.core.design.ButtonVariant
@@ -40,9 +38,9 @@ fun TypeToConfirm(
     onConfirm: () -> Unit,
     critical: Boolean = false,
 ) {
-    var typed by remember { mutableStateOf("") }
+    var typed by remember { mutableStateOf(TextFieldValue()) }
     val total = Typing.length(target)
-    val matched = Typing.matchedPrefix(target, typed)
+    val matched = Typing.matchedPrefix(target, typed.text)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         UiTopNav(onBack = onBack)
         Column(Modifier.padding(horizontal = 16.dp)) {
@@ -52,21 +50,14 @@ fun TypeToConfirm(
             Gap(20)
             Text(target, fontSize = 18.sp, lineHeight = 27.sp, fontWeight = FontWeight.Bold)
             Gap(16)
-            OutlinedTextField(
-                value = typed,
-                onValueChange = { new -> if (Typing.acceptChange(typed, new)) typed = new },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.confirm_input)) },
-                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
-                isError = matched < Typing.length(typed),
-            )
+            CopyTextField(target, typed, { typed = it }, label = stringResource(R.string.confirm_input))
             Gap(6)
             Row {
                 Text(stringResource(R.string.confirm_no_paste), fontSize = 13.sp, color = MumchitColors.FgTertiary, modifier = Modifier.weight(1f))
                 Text("$matched / $total", fontSize = 13.sp, color = MumchitColors.FgSecondary)
             }
             Gap(24)
-            UiButton(confirmLabel, onConfirm, enabled = Typing.isDone(target, typed),
+            UiButton(confirmLabel, onConfirm, enabled = Typing.isDone(target, typed.text),
                 variant = if (critical) ButtonVariant.CRITICAL else ButtonVariant.NEUTRAL)
             Gap(24)
         }

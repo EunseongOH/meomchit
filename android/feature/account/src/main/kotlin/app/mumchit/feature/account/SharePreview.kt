@@ -7,9 +7,11 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
+import android.graphics.Typeface
 import android.text.TextUtils
 import android.text.TextPaint
 import androidx.core.content.res.ResourcesCompat
+import app.mumchit.core.data.AppLanguage
 import com.kakao.sdk.share.ShareClient
 import com.kakao.sdk.template.model.Button
 import com.kakao.sdk.template.model.Content
@@ -25,7 +27,7 @@ import app.mumchit.core.design.R as D
 
 /**
  * 공유 미리보기 카드. 카카오톡 채팅방에 보이는 이미지를 기기에서 그려요(1200x630).
- * 어두운 바탕, 위에 작게 "멈칫", 큰 두 줄 문구, 오른쪽 아래에 걸친 쉼이.
+ * 어두운 바탕, 위에 작게 서비스 이름, 큰 두 줄 문구, 오른쪽 아래에 걸친 쉼이.
  */
 internal object SharePreview {
     private const val W = 1200
@@ -50,7 +52,7 @@ internal object SharePreview {
         return file
     }
 
-    /** 틀(바탕, 쉼이, "멈칫")은 고정이고 문구만 바꿔 그려요. 기기에서 수십 ms면 끝나요. */
+    /** 틀(바탕, 쉼이, 서비스 이름)은 고정이고 문구만 바꿔 그려요. 기기에서 수십 ms면 끝나요. */
     private fun draw(context: Context, line1: String, line2: String): Bitmap {
         val bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
@@ -64,10 +66,12 @@ internal object SharePreview {
             c.drawBitmap(m, null, RectF(left, top, left + size, top + size), Paint(Paint.FILTER_BITMAP_FLAG))
         }
 
-        val semibold = ResourcesCompat.getFont(context, D.font.pretendard_semibold)
-        val bold = ResourcesCompat.getFont(context, D.font.pretendard_bold)
+        // Pretendard에는 한자가 없어서 일본어는 휴대폰 글꼴로 그려요.
+        val japanese = AppLanguage.of(context) == AppLanguage.JAPANESE
+        val semibold = if (japanese) Typeface.DEFAULT_BOLD else ResourcesCompat.getFont(context, D.font.pretendard_semibold)
+        val bold = if (japanese) Typeface.DEFAULT_BOLD else ResourcesCompat.getFont(context, D.font.pretendard_bold)
         val label = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = semibold; textSize = 26f; color = 0xFF8A9099.toInt() }
-        c.drawText("멈칫", 84f, 72f + 26f, label)
+        c.drawText(context.getString(R.string.app_name_for_naver), 84f, 72f + 26f, label)
 
         // 문구는 쉼이와 겹치지 않는 폭 안에서 두 줄. 길면 글자를 줄이고, 그래도 길면 말줄임.
         val maxWidth = 640f

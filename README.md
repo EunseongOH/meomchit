@@ -1,7 +1,7 @@
 # 멈칫 (Restnote)
 
 제한한 앱을 열기 직전에 문장 따라 쓰기나 명상을 끼워 넣어 습관적인 실행을 줄이는 Android 앱이에요.
-한국 서비스명은 멈칫, 해외 서비스명은 Restnote, 캐릭터는 쉼이예요.
+한국 서비스명은 멈칫, 해외 서비스명은 Restnote, 캐릭터는 쉼이예요. 한국어, 영어, 일본어로 쓸 수 있어요.
 
 ## 문서
 
@@ -10,6 +10,7 @@
 | [개발 스펙](https://claude.ai/artifact/9xkKi7sK3Y7HdeCkPJBWz9) | 앱 구조, 개입 엔진, DB, 서버 함수, 시퀀스, 개발 순서 |
 | [기능 명세](https://claude.ai/artifact/7Vw6TvoVefQxLpbXphf9dR) | 화면과 기능별 규칙, 예외, 문구 규칙. 두 문서가 다르면 이쪽이 기준 |
 | [화면 디자인](https://claude.ai/artifact/QrWzGdwfiUMmW2QUFvvCST) | 전체 화면과 컴포넌트 |
+| [docs/words.md](docs/words.md) | 한국어, 영어, 일본어에서 부르는 이름 |
 | [docs/screens.md](docs/screens.md) | 화면 이름 목록. 라우트와 Compose 화면 이름으로 그대로 써요 |
 
 ## 구조
