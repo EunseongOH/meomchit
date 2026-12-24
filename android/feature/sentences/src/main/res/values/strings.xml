@@ -42,4 +42,8 @@
     <string name="more">더보기</string>
     <string name="delete_n">%1$d개 지우기</string>
     <string name="pack_how">앱 상세의 문장 출처에서 기본 문장 모음을 켜면 이 문장들이 번갈아 나와요.</string>
+    <string name="pack_translated">%1$s, 멈칫이 옮김</string>
+    <string name="pack_english">영어 문장 모음</string>
+    <string name="pack_english_detail">원문 그대로 따라 쓰는 영어 고전 %1$d개</string>
+    <string name="pack_english_how">앱 상세의 문장 출처에서 영어 문장 모음을 켜면 이 문장들이 번갈아 나와요. 대문자와 소문자는 구분하지 않아요.</string>
 </resources>

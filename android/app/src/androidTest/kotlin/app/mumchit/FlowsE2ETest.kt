@@ -59,6 +59,17 @@ class FlowsE2ETest {
         }
     }
 
+    /** 문장 파일이 앱에 들어 있고 빨리 읽히는지. 걸린 시간은 결과에 남겨요. */
+    @Test
+    fun sentenceFileLoadsFast() {
+        val start = System.nanoTime()
+        val book = ctx.resources.openRawResource(Eng.raw.classics).bufferedReader().useLines { app.mumchit.engine.SentenceBook.parse(it) }
+        val ms = (System.nanoTime() - start) / 1_000_000.0
+        InstrumentationRegistry.getInstrumentation().sendStatus(0, android.os.Bundle().apply { putString("sentence_load_ms", "$ms") })
+        assertTrue(book.default.isNotEmpty() && book.english.isNotEmpty())
+        assertTrue("문장 파일을 읽는 데 ${ms}ms 걸렸어요", ms < 1_000)
+    }
+
     private val ctx: Context get() = InstrumentationRegistry.getInstrumentation().targetContext
     private val device: UiDevice get() = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
     private fun s(id: Int, vararg args: Any) = ctx.getString(id, *args)
@@ -209,6 +220,12 @@ class FlowsE2ETest {
         waitText(ctx.getString(app.mumchit.feature.sentences.R.string.pack_how))   // 들어간 걸 확인하고
         back()
         waitText(s(R.string.tab_friends))                                          // 탭이 보이는 화면으로 돌아왔는지
+
+        scrollTo(s(app.mumchit.feature.sentences.R.string.pack_english))
+        tap(s(app.mumchit.feature.sentences.R.string.pack_english))                // PackDetail, 영어 문장
+        waitText(s(app.mumchit.feature.sentences.R.string.pack_english_how))
+        back()
+        waitText(s(R.string.tab_friends))
 
         tap(s(R.string.tab_friends))                   // 로그인 전 친구 탭
         tap(s(R.string.tab_home))

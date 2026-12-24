@@ -25,6 +25,8 @@
     <string name="source_mine_detail">문장 탭에서 쓴 문장 중 켜둔 것</string>
     <string name="source_default">기본 문장 모음</string>
     <string name="source_default_detail">멈칫이 준비한 문장</string>
+    <string name="source_english">영어 문장 모음</string>
+    <string name="source_english_detail">영어 고전을 원문 그대로 따라 써요</string>
     <string name="opt_meditation">명상 길이</string>
     <string name="opt_meditation_desc">이 앱에만 적용돼요. 기본값은 1분이에요</string>
     <string name="opt_pass">통과하면 쓸 시간</string>

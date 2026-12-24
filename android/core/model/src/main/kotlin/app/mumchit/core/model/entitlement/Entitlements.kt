@@ -34,5 +34,6 @@ enum class Feature(val key: String) {
     GROUP_CHALLENGE_CREATE("group_challenge.create"),
     CHALLENGE_CONCURRENT("challenge.concurrent.max"),
     PREMIUM_SENTENCE_PACKS("sentence_packs.premium"),
+    ENGLISH_SENTENCES("sentence_packs.english"),
     TIME_WINDOWS("time_windows.max"),
 }

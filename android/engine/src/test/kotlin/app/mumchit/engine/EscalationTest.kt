@@ -25,9 +25,9 @@ class EscalationTest {
             SentenceEntity("2", "모든 앱"),
             SentenceEntity("3", "꺼둠", enabled = false),
         )
-        val c = SentencePick.candidates("yt", sourceMine = true, sourceDefault = false, mine = mine, defaults = listOf("기본"))
-        assertEquals(listOf("모든 앱"), c)
-        assertEquals(listOf("기본"), SentencePick.candidates("yt", true, false, emptyList(), listOf("기본")))
+        val c = SentencePick.pools("yt", sourceMine = true, sourceDefault = false, mine = mine, defaults = listOf("기본"))
+        assertEquals(listOf(listOf("모든 앱")), c)
+        assertEquals(listOf(listOf("기본")), SentencePick.pools("yt", true, false, emptyList(), listOf("기본")))
     }
 
     @Test fun `시간대 밖이면 그냥 열려요`() {
