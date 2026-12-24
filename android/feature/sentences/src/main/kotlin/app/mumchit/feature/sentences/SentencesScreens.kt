@@ -10,11 +10,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -53,6 +56,8 @@ import app.mumchit.core.design.UiCallout
 import app.mumchit.core.design.UiTopNav
 import app.mumchit.core.model.entitlement.Feature
 import app.mumchit.core.model.entitlement.GateResult
+import app.mumchit.engine.BookSentence
+import app.mumchit.engine.SentenceBook
 import kotlinx.coroutines.launch
 
 @Composable
@@ -64,12 +69,13 @@ private fun appsLine(s: SentenceEntity, apps: List<RestrictedAppEntity>): String
 
 /** Sentences: 문장 탭 */
 @Composable
-fun SentencesScreen(onAll: () -> Unit, onWrite: () -> Unit, onEdit: (String) -> Unit, onPack: () -> Unit = {}) {
+fun SentencesScreen(onAll: () -> Unit, onWrite: () -> Unit, onEdit: (String) -> Unit, onPack: (english: Boolean) -> Unit = {}) {
     val context = LocalContext.current
     val db = remember { MumchitDatabase.get(context) }
     val mine by db.sentences().observeAll().collectAsState(initial = emptyList())
     val apps by db.restrictedApps().observeAll().collectAsState(initial = emptyList())
-    val defaults = app.mumchit.engine.defaultSentencePack()
+    val book = remember { SentenceBook.get(context) }
+    val englishOpen = remember { EntitlementRepository.get(context).gate().check(Feature.ENGLISH_SENTENCES) == GateResult.Allowed }
     val enabled = mine.filter { it.enabled }
 
     Column(Modifier.fillMaxSize()) {
@@ -101,14 +107,10 @@ fun SentencesScreen(onAll: () -> Unit, onWrite: () -> Unit, onEdit: (String) -> 
             Text(stringResource(R.string.packs), fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 16.dp))
             Text(stringResource(R.string.packs_detail), fontSize = 13.sp, color = MumchitColors.FgTertiary, modifier = Modifier.padding(horizontal = 16.dp))
             Gap(12)
-            Column(Modifier.fillMaxWidth().clickable(onClick = onPack).padding(horizontal = 16.dp, vertical = 4.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.pack_default), fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    app.mumchit.core.design.UiIcon(app.mumchit.core.design.MIcon.ChevronRight, MumchitColors.FgTertiary, size = 20.dp)
-                }
-                Text(stringResource(R.string.pack_default_detail, defaults.size), fontSize = 13.sp, color = MumchitColors.FgTertiary)
-                Gap(8)
-                defaults.take(3).forEach { Text("“${it.text}”", fontSize = 14.sp, color = MumchitColors.FgSecondary, modifier = Modifier.padding(vertical = 2.dp)) }
+            PackRow(stringResource(R.string.pack_default), stringResource(R.string.pack_default_detail, book.default.size), book.default) { onPack(false) }
+            if (englishOpen) {
+                Gap(16)
+                PackRow(stringResource(R.string.pack_english), stringResource(R.string.pack_english_detail, book.english.size), book.english) { onPack(true) }
             }
             Gap(24)
         }
@@ -141,7 +143,7 @@ fun MySentencesScreen(onBack: () -> Unit, onWrite: () -> Unit, onEdit: (String) 
             list.forEach { db.sentences().delete(it.id) }
             val left = db.sentences().observeAll().first()
             val orphaned = apps.filter { a ->
-                a.sourceMine && !a.sourceDefault && left.none { it.enabled && it.appliesTo(a.pkg) }
+                a.sourceMine && !a.sourceDefault && !a.sourceEnglish && left.none { it.enabled && it.appliesTo(a.pkg) }
             }
             orphaned.forEach { db.restrictedApps().upsert(it.copy(sourceDefault = true)) }
             val msg = if (list.size == 1) deletedMsg else deletedN.format(list.size)
@@ -225,27 +227,46 @@ fun MySentencesScreen(onBack: () -> Unit, onWrite: () -> Unit, onEdit: (String) 
     }
 }
 
-/** PackDetail: 문장 모음 상세. 기본 문장 모음의 문장을 모두 보여줘요. */
+/** 문장 탭의 문장 모음 하나. 앞의 세 문장을 미리 보여줘요. */
 @Composable
-fun PackDetailScreen(onBack: () -> Unit) {
-    val defaults = app.mumchit.engine.defaultSentencePack()
+private fun PackRow(title: String, detail: String, sentences: List<BookSentence>, onClick: () -> Unit) {
+    Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(title, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            app.mumchit.core.design.UiIcon(app.mumchit.core.design.MIcon.ChevronRight, MumchitColors.FgTertiary, size = 20.dp)
+        }
+        Text(detail, fontSize = 13.sp, color = MumchitColors.FgTertiary)
+        Gap(8)
+        sentences.take(3).forEach { Text("“${it.text}”", fontSize = 14.sp, color = MumchitColors.FgSecondary, modifier = Modifier.padding(vertical = 2.dp)) }
+    }
+}
+
+/** PackDetail: 문장 모음 상세. 문장이 많아서 화면에 보이는 줄만 그려요. */
+@Composable
+fun PackDetailScreen(english: Boolean, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val sentences = remember { SentenceBook.get(context).let { if (english) it.english else it.default } }
     Column(Modifier.fillMaxSize()) {
-        UiTopNav(onBack = onBack, title = stringResource(R.string.pack_default))
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            Text(stringResource(R.string.pack_default_detail, defaults.size), fontSize = 14.sp, color = MumchitColors.FgSecondary,
-                modifier = Modifier.padding(horizontal = 16.dp))
-            Gap(8)
-            Text(stringResource(R.string.pack_how), fontSize = 13.sp, color = MumchitColors.FgTertiary, modifier = Modifier.padding(horizontal = 16.dp))
-            Gap(8)
-            defaults.forEach { s ->
+        UiTopNav(onBack = onBack, title = stringResource(if (english) R.string.pack_english else R.string.pack_default))
+        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 24.dp)) {
+            item {
+                Column(Modifier.padding(horizontal = 16.dp)) {
+                    Text(stringResource(if (english) R.string.pack_english_detail else R.string.pack_default_detail, sentences.size),
+                        fontSize = 14.sp, color = MumchitColors.FgSecondary)
+                    Gap(8)
+                    Text(stringResource(if (english) R.string.pack_english_how else R.string.pack_how), fontSize = 13.sp, color = MumchitColors.FgTertiary)
+                    Gap(8)
+                }
+            }
+            items(sentences) { s ->
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
                     Text(s.text, fontSize = 16.sp, lineHeight = 23.sp)
+                    s.meaning?.let { Text(it, fontSize = 14.sp, color = MumchitColors.FgSecondary) }
                     s.fullSource?.let {
                         Text(if (s.translated) stringResource(R.string.pack_translated, it) else it, fontSize = 13.sp, color = MumchitColors.FgTertiary)
                     }
                 }
             }
-            Gap(24)
         }
     }
 }

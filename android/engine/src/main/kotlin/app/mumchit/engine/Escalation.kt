@@ -24,9 +24,12 @@ object SentencePick {
     const val MAX_LENGTH = 100
 
     /** 출처별 문장 묶음. 비어 있는 출처는 빼고, 모두 비면 기본 문장 모음을 써요. */
-    fun pools(pkg: String, sourceMine: Boolean, sourceDefault: Boolean, mine: List<app.mumchit.core.data.SentenceEntity>, defaults: List<String>): List<List<String>> {
+    fun pools(
+        pkg: String, sourceMine: Boolean, sourceDefault: Boolean, mine: List<app.mumchit.core.data.SentenceEntity>, defaults: List<String>,
+        sourceEnglish: Boolean = false, english: List<String> = emptyList(),
+    ): List<List<String>> {
         val own = if (sourceMine) mine.filter { it.enabled && it.appliesTo(pkg) }.map { it.text } else emptyList()
-        return listOf(own, if (sourceDefault) defaults else emptyList()).filter { it.isNotEmpty() }.ifEmpty { listOf(defaults) }
+        return listOf(own, if (sourceDefault) defaults else emptyList(), if (sourceEnglish) english else emptyList()).filter { it.isNotEmpty() }.ifEmpty { listOf(defaults) }
     }
 
     /** 최근에 나온 문장은 빼요. 남은 문장이 모자라면 빼지 않아요. */

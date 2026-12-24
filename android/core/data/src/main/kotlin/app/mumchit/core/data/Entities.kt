@@ -26,9 +26,10 @@ data class RestrictedAppEntity(
     val escalate: Boolean = true,
     /** ALWAYS(하루 종일) 또는 WINDOWS(정한 시간에만) */
     val windowMode: String = WINDOW_ALWAYS,
-    /** 문장 출처: 내 문장, 기본 문장 모음. 하나 이상 켜져 있어요 */
+    /** 문장 출처: 내 문장, 기본 문장 모음, 영어 문장 모음. 하나 이상 켜져 있어요 */
     val sourceMine: Boolean = true,
     val sourceDefault: Boolean = true,
+    val sourceEnglish: Boolean = false,
 ) {
     companion object {
         const val RULE_EVERY = "EVERY"
