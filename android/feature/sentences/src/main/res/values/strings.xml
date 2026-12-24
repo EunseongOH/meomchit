@@ -46,10 +46,10 @@
     <string name="pack_basic_quote">When I pause, I see what I really want to do</string>
     <string name="pack_korean_quote">타고 남은 재가 다시 기름이 됩니다</string>
     <string name="pack_world_quote">미루는 사이에 인생은 지나가 버린다.</string>
-    <string name="pack_basic_detail">Short lines to get you started (%1$d).</string>
-    <string name="pack_korean_detail">Lines from Korean poems and prose (%1$d).</string>
-    <string name="pack_world_detail">Lines from well-loved books around the world (%1$d).</string>
-    <string name="pack_english_detail">Lines from well-loved books (%1$d). Capital letters don’t matter when you type.</string>
+    <string name="pack_basic_detail">%1$d short lines to get you started.</string>
+    <string name="pack_korean_detail">%1$d lines from Korean poems and prose.</string>
+    <string name="pack_world_detail">%1$d lines from well-loved books around the world.</string>
+    <string name="pack_english_detail">%1$d lines from well-loved books. Capital letters don’t matter when you type.</string>
     <string name="pack_show">Show when I pause</string>
     <string name="pack_show_on">Takes turns in all your apps</string>
     <string name="pack_show_some">Turned off for some apps (%1$d)</string>
@@ -59,6 +59,6 @@
     <string name="author_n">%1$s %2$d</string>
     <string name="authors_other">Others %1$d</string>
     <string name="pack_japanese_quote">雨ニモマケズ</string>
-    <string name="pack_japanese_detail">Lines from Japanese poems and prose (%1$d).</string>
+    <string name="pack_japanese_detail">%1$d lines from Japanese poems and prose.</string>
     <string name="pack_english_quote" translatable="false">Things do not change; we change.</string>
 </resources>

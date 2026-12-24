@@ -3,8 +3,7 @@
     <string name="app_name_for_naver">멈칫</string>
     <string name="login_failed">로그인하지 못했어요. 잠시 뒤 다시 해 주세요.</string>
     <string name="start_title">같이 줄여봐요</string>
-    <string name="start_body">같은 앱을 정해서 함께 덜 열어요
-작은 내기를 걸어도 좋아요</string>
+    <string name="start_body">같은 앱을 정해서 함께 덜 열어요\n작은 내기를 걸어도 좋아요</string>
     <string name="point1">도전 중인 앱의 연 횟수만 서로에게 보여요</string>
     <string name="point2">다른 앱 기록과 사용 시간은 보이지 않아요</string>
     <string name="point3">혼자 쓰던 기록과 규칙은 그대로예요</string>
@@ -15,8 +14,7 @@
     <string name="provider_not_ready">%1$s (준비 중)</string>
     <string name="not_ready">로그인은 아직 준비 중이에요. 혼자 쓰는 기능은 지금 그대로 쓸 수 있어요.</string>
     <string name="login_only_friends">같이 줄일 때만 로그인이 필요해요</string>
-    <string name="consent_title">같이 줄이기에 필요한
-내용을 정리했어요</string>
+    <string name="consent_title">같이 줄이기에 필요한\n내용을 정리했어요</string>
     <string name="terms_sub">한 번만 확인하면 바로 시작할 수 있어요</string>
     <string name="terms_required_head">시작하려면 필요해요</string>
     <string name="terms_optional_head">원하면 골라요</string>
@@ -37,12 +35,10 @@
     <string name="term_marketing">새 기능과 혜택 소식 받기</string>
     <string name="consent_note">선택 항목은 동의하지 않아도 모든 기능을 쓸 수 있어요. 도전과 응원 같은 서비스 알림은 이와 상관없이 받아요.</string>
     <string name="terms_next">동의하고 시작하기</string>
-    <string name="nick_title">다른 사람에게 보일
-이름을 정해요</string>
+    <string name="nick_title">다른 사람에게 보일\n이름을 정해요</string>
     <string name="nick_auto">겹치지 않는 이름을 골라 뒀어요. 그대로 써도 되고 바꿔도 돼요.</string>
     <string name="nick_refresh">다른 이름 추천받기</string>
-    <string name="nick_edit_title">다른 사람에게 보이는
-이름을 바꿔요</string>
+    <string name="nick_edit_title">다른 사람에게 보이는\n이름을 바꿔요</string>
     <string name="nick_save">저장하기</string>
     <string name="nick_label">닉네임</string>
     <string name="nick_help">같이 하는 사람에게 이 이름이 보여요</string>
@@ -64,8 +60,7 @@
     <string name="logout_q">로그아웃할까요?</string>
     <string name="logout_body">혼자 쓰는 기능과 기록은 그대로예요. 같이 하는 사람과 도전은 다시 로그인하면 보여요.</string>
     <string name="cancel">취소</string>
-    <string name="delete_title">탈퇴하기 전에
-확인해 주세요</string>
+    <string name="delete_title">탈퇴하기 전에\n확인해 주세요</string>
     <string name="delete_gone">바로 지워져요</string>
     <string name="delete_gone1">로그인 계정과 연결된 사람 목록</string>
     <string name="delete_gone2">같이 줄이기 도전 기록, 내기, 응원 메시지</string>
@@ -90,8 +85,7 @@
     <string name="done_subs">Play 스토어 구독 관리</string>
     <string name="done_legal">법에 따라 보관해야 하는 정보만 정해진 기간 동안 따로 보관돼요</string>
     <string name="backup_title">기록 백업</string>
-    <string name="backup_head">휴대폰을 바꿔도
-기록을 이어가요</string>
+    <string name="backup_head">휴대폰을 바꿔도\n기록을 이어가요</string>
     <string name="backup_sub">기록은 이 휴대폰에 저장돼요. 백업하면 계정에도 한 벌 둬요</string>
     <string name="backup_last">마지막 백업</string>
     <string name="backup_never">아직 없어요</string>
@@ -117,8 +111,7 @@
     <string name="offer_note">나중에 설정의 기록 백업에서도 불러올 수 있어요</string>
     <string name="export_title">내 정보 내려받기</string>
     <string name="export_row_detail">계정에 저장된 정보를 파일로 받아요</string>
-    <string name="export_head">내 정보를
-파일로 받을 수 있어요</string>
+    <string name="export_head">내 정보를\n파일로 받을 수 있어요</string>
     <string name="export_sub">준비되면 알림으로 알려드려요. 보통 몇 분이면 돼요</string>
     <string name="export_item1">계정 정보</string>
     <string name="export_item2">연결된 사람과 도전</string>

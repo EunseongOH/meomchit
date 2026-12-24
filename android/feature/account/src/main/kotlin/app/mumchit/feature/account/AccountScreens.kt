@@ -198,7 +198,8 @@ private fun ProviderButton(label: String, mark: BrandMark, ready: Boolean, busy:
     ) {
         Icon(remember(mark) { mark.vector() }, contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(8.dp))
-        Text(if (ready) label else stringResource(R.string.provider_not_ready, label), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        // "준비 중"이 붙어 길어지면 두 줄로 잘리지 않게 글자를 줄여요
+        Text(if (ready) label else stringResource(R.string.provider_not_ready, label), fontSize = if (ready) 18.sp else 16.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 

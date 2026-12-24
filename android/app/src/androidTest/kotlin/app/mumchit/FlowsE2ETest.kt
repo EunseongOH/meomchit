@@ -138,6 +138,7 @@ class FlowsE2ETest {
 
     /** 지금 화면을 언어별로 남겨요. 글자가 잘리거나 어색하게 줄이 바뀌는지 사람이 볼 때 써요. */
     private fun shot(name: String) {
+        Thread.sleep(400) // 화면이 바뀌는 움직임이 끝날 때까지
         shell("mkdir -p /data/local/tmp/screens")
         shell("screencap -p /data/local/tmp/screens/${AppLanguage.of(ctx)}_${"%02d".format(++shots)}_$name.png")
     }
@@ -161,8 +162,10 @@ class FlowsE2ETest {
         // 1. 온보딩
         shot("splash")
         tap(s(Onb.string.start))                       // Splash
+        waitText(s(Onb.string.skip))
         shot("intro")
         tap(s(Onb.string.skip))                        // Intro
+        waitText(s(Onb.string.goal_title).lines().first())
         shot("goal")
         tap(s(Onb.string.next))                        // Goal
         // Permission: 접근성이 켜져 있어서 권장 권한 화면으로 바로 넘어가요. 권장 권한도 모두 켜져 있어요.
@@ -185,7 +188,11 @@ class FlowsE2ETest {
         shot("method_pick")
         tap(s(Onb.string.next))                        // MethodPick
         shot("preview")
-        tap(s(Onb.string.skip))                        // Preview 건너뛰기
+        tap(s(Onb.string.preview_try))                 // Preview: 문장 쓰는 화면까지 체험해요
+        tap(s(Eng.string.open_anyway))
+        waitText(s(Eng.string.typing_title))
+        shot("typing")
+        back()
         waitText(s(Onb.string.done_title))
         shot("onboarding_done")
         tap(s(Onb.string.start))                       // Done

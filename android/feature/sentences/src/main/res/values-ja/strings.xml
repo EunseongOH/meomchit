@@ -46,10 +46,10 @@
     <string name="pack_basic_quote">少し止まると、本当にやりたいことが見えてくる</string>
     <string name="pack_korean_quote">타고 남은 재가 다시 기름이 됩니다</string>
     <string name="pack_world_quote">미루는 사이에 인생은 지나가 버린다.</string>
-    <string name="pack_basic_detail">Restnoteからの短いことば、%1$d件です。</string>
-    <string name="pack_korean_detail">韓国の詩や散文から選んだ%1$d件です。</string>
-    <string name="pack_world_detail">長く愛されてきた海外の本から選んだ%1$d件です。</string>
-    <string name="pack_english_detail">英語のまま書き写す%1$d件です。大文字と小文字は区別しません。</string>
+    <string name="pack_basic_detail">はじめやすい、%1$dの短いことばです。</string>
+    <string name="pack_korean_detail">韓国の詩や散文から選んだ%1$dのことばです。</string>
+    <string name="pack_world_detail">長く愛されてきた海外の本から選んだ%1$dのことばです。</string>
+    <string name="pack_english_detail">英語のまま書き写す%1$dのことばです。大文字と小文字は区別しません。</string>
     <string name="pack_show">ひと呼吸のときに表示</string>
     <string name="pack_show_on">すべてのアプリで交互に出ます</string>
     <string name="pack_show_some">%1$d個のアプリでは出ません</string>
@@ -59,5 +59,5 @@
     <string name="author_n">%1$s %2$d</string>
     <string name="authors_other">その他 %1$d</string>
     <string name="pack_japanese_quote">雨ニモマケズ</string>
-    <string name="pack_japanese_detail">日本の詩や小説から選んだ%1$d件です。</string>
+    <string name="pack_japanese_detail">日本の詩や小説から選んだ%1$dのことばです。</string>
 </resources>

@@ -25,7 +25,7 @@
     <string name="free_left">そのまま開けるのはあと%1$d回</string>
     <string name="every_gave_up">開くたびにひと呼吸。今日は%1$d回やめました</string>
     <string name="first_tips_title">初日はこんなふうに</string>
-    <string name="first_tip1">いつもどおり使ってください。「ひと呼吸」の画面は、決めた回数を超えると出ます</string>
+    <string name="first_tip1">いつもどおり使ってください。決めた回数を超えると「ひと呼吸」の画面が出ます</string>
     <string name="first_tip2">夜に「記録」タブで、今日何回開いたか見てみましょう</string>
     <string name="first_tip3">数日たったら、記録を見ながらルールを調整しましょう</string>
     <string name="pause_title">Restnoteを一時停止しますか？</string>

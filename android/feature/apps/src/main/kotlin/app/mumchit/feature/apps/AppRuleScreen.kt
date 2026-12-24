@@ -277,7 +277,7 @@ private fun sentencesText(hasMine: Boolean, packs: Set<SentencePackId>): String 
         if (hasMine) add(stringResource(R.string.source_mine))
         SentencePackId.entries.filter { it in packs }.forEach { add(stringResource(it.nameRes)) }
     }
-    return names.ifEmpty { listOf(stringResource(SentencePackId.BASIC.nameRes)) }.joinToString(", ")
+    return AppLanguage.join(LocalContext.current, names.ifEmpty { listOf(stringResource(SentencePackId.BASIC.nameRes)) })
 }
 
 @Composable

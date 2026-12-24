@@ -69,7 +69,7 @@
     <string name="avg_hm">1日平均 %1$d時間%2$d分</string>
     <string name="avg_m">1日平均 %1$d分</string>
     <string name="rule_title">いつから\nひと呼吸おきますか？</string>
-    <string name="rule_sub">選んだ%1$d個のアプリに同じルールを使います。あとでアプリごとに変えられます</string>
+    <string name="rule_sub">選んだアプリ（%1$d個）すべてに同じルールを使います。あとでアプリごとに変えられます</string>
     <string name="rule_every">開くたびに</string>
     <string name="rule_every_detail">すぐに「ひと呼吸」の画面が出ます</string>
     <string name="rule_n">決めた回数を超えたら</string>

@@ -47,6 +47,9 @@ object AppLanguage {
         return SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, skeleton), locale).format(date)
     }
 
+    /** 이름 여러 개를 한 줄로 이어요. 일본어는 쉼표 모양이 달라요. */
+    fun join(context: Context, items: List<String>): String = items.joinToString(if (of(context) == JAPANESE) "、" else ", ")
+
     private fun hourSkeleton(context: Context) = if (DateFormat.is24HourFormat(context)) "Hm" else "hm"
 
     /** 영어 문구 안에 다른 언어의 날짜가 섞이지 않게, 앱에 없는 언어는 영어로 써요. */

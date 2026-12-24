@@ -82,7 +82,7 @@ import kotlinx.coroutines.launch
 private fun appsLine(s: SentenceEntity, apps: List<RestrictedAppEntity>): String {
     if (s.pkgs == null) return stringResource(R.string.all_apps)
     val labels = s.pkgList.mapNotNull { p -> apps.firstOrNull { it.pkg == p }?.label }
-    return labels.ifEmpty { listOf(stringResource(R.string.all_apps)) }.joinToString(", ")
+    return AppLanguage.join(LocalContext.current, labels.ifEmpty { listOf(stringResource(R.string.all_apps)) })
 }
 
 /** 연달아 눌러도 안내가 쌓이지 않게, 떠 있던 것을 닫고 보여줘요. */

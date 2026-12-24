@@ -9,7 +9,7 @@
     <string name="perm_off_action">Turn it on</string>
     <string name="paused_title">Snoozing for now</string>
     <string name="first_title">Day one starts now</string>
-    <string name="today_title">You reached for your apps %1$d× today</string>
+    <string name="today_title">Tries today: %1$d</string>
     <string name="bubble_perm_off">I can’t tell when an app opens right now</string>
     <string name="bubble_paused">I’ll be back at %1$s. Enjoy your break!</string>
     <string name="bubble_first">I’ll keep watch from here</string>
@@ -19,7 +19,7 @@
     <string name="stat_attempts">Tries</string>
     <string name="stat_gave_up">Skipped</string>
     <string name="stat_opened">Opened</string>
-    <string name="times">%1$d×</string>
+    <string name="times">%1$d</string>
     <string name="apps_title">Limited apps</string>
     <string name="add_app">+ Add app</string>
     <string name="free_left">Free opens left: %1$d</string>
@@ -36,7 +36,7 @@
     <string name="pause_confirm">Snooze: %1$s</string>
     <string name="records_title">History</string>
     <string name="records_range">Last 7 days</string>
-    <string name="records_gave_up">Skipped %1$d×</string>
+    <string name="records_gave_up">Skipped %1$d</string>
     <string name="records_of">out of %1$d tries</string>
     <string name="legend_gave_up">Skipped</string>
     <string name="legend_opened">Opened</string>
@@ -66,7 +66,7 @@
     <string name="more_card_title">Finish setting up</string>
     <string name="more_card_body">Turn on the optional permissions (%1$d left) so Restnote works reliably</string>
     <string name="more_card_action">Turn on</string>
-    <string name="n_times">%1$d×</string>
+    <string name="n_times">%1$d</string>
     <string name="history_range_days">Last %1$d days</string>
     <string name="history_range_all">All history</string>
     <string name="history_attempts">Tries</string>
