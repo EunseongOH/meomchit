@@ -263,7 +263,7 @@ fun PackDetailScreen(english: Boolean, onBack: () -> Unit) {
                     Text(s.text, fontSize = 16.sp, lineHeight = 23.sp)
                     s.meaning?.let { Text(it, fontSize = 14.sp, color = MumchitColors.FgSecondary) }
                     s.fullSource?.let {
-                        Text(if (s.translated) stringResource(R.string.pack_translated, it) else it, fontSize = 13.sp, color = MumchitColors.FgTertiary)
+                        Text(it, fontSize = 13.sp, color = MumchitColors.FgTertiary)
                     }
                 }
             }
