@@ -433,6 +433,6 @@ class AccountRepository private constructor(private val context: Context) {
             instance ?: synchronized(this) { instance ?: AccountRepository(context.applicationContext).also { instance = it } }
 
         /** 약관 버전. 본문을 바꾸면 올려요. */
-        const val TERMS_VERSION = "2026-12-19"
+        const val TERMS_VERSION = "2026-12-25"
     }
 }

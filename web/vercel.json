@@ -10,6 +10,22 @@
     {
       "source": "/i/:code/",
       "destination": "/api/invite?code=:code"
+    },
+    {
+      "source": "/g/m/:token",
+      "destination": "/api/guardian?token=:token"
+    },
+    {
+      "source": "/g/m/:token/",
+      "destination": "/api/guardian?token=:token"
+    },
+    {
+      "source": "/g/:code",
+      "destination": "/api/guardian?code=:code"
+    },
+    {
+      "source": "/g/:code/",
+      "destination": "/api/guardian?code=:code"
     }
   ],
   "headers": [
