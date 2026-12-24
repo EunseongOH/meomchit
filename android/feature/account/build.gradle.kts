@@ -22,6 +22,7 @@ dependencies {
     implementation(project(":engine"))
     implementation(project(":core:account"))
     implementation(libs.kakao.user)
+    implementation(libs.kakao.share)
     implementation(libs.naver.login)
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play)

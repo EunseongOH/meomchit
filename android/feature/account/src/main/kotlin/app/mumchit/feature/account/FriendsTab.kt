@@ -51,7 +51,11 @@ fun FriendsTab() {
     val context = LocalContext.current
     val repo = remember { AccountRepository.get(context) }
     val status by repo.sessionStatus.collectAsState()
-    val nickname by repo.nickname.collectAsState(initial = null)
+    // 저장된 닉네임을 다 읽기 전에는 "없음"과 "아직 모름"을 구분해요. 모를 때 약관 화면으로 보내면 안 돼요.
+    val nickState by androidx.compose.runtime.produceState<NickState>(NickState.Unknown, repo) {
+        repo.nickname.collect { value = NickState.Known(it) }
+    }
+    val nickname = (nickState as? NickState.Known)?.value
     var step by remember { mutableStateOf<Step>(Step.Start) }
     var sub by remember { mutableStateOf<Sub?>(null) }
     var refresh by remember { mutableIntStateOf(0) }
@@ -71,6 +75,11 @@ fun FriendsTab() {
     val failed = stringResource(R.string.login_failed)
 
     val loggedIn = status is SessionStatus.Authenticated
+    if (nickState is NickState.Unknown || status is SessionStatus.Initializing) {
+        // 저장된 로그인 상태를 읽는 아주 짧은 순간. 아무 화면도 바꾸지 않고 기다려요.
+        androidx.compose.foundation.layout.Box(Modifier.fillMaxSize())
+        return
+    }
     if (loggedIn && otherDevice && step == Step.Start) {
         OtherDeviceLoginScreen(
             onRelogin = { scope.launch { runCatching { step = next(repo.registerDevice()) } } },
@@ -99,7 +108,7 @@ fun FriendsTab() {
     when (val s = step) {
         Step.Start -> if (loggedIn && nickname == null) {
             // 로그인은 했는데 프로필을 아직 만들지 않았어요(앱을 닫았다 연 경우).
-            step = Step.Terms
+            androidx.compose.runtime.LaunchedEffect(Unit) { step = Step.Terms }
         } else {
             FriendStartScreen { result -> scope.launch { step = next(result) } }
         }
@@ -122,3 +131,7 @@ fun FriendsTab() {
     }
 }
 
+private sealed interface NickState {
+    data object Unknown : NickState
+    data class Known(val value: String?) : NickState
+}

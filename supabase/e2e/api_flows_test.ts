@@ -64,7 +64,7 @@ async function user(tag: string): Promise<{ id: string; token: string }> {
 const CONSENTS = [
   { item: "age14", version: "2026-12-23", agreed: true },
   { item: "terms", version: "2026-12-23", agreed: true },
-  { item: "privacy", version: "2026-12-23", agreed: true },
+  { item: "privacy_notice", version: "2026-12-23", agreed: true },
 ];
 
 Deno.test("서버 흐름 E2E", async (t) => {
@@ -76,7 +76,7 @@ Deno.test("서버 흐름 E2E", async (t) => {
   });
 
   await t.step("필수 동의 없이 가입할 수 없어요", async () => {
-    fails(await fn("profile-setup", a.token, { consents: CONSENTS.slice(0, 2) }), 422, "CONSENT_REQUIRED", "동의 빠짐");
+    fails(await fn("profile-setup", a.token, { consents: CONSENTS.slice(0, 1) }), 422, "CONSENT_REQUIRED", "동의 빠짐");
   });
 
   await t.step("가입하면 겹치지 않는 닉네임이 자동으로 붙어요", async () => {
