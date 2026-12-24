@@ -274,6 +274,14 @@ class FlowsE2ETest {
 
         tap(s(R.string.tab_friends))                   // 로그인 전 친구 탭
         tap(s(R.string.tab_home))
+        tap(settingsLabel)                             // AppRule
+        val sentences = s(app.mumchit.feature.apps.R.string.opt_source)
+        scrollTo(sentences)
+        tap(sentences)                                 // OptSentences: 앱마다 뺄 문장 모음
+        waitText(s(app.mumchit.feature.apps.R.string.opt_source_desc))
+        back()
+        back()
+        waitText(s(R.string.tab_friends))
         tapDescription(ctx.getString(app.mumchit.feature.home.R.string.settings))
         val settingsAnchor = ctx.getString(app.mumchit.feature.settings.R.string.day_start)
         // 줄을 누르고, 들어간 화면의 글자를 확인하고, 뒤로 가기로 설정에 돌아왔는지까지 봐요

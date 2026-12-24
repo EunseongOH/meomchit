@@ -356,6 +356,13 @@ fun PackDetailScreen(pack: SentencePackId, onBack: () -> Unit) {
     val settings by store.settings.collectAsState(initial = Settings())
     val enabled = SentencePackId.enabled(settings.sentencePacks, apps)
     val on = pack in enabled
+    val without = apps.count { pack in it.packsOffSet }
+    val showText = when {
+        !on -> stringResource(R.string.pack_show_off)
+        without == 0 -> stringResource(R.string.pack_show_on)
+        without == apps.size -> stringResource(R.string.pack_show_none)
+        else -> stringResource(R.string.pack_show_some, without)
+    }
     val keepOne = stringResource(R.string.keep_one)
 
     // 작가 고르기는 한국 고전에만 있어요. 다른 모음은 작가가 많고 한 명당 한두 문장이라 고르는 의미가 적어요.
@@ -373,7 +380,7 @@ fun PackDetailScreen(pack: SentencePackId, onBack: () -> Unit) {
                         Text(stringResource(pack.detailRes, sentences.size), Modifier.padding(top = 6.dp), fontSize = 14.sp, lineHeight = 21.sp, color = MumchitColors.FgSecondary)
                     }
                     Box(Modifier.padding(horizontal = 16.dp).clip(RoundedCornerShape(14.dp)).background(if (on) MumchitColors.SelectedBg else MumchitColors.Gray100)) {
-                        UiSwitchRow(stringResource(R.string.pack_show), stringResource(if (on) R.string.pack_show_on else R.string.pack_show_off), on) {
+                        UiSwitchRow(stringResource(R.string.pack_show), showText, on) {
                             scope.launch {
                                 if (on && !SentenceRules.canTurnOff(mine, enabled)) snackbar.showOnce(keepOne)
                                 else store.setSentencePacks(SentenceRules.toggled(enabled, pack))

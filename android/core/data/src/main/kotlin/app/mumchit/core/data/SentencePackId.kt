@@ -1,6 +1,6 @@
 package app.mumchit.core.data
 
-/** 멈칫이 준비한 문장 모음. 문장 탭에서 켜고 끄고, 모든 앱에 같이 적용돼요. key는 설정과 백업에 저장하는 값이에요. */
+/** 멈칫이 준비한 문장 모음. 문장 탭에서 켜고 끄고, 앱 상세에서 그 앱만 뺄 수 있어요. key는 설정과 백업에 저장하는 값이에요. */
 enum class SentencePackId(val key: String) {
     BASIC("basic"), KOREAN("korean"), WORLD("world"), ENGLISH("english");
 
@@ -21,6 +21,16 @@ enum class SentencePackId(val key: String) {
                 if (apps.any { it.sourceDefault }) addAll(DEFAULT_ON)
                 if (apps.any { it.sourceEnglish }) add(ENGLISH)
             }
+        }
+
+        /**
+         * 앱 상세에서 모음 하나를 빼거나 다시 넣은 뒤의 "뺀 모음"([off]).
+         * 빼고 나면 이 앱에 나올 문장이 하나도 없을 때는 null이에요.
+         */
+        fun toggledOff(on: Set<SentencePackId>, off: Set<SentencePackId>, id: SentencePackId, hasMine: Boolean): Set<SentencePackId>? = when {
+            id in off -> off - id
+            !hasMine && (on - off - id).isEmpty() -> null
+            else -> off + id
         }
     }
 }

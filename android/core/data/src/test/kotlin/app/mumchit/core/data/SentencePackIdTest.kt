@@ -21,4 +21,21 @@ class SentencePackIdTest {
         assertEquals(setOf(BASIC), SentencePackId.enabled(setOf("basic", "없는 모음"), listOf(app("a", true, true))))
         assertEquals(emptySet<SentencePackId>(), SentencePackId.enabled(emptySet(), emptyList()))
     }
+
+    @Test fun `앱에서 뺀 모음을 적고 읽어요`() {
+        val a = app("a", true, false)
+        assertEquals(emptySet<SentencePackId>(), a.packsOffSet)
+        val b = a.withPacksOff(setOf(ENGLISH, BASIC))
+        assertEquals("basic,english", b.packsOff)
+        assertEquals(setOf(BASIC, ENGLISH), b.packsOffSet)
+        assertEquals(null, b.withPacksOff(emptySet()).packsOff)
+    }
+
+    @Test fun `이 앱에 나올 문장이 하나는 남아야 뺄 수 있어요`() {
+        val on = setOf(BASIC, ENGLISH)
+        assertEquals(setOf(BASIC), SentencePackId.toggledOff(on, emptySet(), BASIC, hasMine = false))
+        assertEquals(null, SentencePackId.toggledOff(on, setOf(BASIC), ENGLISH, hasMine = false))
+        assertEquals(on, SentencePackId.toggledOff(on, setOf(BASIC), ENGLISH, hasMine = true))
+        assertEquals(emptySet<SentencePackId>(), SentencePackId.toggledOff(on, setOf(BASIC), BASIC, hasMine = false))
+    }
 }

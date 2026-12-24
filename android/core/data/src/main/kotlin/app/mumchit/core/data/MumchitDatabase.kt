@@ -35,9 +35,21 @@ val MIGRATION_3_4 = object : Migration(3, 4) {
     }
 }
 
+/**
+ * 4 → 5: 앱마다 뺀 문장 모음.
+ * 예전에 어떤 앱에서만 끈 문장 출처가 있으면 그 앱에서 뺀 것으로 옮겨요. 모든 앱에서 껐던 것은 문장 탭에서 꺼진 것으로 봐요(SentencePackId.enabled).
+ */
+val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE restricted_app ADD COLUMN packsOff TEXT")
+        db.execSQL("UPDATE restricted_app SET packsOff = 'basic,korean,world' WHERE sourceDefault = 0 AND EXISTS (SELECT 1 FROM restricted_app WHERE sourceDefault = 1)")
+        db.execSQL("UPDATE restricted_app SET packsOff = CASE WHEN packsOff IS NULL THEN 'english' ELSE packsOff || ',english' END WHERE sourceEnglish = 0 AND EXISTS (SELECT 1 FROM restricted_app WHERE sourceEnglish = 1)")
+    }
+}
+
 @Database(
     entities = [RestrictedAppEntity::class, AttemptEntity::class, TimeWindowEntity::class, SentenceEntity::class],
-    version = 4,
+    version = 5,
     exportSchema = false,
 )
 abstract class MumchitDatabase : RoomDatabase() {
@@ -52,7 +64,7 @@ abstract class MumchitDatabase : RoomDatabase() {
         fun get(context: Context): MumchitDatabase =
             instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(context.applicationContext, MumchitDatabase::class.java, "mumchit.db")
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                     .build().also { instance = it }
             }
     }

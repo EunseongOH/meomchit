@@ -11,7 +11,7 @@ import java.util.zip.ZipOutputStream
 class BackupCodecTest {
     @Test fun `백업은 gzip으로 담았다가 그대로 꺼내요`() {
         val file = BackupCodec.fromEntities(
-            apps = listOf(RestrictedAppEntity(pkg = "insta", label = "인스타그램", addedAt = 1, sourceEnglish = true)),
+            apps = listOf(RestrictedAppEntity(pkg = "insta", label = "인스타그램", addedAt = 1, sourceEnglish = true, packsOff = "korean")),
             attempts = listOf(
                 AttemptEntity("1", "insta", 10, "2026-12-18", "GAVE_UP"),
                 AttemptEntity("2", "insta", 20, "2026-12-19", "FREE_OPEN"),
@@ -29,13 +29,14 @@ class BackupCodecTest {
         assertEquals(180, back.dayStartMin)
         assertEquals(true, back.apps.single().sourceEnglish)
         assertEquals(listOf("basic", "world"), back.sentencePacks)
+        assertEquals("korean", back.apps.single().packsOff)
     }
 
     @Test fun `영어 문장 모음이 없던 때의 백업도 읽어요`() {
         val file = BackupCodec.fromEntities(listOf(RestrictedAppEntity(pkg = "a", label = "A", addedAt = 1)),
             emptyList(), emptyList(), emptyList(), Settings(), now = 1)
-        val old = BackupCodec.toJson(file).replace(",\"sourceEnglish\":false", "").replace(",\"sentencePacks\":null", "")
-        assertEquals(false, "sourceEnglish" in old || "sentencePacks" in old)
+        val old = BackupCodec.toJson(file).replace(",\"sourceEnglish\":false", "").replace(",\"packsOff\":null", "").replace(",\"sentencePacks\":null", "")
+        assertEquals(false, "sourceEnglish" in old || "packsOff" in old || "sentencePacks" in old)
         val gz = ByteArrayOutputStream().also { out -> java.util.zip.GZIPOutputStream(out).use { it.write(old.toByteArray()) } }.toByteArray()
         assertEquals(file, BackupCodec.decode(gz))
     }

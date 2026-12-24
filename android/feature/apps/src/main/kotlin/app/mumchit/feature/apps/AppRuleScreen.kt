@@ -34,7 +34,6 @@ import androidx.compose.ui.unit.sp
 import app.mumchit.core.data.MumchitDatabase
 import app.mumchit.core.data.RestrictedAppEntity
 import app.mumchit.core.data.RuleDiff
-import app.mumchit.core.data.SentenceEntity
 import app.mumchit.core.data.SentencePackId
 import app.mumchit.core.data.Settings
 import app.mumchit.core.data.SettingsStore
@@ -69,11 +68,11 @@ internal object AppOptions {
     const val FREE_MAX = 10
 }
 
-private enum class Sheet { MEDITATION, PASS, REENTRY }
+private enum class Sheet { SENTENCES, MEDITATION, PASS, REENTRY }
 
 /** AppRule: 앱 상세의 규칙. 바꾼 값은 저장을 눌러야 적용돼요. */
 @Composable
-fun AppRuleScreen(pkg: String, onBack: () -> Unit, onWindows: () -> Unit, onRemove: () -> Unit, onUnlockRequest: () -> Unit = {}, onSentences: () -> Unit = {}) {
+fun AppRuleScreen(pkg: String, onBack: () -> Unit, onWindows: () -> Unit, onRemove: () -> Unit, onUnlockRequest: () -> Unit = {}) {
     val context = LocalContext.current
     val db = remember { MumchitDatabase.get(context) }
     val runtime = remember { EngineRuntime.get(context) }
@@ -93,6 +92,7 @@ fun AppRuleScreen(pkg: String, onBack: () -> Unit, onWindows: () -> Unit, onRemo
     val apps by db.restrictedApps().observeAll().collectAsState(initial = emptyList())
     val mine by db.sentences().observeAll().collectAsState(initial = emptyList())
     val packs = SentencePackId.enabled(settings.sentencePacks, apps)
+    val hasMine = mine.any { it.enabled && it.appliesTo(pkg) }
     var sheet by remember { mutableStateOf<Sheet?>(null) }
     var confirmLoosen by remember { mutableStateOf(false) }
     var lockedNotice by remember { mutableStateOf(false) }
@@ -177,7 +177,7 @@ fun AppRuleScreen(pkg: String, onBack: () -> Unit, onWindows: () -> Unit, onRemo
                     on = meditation, mode = SelectMode.CHECK)
             }
             Gap(8)
-            if (typing) UiListRow(stringResource(R.string.opt_source), detail = sentencesText(pkg, mine, packs), value = stringResource(R.string.opt_source_go), onClick = onSentences)
+            if (typing) UiListRow(stringResource(R.string.opt_source), detail = sentencesText(hasMine, packs - d.packsOffSet), onClick = { sheet = Sheet.SENTENCES })
             if (meditation) UiListRow(stringResource(R.string.opt_meditation), value = meditationText(d.meditationSec), onClick = { sheet = Sheet.MEDITATION })
             UiListRow(stringResource(R.string.opt_pass), value = passText(d.passMinutes), onClick = { sheet = Sheet.PASS })
             UiSwitchRow(stringResource(R.string.opt_escalate), stringResource(R.string.opt_escalate_detail), d.escalate) { draft = d.copy(escalate = it) }
@@ -211,6 +211,7 @@ fun AppRuleScreen(pkg: String, onBack: () -> Unit, onWindows: () -> Unit, onRemo
     }
 
     when (sheet) {
+        Sheet.SENTENCES -> SentencesSheet(packs, d.packsOffSet, hasMine, onDismiss = { sheet = null }) { draft = d.withPacksOff(it); sheet = null }
         Sheet.MEDITATION -> UiOptionSheet(
             stringResource(R.string.opt_meditation), stringResource(R.string.opt_meditation_desc),
             AppOptions.meditationSec.map { meditationText(it) }, selected = AppOptions.meditationSec.indexOf(d.meditationSec),
@@ -240,11 +241,39 @@ private fun Divider() {
     Gap(16)
 }
 
+/** OptSentences: 문장 탭에서 켜둔 모음 중 이 앱에서만 뺄 것을 골라요. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SentencesSheet(packs: Set<SentencePackId>, saved: Set<SentencePackId>, hasMine: Boolean, onDismiss: () -> Unit, onSave: (Set<SentencePackId>) -> Unit) {
+    var off by remember { mutableStateOf(saved) }
+    var keepOne by remember { mutableStateOf(false) }
+    MumchitSheet(onDismissRequest = onDismiss) {
+        Column(Modifier.padding(bottom = 24.dp)) {
+            Column(Modifier.padding(horizontal = 16.dp)) {
+                Text(stringResource(R.string.opt_source), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Gap(6)
+                Text(stringResource(if (packs.isEmpty()) R.string.opt_source_none else R.string.opt_source_desc), fontSize = 14.sp, color = MumchitColors.FgSecondary)
+            }
+            Gap(8)
+            SentencePackId.entries.filter { it in packs }.forEach { id ->
+                UiSwitchRow(stringResource(id.nameRes), on = id !in off) {
+                    val next = SentencePackId.toggledOff(packs, off, id, hasMine)
+                    keepOne = next == null
+                    if (next != null) off = next
+                }
+            }
+            if (keepOne) Text(stringResource(R.string.opt_source_keep_one), fontSize = 13.sp, color = MumchitColors.FgSecondary, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+            Gap(16)
+            Box(Modifier.padding(horizontal = 16.dp)) { UiButton(stringResource(R.string.save), { onSave(off) }) }
+        }
+    }
+}
+
 /** 이 앱에서 나오는 문장. 내 문장은 이 앱에 고른 것이 있을 때만 적어요. */
 @Composable
-private fun sentencesText(pkg: String, mine: List<SentenceEntity>, packs: Set<SentencePackId>): String {
+private fun sentencesText(hasMine: Boolean, packs: Set<SentencePackId>): String {
     val names = buildList {
-        if (mine.any { it.enabled && it.appliesTo(pkg) }) add(stringResource(R.string.source_mine))
+        if (hasMine) add(stringResource(R.string.source_mine))
         SentencePackId.entries.filter { it in packs }.forEach { add(stringResource(it.nameRes)) }
     }
     return names.ifEmpty { listOf(stringResource(SentencePackId.BASIC.nameRes)) }.joinToString(", ")

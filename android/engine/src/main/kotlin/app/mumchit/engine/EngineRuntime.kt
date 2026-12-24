@@ -140,7 +140,7 @@ class EngineRuntime private constructor(private val appContext: Context) {
         val a = apps.value[pkg]
         val book = SentenceBook.get(appContext)
         val step = Escalation.step(snapshot().interventionsToday(pkg), a?.escalate ?: false)
-        val on = SentencePackId.enabled(settings.value.sentencePacks, apps.value.values)
+        val on = SentencePackId.enabled(settings.value.sentencePacks, apps.value.values) - a?.packsOffSet.orEmpty()
         val pools = SentencePick.pools(pkg, sentences.value, book.sentences(on).map { it.text }, book[SentencePackId.BASIC].map { it.text })
         val meditation = Escalation.meditationSec(a?.meditationSec ?: 60, step)
         // 도전 중인 앱이면 친구 응원도 번갈아 나와요. 한 문장만 쓰는 단계에서만 섞어요.

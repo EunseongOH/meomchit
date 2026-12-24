@@ -20,7 +20,9 @@
     <string name="method_typing">문장 따라 쓰기</string>
     <string name="method_meditation">명상</string>
     <string name="opt_source">나오는 문장</string>
-    <string name="opt_source_go">문장 탭에서 고르기</string>
+    <string name="opt_source_desc">문장 탭에서 켜둔 모음이에요. 끄면 이 앱에서만 나오지 않아요</string>
+    <string name="opt_source_none">문장 탭에서 켜둔 문장 모음이 없어요</string>
+    <string name="opt_source_keep_one">이 앱에 나올 문장이 하나는 있어야 해요</string>
     <string name="source_mine">내 문장</string>
     <string name="opt_meditation">명상 길이</string>
     <string name="opt_meditation_desc">이 앱에만 적용돼요. 기본값은 1분이에요</string>

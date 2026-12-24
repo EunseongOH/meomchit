@@ -177,6 +177,7 @@
 |---|---|
 | `ChallengeFriendPick` | 도전 친구 고르기 (1명이면 1:1) |
 | `ChallengeFriendPickMany` | 도전 친구 고르기 (2명 이상이면 여럿이) |
+| `OptSentences` | 앱 상세: 이 앱에서 뺄 문장 모음 |
 | `OptMeditation` | 앱 상세: 명상 길이 |
 | `OptPassTime` | 앱 상세: 통과하면 쓸 시간 |
 | `OptReentry` | 앱 상세: 다시 들어올 때 봐주기 |

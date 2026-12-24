@@ -217,9 +217,7 @@ private fun MainTabs(inviteSignal: Int) {
             composable("AppRule/{pkg}") { e ->
                 val pkg = e.arguments?.getString("pkg").orEmpty()
                 AppRuleScreen(pkg, onBack = { nav.popBackStack() }, onWindows = { nav.navigate("TimeWindows/$pkg") },
-                    onRemove = { nav.navigate("LoosenConfirm/$pkg") }, onUnlockRequest = { nav.navigate("UnlockRequest/$pkg") },
-                    // 뒤로 가면 보던 앱 상세로 돌아와요.
-                    onSentences = { nav.navigate(Tab.Sentences.route) { launchSingleTop = true } })
+                    onRemove = { nav.navigate("LoosenConfirm/$pkg") }, onUnlockRequest = { nav.navigate("UnlockRequest/$pkg") })
             }
             composable("UnlockRequest/{pkg}") { e -> UnlockForAppScreen(e.arguments?.getString("pkg").orEmpty(), onBack = { nav.popBackStack() }) }
             composable("TimeWindows/{pkg}") { e -> TimeWindowsScreen(e.arguments?.getString("pkg").orEmpty(), onBack = { nav.popBackStack() }) }
