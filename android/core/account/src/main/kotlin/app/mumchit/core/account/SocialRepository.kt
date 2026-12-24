@@ -49,6 +49,15 @@ class SocialRepository private constructor(private val account: AccountRepositor
         return Invite(res.str("code").orEmpty(), res.str("url").orEmpty())
     }
 
+    /** 초대 카드 이미지(JPEG)를 올리고 공개 주소를 받아요. 링크 미리보기가 이 이미지를 써요. */
+    suspend fun uploadInviteCard(code: String, jpeg: ByteArray): String? {
+        val res = account.invoke("invite-card", buildJsonObject {
+            put("code", code)
+            put("image_base64", android.util.Base64.encodeToString(jpeg, android.util.Base64.NO_WRAP))
+        })
+        return res.str("url")
+    }
+
     suspend fun preview(code: String): InvitePreview {
         val res = account.invokePublic("invite-preview", buildJsonObject { put("code", code) })
         return InvitePreview(

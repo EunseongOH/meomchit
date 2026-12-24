@@ -112,6 +112,11 @@ Deno.test("서버 흐름 E2E", async (t) => {
     fails(await fn("settings-update", a.token, { day_start_min: 45 }), 400, "BAD_REQUEST", "30분 단위 아님");
     fails(await fn("settings-update", a.token, { visibility: "everyone" }), 400, "BAD_REQUEST", "없는 범위");
     ok(await fn("settings-update", a.token, { visibility: "challenge_only", day_start_min: 0 }), "되돌리기");
+    // 혜택 소식 받기: 켜고 끄기, 기기 등록 때 마지막 상태를 돌려줘요
+    assertEquals(ok(await fn("settings-update", a.token, { marketing: true }), "혜택 소식 켜기").marketing, true);
+    assertEquals(ok(await fn("device-register", a.token, { device_id: devA, platform: "android", app_version: "e2e" }), "다시 등록").marketing, true);
+    assertEquals(ok(await fn("settings-update", a.token, { marketing: false }), "혜택 소식 끄기").marketing, false);
+    fails(await fn("settings-update", a.token, { marketing: "yes" }), 400, "BAD_REQUEST", "참거짓 아님");
   });
 
   let friendCode = "";
@@ -119,6 +124,14 @@ Deno.test("서버 흐름 E2E", async (t) => {
     friendCode = ok(await fn("invite-create", a.token, { kind: "friend" }), "초대 만들기").code;
     const preview = await http("/functions/v1/invite-preview", { method: "POST", body: JSON.stringify({ code: friendCode }) });
     assert(preview.status === 200, `미리 보기 ${preview.status} ${JSON.stringify(preview.body)}`);
+    // 초대 카드 이미지: 만든 사람만 JPEG로 올리고, 미리 보기에 경로가 생겨요
+    const jpeg = btoa(String.fromCharCode(0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0xff, 0xd9));
+    fails(await fn("invite-card", b.token, { code: friendCode, image_base64: jpeg }), 410, "INVITE_EXPIRED", "남의 초대에 카드");
+    fails(await fn("invite-card", a.token, { code: friendCode, image_base64: btoa("not a jpeg") }), 400, "BAD_REQUEST", "JPEG 아님");
+    const card = ok(await fn("invite-card", a.token, { code: friendCode, image_base64: jpeg }), "카드 올리기");
+    assert(String(card.url).endsWith(`/invite-cards/${friendCode}.jpg`), `카드 주소 ${card.url}`);
+    const withCard = await http("/functions/v1/invite-preview", { method: "POST", body: JSON.stringify({ code: friendCode }) });
+    assertEquals(withCard.body?.card, `invite-cards/${friendCode}.jpg`);
     fails(await fn("invite-accept", a.token, { code: friendCode }), 409, "INVITE_SELF", "내 초대");
     ok(await fn("invite-accept", b.token, { code: friendCode }), "B 받기");
     const fs = await rest(`friendships?select=*`, a.token);

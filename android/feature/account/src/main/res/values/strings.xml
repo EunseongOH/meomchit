@@ -21,7 +21,7 @@
     <string name="terms_required_head">시작하려면 필요해요</string>
     <string name="terms_optional_head">원하면 골라요</string>
     <string name="terms_view">보기</string>
-    <string name="term_marketing_detail">새 기능과 이벤트 같은 광고성 알림이에요. 받지 않아도 모든 기능을 쓸 수 있어요.</string>
+    <string name="term_marketing_detail">새 기능과 이벤트 같은 광고성 알림이에요. 설정에서 언제든 끌 수 있어요.</string>
     <string name="terms_button_note">버튼을 누르면 필요한 항목에 동의해요. 원하는 항목은 고른 경우에만 동의해요.</string>
     <string name="terms_all">모두 동의해요</string>
     <string name="term_age">만 14세 이상이에요</string>

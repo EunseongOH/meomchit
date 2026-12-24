@@ -73,6 +73,7 @@ class AccountRepository private constructor(private val context: Context) {
     private val providerKey = stringPreferencesKey("provider")
     private val deviceKey = stringPreferencesKey("device_id")
     private val nicknameKey = stringPreferencesKey("nickname")
+    private val marketingKey = androidx.datastore.preferences.core.booleanPreferencesKey("marketing")
     private val lastBackupKey = longPreferencesKey("last_backup_at")
     private val lastBackupSizeKey = longPreferencesKey("last_backup_size")
     private val autoBackupKey = booleanPreferencesKey("auto_backup")
@@ -121,6 +122,14 @@ class AccountRepository private constructor(private val context: Context) {
             tz?.let { put("tz", it) }
         })
         if (visibility != null) context.accountStore.edit { it[visibilityKey] = visibility }
+    }
+
+    /** 혜택 소식(광고성 알림) 받기. 서버에 남긴 마지막 동의나 철회를 기기에도 둬요. */
+    val marketing: Flow<Boolean> = context.accountStore.data.map { it[marketingKey] ?: false }
+
+    suspend fun setMarketing(on: Boolean) {
+        call("settings-update", buildJsonObject { put("marketing", on) })
+        context.accountStore.edit { it[marketingKey] = on }
     }
 
     suspend fun setAutoBackup(on: Boolean) { context.accountStore.edit { it[autoBackupKey] = on } }
@@ -234,6 +243,7 @@ class AccountRepository private constructor(private val context: Context) {
                 }
             })
         })
+        consents.firstOrNull { it.item == "marketing" }?.let { c -> context.accountStore.edit { it[marketingKey] = c.agreed } }
         return registerDevice()
     }
 
@@ -252,6 +262,7 @@ class AccountRepository private constructor(private val context: Context) {
             )
         }
         res.string("nickname")?.let { n -> context.accountStore.edit { it[nicknameKey] = n } }
+        res["marketing"]?.jsonPrimitive?.contentOrNull?.toBooleanStrictOrNull()?.let { m -> context.accountStore.edit { it[marketingKey] = m } }
         context.accountStore.edit { it.remove(otherDeviceKey) }
         return AfterLogin.Ready(backup)
     }
@@ -261,6 +272,7 @@ class AccountRepository private constructor(private val context: Context) {
         context.accountStore.edit {
             it.remove(providerKey)
             it.remove(nicknameKey)
+            it.remove(marketingKey)
         }
     }
 
