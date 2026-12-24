@@ -41,6 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.mumchit.core.account.AccountRepository
 import app.mumchit.core.account.ApiException
 import app.mumchit.core.account.Challenge
 import app.mumchit.core.account.ChallengeRepository
@@ -195,7 +196,7 @@ fun ChallengeCreateScreen(friends: List<Friend>, onBack: () -> Unit, onSent: () 
                 scope.launch {
                     runCatching {
                         val id = repo.create(friends.map { it.id }, if (group) "group" else "duel", a.pkg, a.label, days, criterion, if (criterion == "goal_days") goal else null, bet.trim().ifEmpty { null })
-                        if (linkMode) linkShare = LinkShare(a.label, days, criterion, social.createInvite(id).url)
+                        if (linkMode) linkShare = LinkShare(a.label, days, criterion, social.createInvite(id).url, bet.trim().ifEmpty { null })
                     }.onSuccess { if (!linkMode) onSent() }.onFailure { error = it }
                     busy = false
                 }
@@ -325,7 +326,17 @@ private fun LiveView(c: Challenge, myId: String, label: String, onBack: () -> Un
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Column(Modifier.padding(horizontal = 16.dp)) {
                 when (c.status) {
-                    "sent" -> Text(stringResource(R.string.sent_waiting, other?.nickname.orEmpty()), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    "sent" -> {
+                        val name = other?.nickname
+                        if (name.isNullOrBlank()) {
+                            // 목록에 없는 친구에게 링크로 보낸 도전: 아직 받을 사람이 정해지지 않았어요
+                            Text(stringResource(R.string.sent_waiting_link), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                            Gap(4)
+                            Text(stringResource(R.string.sent_waiting_link_body), fontSize = 14.sp, color = MumchitColors.FgSecondary)
+                        } else {
+                            Text(stringResource(R.string.sent_waiting, name), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
                     "waiting" -> {
                         Text(stringResource(R.string.wait_title, other?.nickname.orEmpty()), fontSize = 20.sp, fontWeight = FontWeight.Bold)
                         Text(stringResource(R.string.wait_body), fontSize = 14.sp, color = MumchitColors.FgSecondary)
@@ -369,7 +380,7 @@ private fun LiveView(c: Challenge, myId: String, label: String, onBack: () -> Un
                     UiButton(stringResource(R.string.link_resend), {
                         scope.launch {
                             runCatching { app.mumchit.core.account.SocialRepository.get(context).createInvite(c.id).url }
-                                .onSuccess { url -> resend = LinkShare(label, c.days, c.criterion, url) }.onFailure { error = it }
+                                .onSuccess { url -> resend = LinkShare(label, c.days, c.criterion, url, c.bet) }.onFailure { error = it }
                         }
                     })
                 }
@@ -616,7 +627,7 @@ fun ChallengeFriendPickScreen(onBack: () -> Unit, onNext: (List<Friend>) -> Unit
 
 
 /** 링크로 보낼 도전 카드에 들어갈 값 */
-internal data class LinkShare(val appLabel: String, val days: Int, val criterion: String, val url: String)
+internal data class LinkShare(val appLabel: String, val days: Int, val criterion: String, val url: String, val bet: String? = null)
 
 /**
  * ChallengeLinkShare: 친구가 받을 카드를 미리 보여주고 보내는 방법 세 가지(기능 명세 8.6).
@@ -634,6 +645,19 @@ internal fun ChallengeLinkShareScreen(share: LinkShare, onDone: () -> Unit) {
         val ok = pkg != null && runCatching { context.startActivity(android.content.Intent(intent).setPackage(pkg).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
         if (!ok) runCatching { context.startActivity(android.content.Intent.createChooser(intent, chooserTitle).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
+    val scope = rememberCoroutineScope()
+    val nickname by remember { AccountRepository.get(context).nickname }.collectAsState(initial = null)
+    val rule = stringResource(R.string.link_card_rule, criterionName(share.criterion))
+    val card = KakaoCard(
+        line1 = share.appLabel,
+        line2 = stringResource(R.string.share_img_line2),
+        title = nickname?.let { stringResource(R.string.share_kakao_title, it, share.appLabel, share.days) }
+            ?: stringResource(R.string.link_card_title, share.appLabel, share.days),
+        description = share.bet?.let { stringResource(R.string.share_kakao_desc_bet, rule, it) } ?: rule,
+        button = stringResource(R.string.share_kakao_button),
+        url = share.url,
+    )
+    var sending by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {
         UiTopNav(onBack = onDone, title = stringResource(R.string.link_share_nav))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
@@ -654,7 +678,15 @@ internal fun ChallengeLinkShareScreen(share: LinkShare, onDone: () -> Unit) {
             notice?.let { Gap(8); Text(it, fontSize = 13.sp, color = MumchitColors.FgSecondary) }
         }
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            UiButton(stringResource(R.string.link_kakao), { send("com.kakao.talk") })
+            UiButton(stringResource(R.string.link_kakao), {
+                if (sending) return@UiButton
+                sending = true
+                scope.launch {
+                    // 공식 SDK로 미리보기 카드를 보내요. 안 되면 글과 링크만 카카오톡으로 넘겨요.
+                    if (!shareToKakao(context, card)) send("com.kakao.talk")
+                    sending = false
+                }
+            }, enabled = !sending)
             UiButton(stringResource(R.string.link_copy), {
                 val cm = context.getSystemService(android.content.ClipboardManager::class.java)
                 cm.setPrimaryClip(android.content.ClipData.newPlainText("mumchit", text))

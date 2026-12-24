@@ -2,7 +2,9 @@
 import { ApiError, handler } from "../_shared/http.ts";
 import { checkNickname, ensureFree, generateNickname } from "../_shared/nickname.ts";
 
-const REQUIRED = ["age14", "terms", "privacy"] as const;
+// 개인정보는 서비스 계약 이행에 필요한 만큼만 처리해서 동의 대신 알려요(개인정보 보호법 제15조 제1항 제4호).
+// 앱은 안내를 보여 준 기록으로 privacy_notice를 보내요. 동의를 받는 건 나이 확인, 약관, 선택 항목뿐이에요.
+const REQUIRED = ["age14", "terms"] as const;
 
 type Consent = { item: string; version: string; agreed: boolean };
 

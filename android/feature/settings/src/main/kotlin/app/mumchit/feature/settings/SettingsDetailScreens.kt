@@ -125,16 +125,17 @@ fun VisibilityScreen(onBack: () -> Unit, inChallenge: Boolean) {
     }
 }
 
-/** TermsList: 약관과 정책. 본문은 웹 문서를 열어요. */
+/** TermsList: 약관과 정책. 본문은 앱 안에 넣어 둔 문서를 바로 열어요(인터넷이 없어도 돼요). */
 @Composable
 fun TermsListScreen(onBack: () -> Unit) {
-    val context = LocalContext.current
+    var viewing by remember { mutableStateOf<app.mumchit.core.design.LegalDoc?>(null) }
+    viewing?.let { app.mumchit.core.design.LegalDocScreen(it) { viewing = null }; return }
     Column(Modifier.fillMaxSize()) {
         UiTopNav(onBack = onBack, title = stringResource(R.string.terms_title))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Gap(8)
-            UiListRow(stringResource(R.string.terms_service), stringResource(R.string.terms_open_web), onClick = { context.openUrl(LegalLinks.TERMS) })
-            UiListRow(stringResource(R.string.terms_privacy), stringResource(R.string.terms_open_web), onClick = { context.openUrl(LegalLinks.PRIVACY) })
+            UiListRow(stringResource(R.string.terms_service), onClick = { viewing = app.mumchit.core.design.LegalDoc.Terms })
+            UiListRow(stringResource(R.string.terms_privacy), onClick = { viewing = app.mumchit.core.design.LegalDoc.Privacy })
             Gap(8)
             Text(stringResource(R.string.terms_note), Modifier.padding(horizontal = 16.dp), fontSize = MumchitType.Caption1, color = MumchitColors.FgSecondary)
         }

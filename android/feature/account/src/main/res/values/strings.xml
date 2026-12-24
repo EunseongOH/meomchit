@@ -15,19 +15,31 @@
     <string name="provider_not_ready">%1$s (준비 중)</string>
     <string name="not_ready">로그인은 아직 준비 중이에요. 혼자 쓰는 기능은 지금 그대로 쓸 수 있어요.</string>
     <string name="login_only_friends">친구 기능을 쓸 때만 로그인이 필요해요</string>
-    <string name="terms_title">멈칫을 쓰려면
-동의가 필요해요</string>
-    <string name="terms_sub">친구와 도전 기능을 쓰는 데 필요해요</string>
+    <string name="terms_title">친구와 도전 기능에 필요한
+내용을 정리했어요</string>
+    <string name="terms_sub">한 번만 확인하면 바로 시작할 수 있어요</string>
+    <string name="terms_required_head">시작하려면 필요해요</string>
+    <string name="terms_optional_head">원하면 골라요</string>
+    <string name="terms_view">보기</string>
+    <string name="term_marketing_detail">새 기능과 이벤트 같은 광고성 알림이에요. 받지 않아도 모든 기능을 쓸 수 있어요.</string>
+    <string name="terms_button_note">버튼을 누르면 필요한 항목에 동의해요. 원하는 항목은 고른 경우에만 동의해요.</string>
     <string name="terms_all">모두 동의해요</string>
     <string name="term_age">만 14세 이상이에요</string>
     <string name="term_service">서비스 이용약관</string>
-    <string name="term_privacy">개인정보 수집과 이용</string>
-    <string name="term_marketing">도전과 응원 소식 알림 받기</string>
+    <string name="privacy_head">개인정보는 이렇게 다뤄요</string>
+    <string name="privacy_what_k">받는 것</string>
+    <string name="privacy_what_v">로그인 회원 번호, 닉네임, 기기 정보, 친구와 도전 기록</string>
+    <string name="privacy_why_k">쓰는 곳</string>
+    <string name="privacy_why_v">로그인, 친구 맺기와 도전, 알림</string>
+    <string name="privacy_keep_k">보관</string>
+    <string name="privacy_keep_v">탈퇴하면 닉네임은 바로, 나머지는 30일 뒤에 지워요</string>
+    <string name="privacy_not">이름, 이메일, 전화번호는 받지 않아요. 다른 앱 기록과 사용 시간은 친구에게 보이지 않아요.</string>
+    <string name="privacy_more">개인정보처리방침 전체 보기</string>
+    <string name="term_marketing">새 기능과 혜택 소식 받기</string>
     <string name="required">필수</string>
     <string name="optional">선택</string>
-    <string name="terms_note">선택 항목은 동의하지 않아도 쓸 수 있어요. 설정에서 언제든 바꿀 수 있어요.</string>
-    <string name="terms_next">동의하고 계속하기</string>
-    <string name="terms_url">https://eunseongoh.github.io/meomchit/terms</string>
+    <string name="terms_note">선택 항목은 동의하지 않아도 모든 기능을 쓸 수 있어요. 도전과 응원 같은 서비스 알림은 이와 상관없이 받아요.</string>
+    <string name="terms_next">동의하고 시작하기</string>
     <string name="nick_title">친구에게 보일
 이름을 정해요</string>
     <string name="nick_auto">겹치지 않는 이름을 골라 뒀어요. 그대로 써도 되고 바꿔도 돼요.</string>
@@ -223,6 +235,12 @@
     <string name="accept_this">이 앱으로 받기</string>
     <string name="challenge_title">%1$s %2$d일 도전</string>
     <string name="sent_waiting">%1$s님의 수락을 기다리고 있어요</string>
+    <string name="sent_waiting_link">친구가 링크를 열기를 기다리고 있어요</string>
+    <string name="sent_waiting_link_body">링크를 먼저 받은 친구 한 명과 도전이 시작돼요</string>
+    <string name="share_img_line2">덜 여는 사람이 이겨요</string>
+    <string name="share_kakao_title">%1$s님이 %2$s %3$d일 도전을 보냈어요</string>
+    <string name="share_kakao_desc_bet">%1$s. 진 사람은 %2$s</string>
+    <string name="share_kakao_button">도전 보기</string>
     <string name="wait_title">%1$s님과 도전이 정해졌어요</string>
     <string name="wait_body">다음 하루 시작 때 시작해요. 그 전까지 연 횟수는 세지 않아요</string>
     <string name="wait_cancel_note">시작 전에는 취소할 수 있어요</string>

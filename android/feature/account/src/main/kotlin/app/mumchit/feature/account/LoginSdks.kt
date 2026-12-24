@@ -26,14 +26,19 @@ class LoginCanceled : Exception()
 /** 공급자 SDK에서 토큰만 받아와요. Supabase 로그인은 AccountRepository가 해요. */
 internal object LoginSdks {
     private var kakaoInit = false
+
+    /** 카카오 로그인과 카카오톡 공유가 같이 써요. 여러 번 불러도 한 번만 초기화해요. */
+    fun ensureKakao(context: android.content.Context) {
+        if (!kakaoInit) {
+            KakaoSdk.init(context.applicationContext, AccountConfig.kakaoAppKey)
+            kakaoInit = true
+        }
+    }
     private var naverInit = false
 
     /** 카카오 OIDC id_token. 카카오톡이 있으면 카카오톡으로, 없거나 실패하면 카카오 계정으로 */
     suspend fun kakaoIdToken(activity: Activity): String {
-        if (!kakaoInit) {
-            KakaoSdk.init(activity.applicationContext, AccountConfig.kakaoAppKey)
-            kakaoInit = true
-        }
+        ensureKakao(activity)
         val api = UserApiClient.instance
         val token = if (api.isKakaoTalkLoginAvailable(activity)) {
             try {

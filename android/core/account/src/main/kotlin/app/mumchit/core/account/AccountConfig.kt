@@ -19,6 +19,9 @@ object AccountConfig {
     val firebaseSenderId: String = BuildConfig.FIREBASE_SENDER_ID
     val pushReady: Boolean get() = listOf(firebaseProjectId, firebaseAppId, firebaseApiKey, firebaseSenderId).all { it.isNotBlank() }
 
+    /** 카카오 서버에 미리보기를 못 올렸을 때 쓰는 공용 이미지(web/og.png) */
+    const val SHARE_FALLBACK_IMAGE = "https://meomchit.sortify.kr/og.png"
+
     val serverReady: Boolean get() = supabaseUrl.isNotBlank() && supabaseAnonKey.isNotBlank()
     val kakaoReady: Boolean get() = serverReady && kakaoAppKey.isNotBlank()
     val naverReady: Boolean get() = serverReady && naverClientId.isNotBlank() && naverClientSecret.isNotBlank()
