@@ -107,6 +107,16 @@ class FlowsE2ETest {
 
     private fun tapDescription(desc: String) = clickFresh(By.desc(desc), "설명이 '$desc'인 것", 10_000)
 
+    /** 글자가 화면에 보일 때까지 위로 밀어요(아래에 있는 줄). 끝까지 밀어도 없으면 그냥 돌아가요. */
+    private fun scrollTo(text: String, up: Boolean = false) {
+        repeat(8) {
+            if (device.findObject(By.text(text)) != null) return
+            val h = device.displayHeight; val w = device.displayWidth
+            if (up) device.swipe(w / 2, h / 3, w / 2, h * 3 / 4, 20) else device.swipe(w / 2, h * 3 / 4, w / 2, h / 3, 20)
+            device.waitForIdle(); Thread.sleep(300)
+        }
+    }
+
     private fun back() { device.pressBack(); device.waitForIdle(); Thread.sleep(600) }
 
     private fun openMumchit() {
@@ -161,6 +171,28 @@ class FlowsE2ETest {
         val gaveUp = runBlocking { MumchitDatabase.get(ctx).attempts().forApp(TARGET, today, today) }.count { it.outcome == "GAVE_UP" }
         assertTrue("참은 기록이 있어야 해요: $gaveUp", gaveUp >= 1)
 
+        // 3-1. 급한 일로 연 뒤 앱을 계속 쓰면 멈칫 화면이 또 뜨거나 시도가 늘지 않아요
+        Thread.sleep(3_000)
+        device.pressHome()
+        Thread.sleep(1_500)
+        ctx.startActivity(pm.getLaunchIntentForPackage(TARGET)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        find(By.text(giveUp), giveUp, 20_000)
+        val emergency = s(Eng.string.emergency_link, 0).substringBefore("0").trim()
+        clickFresh(By.textContains(emergency), emergency, 10_000)
+        tap(s(Eng.string.emergency_open))
+        Thread.sleep(2_000)
+        val before = runBlocking { MumchitDatabase.get(ctx).attempts().forApp(TARGET, today, today) }
+        assertTrue("급한 일 기록이 있어야 해요", before.any { it.outcome == "EMERGENCY" })
+        // 알림창을 내렸다 올리면 같은 앱의 창 신호가 다시 와요
+        repeat(3) {
+            device.openNotification(); Thread.sleep(1_500)
+            shell("cmd statusbar collapse"); Thread.sleep(1_500)
+        }
+        assertTrue("쓰는 중에 멈칫 화면이 또 떴어요\n${app.mumchit.core.data.DiagLog.report(ctx)}", device.findObject(By.text(giveUp)) == null)
+        val after = runBlocking { MumchitDatabase.get(ctx).attempts().forApp(TARGET, today, today) }
+        assertTrue("쓰는 중에 시도가 늘었어요: ${before.size} -> ${after.size}\n${app.mumchit.core.data.DiagLog.report(ctx)}", before.size == after.size)
+        device.pressHome()
+
         // 4. 멈칫으로 돌아와서 탭과 화면을 모두 열어 봐요(꺼지지 않는지)
         Thread.sleep(3_000)
         openMumchit()
@@ -168,12 +200,15 @@ class FlowsE2ETest {
         tap(settingsLabel)                             // AppHistory
         waitText(ctx.getString(app.mumchit.feature.home.R.string.outcome_gave_up))
         back()
+        waitText(ctx.getString(app.mumchit.feature.home.R.string.records_together))
         tap(ctx.getString(app.mumchit.feature.home.R.string.records_together))
         tap(ctx.getString(app.mumchit.feature.home.R.string.records_solo))
 
         tap(s(R.string.tab_sentences))
         tap(ctx.getString(app.mumchit.feature.sentences.R.string.pack_default))   // PackDetail
+        waitText(ctx.getString(app.mumchit.feature.sentences.R.string.pack_how))   // 들어간 걸 확인하고
         back()
+        waitText(s(R.string.tab_friends))                                          // 탭이 보이는 화면으로 돌아왔는지
 
         tap(s(R.string.tab_friends))                   // 로그인 전 친구 탭
         tap(s(R.string.tab_home))
@@ -185,11 +220,11 @@ class FlowsE2ETest {
             app.mumchit.feature.settings.R.string.terms_title to app.mumchit.feature.settings.R.string.terms_privacy,
             app.mumchit.feature.settings.R.string.support_title to app.mumchit.feature.settings.R.string.faq,
         )) {
-            runCatching { UiScrollable(UiSelector().scrollable(true)).scrollTextIntoView(s(row)) }
+            scrollTo(s(row))
             tap(s(row))
             waitText(s(mark))
             back()
-            runCatching { UiScrollable(UiSelector().scrollable(true)).scrollTextIntoView(settingsAnchor) }
+            scrollTo(settingsAnchor, up = true)
             waitText(settingsAnchor)
         }
         // 하루 시작 시간: 직접 정하기에서 30분 늦추고 저장

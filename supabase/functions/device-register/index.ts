@@ -18,5 +18,8 @@ Deno.serve(handler("device-register", async ({ userId, admin, body }) => {
   const { data: profile } = await admin.from("profiles").select("nickname").eq("id", userId).maybeSingle();
   const { data: backup } = await admin.from("backups").select("created_at, days, apps").eq("user_id", userId).maybeSingle();
   const { data: entitlements } = await admin.rpc("entitlements_for", { p_user: userId });
-  return { previous_device_id: data ?? null, nickname: profile?.nickname ?? null, backup: backup ?? null, entitlements };
+  // 혜택 소식 받기: 가장 최근에 남긴 동의나 철회
+  const { data: mk } = await admin.from("consents").select("agreed").eq("user_id", userId).eq("item", "marketing")
+    .order("at", { ascending: false }).limit(1).maybeSingle();
+  return { previous_device_id: data ?? null, nickname: profile?.nickname ?? null, backup: backup ?? null, entitlements, marketing: mk?.agreed ?? false };
 }));

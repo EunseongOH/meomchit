@@ -150,6 +150,16 @@ class InterventionActivity : ComponentActivity() {
         goHome()
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (!preview && ::pkg.isInitialized) MumchitAccessibilityService.instance?.onInterventionShown(pkg)
+    }
+
+    override fun onPause() {
+        super.onPause()
+        if (!preview && ::pkg.isInitialized) MumchitAccessibilityService.instance?.onInterventionHidden(pkg)
+    }
+
     override fun onStop() {
         super.onStop()
         // 아무것도 고르지 않고 홈이나 최근 앱으로 나갔으면 "나감"으로 끝내요.

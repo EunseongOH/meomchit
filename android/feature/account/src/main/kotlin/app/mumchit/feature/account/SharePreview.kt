@@ -31,7 +31,27 @@ internal object SharePreview {
     private const val W = 1200
     private const val H = 630
 
+    /** 카드를 JPEG로 만들어요(80KB 안팎). 서버에 올려 모든 메신저가 같은 이미지를 보여 줘요. */
+    fun jpeg(context: Context, line1: String, line2: String): ByteArray {
+        val bmp = draw(context, line1, line2)
+        val out = java.io.ByteArrayOutputStream()
+        bmp.compress(Bitmap.CompressFormat.JPEG, 88, out)
+        bmp.recycle()
+        return out.toByteArray()
+    }
+
     fun render(context: Context, line1: String, line2: String, key: String): File {
+        val bmp = draw(context, line1, line2)
+        val dir = File(context.cacheDir, "share").apply { mkdirs() }
+        dir.listFiles()?.forEach { it.delete() }
+        val file = File(dir, "preview_${key.hashCode().toUInt()}.jpg")
+        file.outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, 88, it) }
+        bmp.recycle()
+        return file
+    }
+
+    /** 틀(바탕, 쉼이, "멈칫")은 고정이고 문구만 바꿔 그려요. 기기에서 수십 ms면 끝나요. */
+    private fun draw(context: Context, line1: String, line2: String): Bitmap {
         val bmp = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         c.drawColor(0xFF17191D.toInt())
@@ -65,13 +85,7 @@ internal object SharePreview {
         val top = 214f
         c.drawText(l1, 84f, top + size, head)
         c.drawText(l2, 84f, top + size + lineGap, head)
-
-        val dir = File(context.cacheDir, "share").apply { mkdirs() }
-        dir.listFiles()?.forEach { it.delete() }
-        val file = File(dir, "preview_${key.hashCode().toUInt()}.png")
-        file.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        bmp.recycle()
-        return file
+        return bmp
     }
 }
 
@@ -89,13 +103,16 @@ internal data class KakaoCard(
  * 카카오톡 공유(공식 SDK). 미리보기 이미지를 그려 카카오 서버에 올리고, 피드 카드로 보내요.
  * 카카오톡이 없거나 어느 단계든 실패하면 false를 돌려줘요. 그때는 부른 쪽이 보통 공유로 넘겨요.
  */
-internal suspend fun shareToKakao(context: Context, card: KakaoCard): Boolean = runCatching {
+internal suspend fun shareToKakao(context: Context, card: KakaoCard, uploadedImage: String? = null): Boolean = runCatching {
     LoginSdks.ensureKakao(context)
     val client = ShareClient.instance
     if (!client.isKakaoTalkSharingAvailable(context)) return false
-    val file = withContext(Dispatchers.Default) { SharePreview.render(context, card.line1, card.line2, card.url) }
-    val imageUrl = suspendCancellableCoroutine<String?> { cont ->
-        client.uploadImage(file) { result, _ -> cont.resume(result?.infos?.original?.url) }
+    // 서버에 올린 카드가 있으면 그대로 쓰고, 없을 때만 카카오 서버에 올려요
+    val imageUrl = uploadedImage ?: run {
+        val file = withContext(Dispatchers.Default) { SharePreview.render(context, card.line1, card.line2, card.url) }
+        suspendCancellableCoroutine<String?> { cont ->
+            client.uploadImage(file) { result, _ -> cont.resume(result?.infos?.original?.url) }
+        }
     }
     val link = Link(webUrl = card.url, mobileWebUrl = card.url)
     val template = FeedTemplate(

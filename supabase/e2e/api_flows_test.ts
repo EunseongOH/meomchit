@@ -2,6 +2,7 @@
 // 앱이 부르는 순서 그대로: 가입, 동의, 닉네임, 설정, 친구 초대, 응원, 1:1 도전, 시작, 하루 횟수, 허락 요청, 신고, 포기, 탈퇴.
 // 실행: SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY를 넣고 deno test -A supabase/e2e
 import { assert, assertEquals } from "jsr:@std/assert@1";
+import { strFromU8, unzipSync } from "npm:fflate@0.8.2";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -47,6 +48,27 @@ async function rpcAdmin(name: string, args: Record<string, unknown>) {
   const r = await http(`/rest/v1/rpc/${name}`, { method: "POST", key: SERVICE, body: JSON.stringify(args) });
   assert(r.status === 200 || r.status === 204, `rpc ${name}: ${r.status} ${JSON.stringify(r.body)}`);
   return r.body;
+}
+
+/** 예약 작업 부르기. 비밀 값은 Vault에만 있어서 로컬 DB에서 바로 읽어요. */
+async function storageJob(job: string, secret?: string): Promise<Res> {
+  if (secret === undefined) {
+    const out = await new Deno.Command("psql", {
+      args: [Deno.env.get("DB_URL")!, "-Atc", "select decrypted_secret from vault.decrypted_secrets where name = 'cron_secret'"],
+    }).output();
+    assert(out.success, new TextDecoder().decode(out.stderr));
+    secret = new TextDecoder().decode(out.stdout).trim();
+  }
+  return await http("/functions/v1/storage-jobs", { method: "POST", body: JSON.stringify({ job }), headers: { "x-cron-secret": secret } });
+}
+
+/** 서명 URL은 컨테이너 안 주소로 와서 바깥 주소로 바꿔요. */
+const outside = (signed: string) => URL_ + signed.slice(new URL(signed).origin.length);
+
+async function storageFiles(bucket: string, folder: string): Promise<string[]> {
+  const r = await http(`/storage/v1/object/list/${bucket}`, { method: "POST", key: SERVICE, body: JSON.stringify({ prefix: folder, limit: 100 }) });
+  assert(r.status === 200, `list ${bucket}: ${r.status} ${JSON.stringify(r.body)}`);
+  return r.body.map((f: { name: string }) => f.name);
 }
 
 async function user(tag: string): Promise<{ id: string; token: string }> {
@@ -112,6 +134,11 @@ Deno.test("서버 흐름 E2E", async (t) => {
     fails(await fn("settings-update", a.token, { day_start_min: 45 }), 400, "BAD_REQUEST", "30분 단위 아님");
     fails(await fn("settings-update", a.token, { visibility: "everyone" }), 400, "BAD_REQUEST", "없는 범위");
     ok(await fn("settings-update", a.token, { visibility: "challenge_only", day_start_min: 0 }), "되돌리기");
+    // 혜택 소식 받기: 켜고 끄기, 기기 등록 때 마지막 상태를 돌려줘요
+    assertEquals(ok(await fn("settings-update", a.token, { marketing: true }), "혜택 소식 켜기").marketing, true);
+    assertEquals(ok(await fn("device-register", a.token, { device_id: devA, platform: "android", app_version: "e2e" }), "다시 등록").marketing, true);
+    assertEquals(ok(await fn("settings-update", a.token, { marketing: false }), "혜택 소식 끄기").marketing, false);
+    fails(await fn("settings-update", a.token, { marketing: "yes" }), 400, "BAD_REQUEST", "참거짓 아님");
   });
 
   let friendCode = "";
@@ -119,6 +146,14 @@ Deno.test("서버 흐름 E2E", async (t) => {
     friendCode = ok(await fn("invite-create", a.token, { kind: "friend" }), "초대 만들기").code;
     const preview = await http("/functions/v1/invite-preview", { method: "POST", body: JSON.stringify({ code: friendCode }) });
     assert(preview.status === 200, `미리 보기 ${preview.status} ${JSON.stringify(preview.body)}`);
+    // 초대 카드 이미지: 만든 사람만 JPEG로 올리고, 미리 보기에 경로가 생겨요
+    const jpeg = btoa(String.fromCharCode(0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0xff, 0xd9));
+    fails(await fn("invite-card", b.token, { code: friendCode, image_base64: jpeg }), 410, "INVITE_EXPIRED", "남의 초대에 카드");
+    fails(await fn("invite-card", a.token, { code: friendCode, image_base64: btoa("not a jpeg") }), 400, "BAD_REQUEST", "JPEG 아님");
+    const card = ok(await fn("invite-card", a.token, { code: friendCode, image_base64: jpeg }), "카드 올리기");
+    assert(String(card.url).endsWith(`/invite-cards/${friendCode}.jpg`), `카드 주소 ${card.url}`);
+    const withCard = await http("/functions/v1/invite-preview", { method: "POST", body: JSON.stringify({ code: friendCode }) });
+    assertEquals(withCard.body?.card, `invite-cards/${friendCode}.jpg`);
     fails(await fn("invite-accept", a.token, { code: friendCode }), 409, "INVITE_SELF", "내 초대");
     ok(await fn("invite-accept", b.token, { code: friendCode }), "B 받기");
     const fs = await rest(`friendships?select=*`, a.token);
@@ -211,5 +246,42 @@ Deno.test("서버 흐름 E2E", async (t) => {
   await t.step("탈퇴: 확인 문구가 맞아야 해요", async () => {
     fails(await fn("account-delete", c.token, { confirm_text: "탈퇴" }), 422, "CONFIRM_MISMATCH", "문구 틀림");
     assertEquals(ok(await fn("account-delete", c.token, { confirm_text: "탈퇴하겠습니다" }), "탈퇴").deleted, true);
+  });
+
+  await t.step("내 정보 내려받기: 요청하면 파일이 만들어지고 받을 수 있어요", async () => {
+    const up = ok(await fn("backup-upload-url", a.token, { size_bytes: 4, days: 1, apps: 1 }), "백업 주소");
+    const put = await fetch(outside(up.signed_url), { method: "PUT", body: new Uint8Array([1, 2, 3, 4]), headers: { "content-type": "application/gzip", "x-upsert": "true" } });
+    assert(put.ok, `백업 올리기 ${put.status} ${await put.text()}`);
+
+    fails(await fn("export-download-url", a.token), 404, "NO_EXPORT", "요청 전");
+    ok(await fn("export-request", a.token), "요청");
+    fails(await fn("export-request", a.token), 429, "EXPORT_COOLDOWN", "30일에 한 번");
+    assertEquals((await storageJob("exports", "wrong")).status, 401, "비밀 값이 틀리면 막혀요");
+    assertEquals(ok(await storageJob("exports"), "파일 만들기"), { done: 1, failed: 0 });
+    const got = await fetch(outside(ok(await fn("export-download-url", a.token), "받기 주소").signed_url));
+    assert(got.ok, `받기 ${got.status}`);
+    const files = unzipSync(new Uint8Array(await got.arrayBuffer()));
+    assertEquals(Object.keys(files).sort(), ["account.json", "backup.json.gz"]);
+    const account = JSON.parse(strFromU8(files["account.json"]));
+    assertEquals(account.account.id, a.id);
+    assertEquals(account.challenges[0].my_days[0].opens, 3);
+    fails(await fn("export-download-url", b.token), 404, "NO_EXPORT", "남의 파일은 못 받아요");
+  });
+
+  await t.step("탈퇴 30일 뒤: 도전을 했던 계정과 파일이 모두 지워져요", async () => {
+    ok(await fn("account-delete", a.token, { confirm_text: "탈퇴하겠습니다" }), "A 탈퇴");
+    assertEquals(ok(await storageJob("cleanup"), "바로 정리").accounts, 0, "30일 전에는 남아 있어요");
+    assertEquals(await storageFiles("backups", a.id), ["backup.json.gz"]);
+    const back = await http(`/rest/v1/profiles?id=eq.${a.id}`, {
+      method: "PATCH", key: SERVICE, body: JSON.stringify({ deleted_at: new Date(Date.now() - 31 * 24 * 3600_000).toISOString() }),
+    });
+    assert(back.status < 300, `탈퇴 시각 당기기 ${back.status}`);
+    const res = ok(await storageJob("cleanup"), "30일 뒤 정리");
+    assertEquals([res.accounts, res.failed], [1, 0]);
+    assertEquals(await storageFiles("backups", a.id), []);
+    assertEquals(await storageFiles("exports", a.id), []);
+    assertEquals((await http(`/auth/v1/admin/users/${a.id}`, { key: SERVICE })).status, 404, "로그인 계정이 없어져요");
+    const left = await rest(`challenge_members?select=user_id&challenge_id=eq.${challengeId}`, b.token);
+    assertEquals(left.length, 2, "상대의 지난 도전은 남아요");
   });
 });
