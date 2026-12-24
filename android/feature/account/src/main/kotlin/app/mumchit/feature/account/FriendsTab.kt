@@ -25,6 +25,7 @@ import app.mumchit.core.account.Challenge
 import app.mumchit.core.account.ChallengeRepository
 import app.mumchit.core.account.Consent
 import app.mumchit.core.account.Friend
+import app.mumchit.core.account.GuardianTodo
 import app.mumchit.core.account.InvitePreview
 import app.mumchit.core.account.SocialRepository
 import app.mumchit.core.data.MumchitDatabase
@@ -37,7 +38,7 @@ private sealed interface Sub {
     data class Room(val id: String, val from: Challenge? = null) : Sub
     data class Open(val challenge: Challenge) : Sub
     /** 나에게 온 보호자 동의 부탁 */
-    data class Guardian(val requestId: String) : Sub
+    data class Guardian(val ask: GuardianTodo) : Sub
 }
 
 private sealed interface Step {
@@ -117,7 +118,7 @@ fun FriendsTab(onPlus: () -> Unit, onHome: () -> Unit) {
                 })
             s is Sub.Create -> ChallengeCreateScreen(s.friend, onBack = { sub = null }) { id -> sub = Sub.Room(id); refresh++ }
             s is Sub.Room -> ChallengeRoomScreen(s.id, myId, onDone = { sub = s.from?.let { Sub.Open(it) }; refresh++ }, onPlus = onPlus)
-            s is Sub.Guardian -> GuardianConsentScreen(s.requestId) { home() }
+            s is Sub.Guardian -> GuardianConsentScreen(s.ask.id, s.ask.mailHint) { home() }
             s is Sub.Open && s.challenge.status == "sent" && s.challenge.me(myId)?.accept == "pending" -> {
                 val c = s.challenge
                 val repoC = ChallengeRepository.get(context)

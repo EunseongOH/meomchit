@@ -7,11 +7,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -55,7 +53,6 @@ import app.mumchit.core.design.Mood
 import app.mumchit.core.design.MumchitColors
 import app.mumchit.core.design.MumchitSheet
 import app.mumchit.core.design.UiButton
-import app.mumchit.core.design.UiCheckbox
 import app.mumchit.core.design.UiIcon
 import app.mumchit.core.design.UiPageHeading
 import app.mumchit.core.design.UiTopNav
@@ -209,23 +206,25 @@ private fun GuardianReadyScreen(onBack: () -> Unit, onLogin: (AfterLogin) -> Uni
     }
 }
 
-private enum class ConsentStep { CONSENT, PHONE, DONE }
+private enum class ConsentStep { CONSENT, EMAIL, MAIL, DONE, NO }
 
 /**
- * GuardianConsent, GuardianPhone, GuardianDone: 초대한 사람이 앱에서 보호자로 동의하기.
+ * GuardianConsent, GuardianEmail, GuardianMail, GuardianDone: 초대한 사람이 앱에서 보호자로 동의하기.
+ * 동의는 받은 메일에 답장해야 끝나서, GuardianMail에서 답장이 왔는지 확인해요.
  * 이미 멈칫을 쓰는 사람이라 서비스 소개 없이 바로 동의 내용을 보여줘요.
  */
 @Composable
-fun GuardianConsentScreen(requestId: String, onDone: () -> Unit) {
+fun GuardianConsentScreen(requestId: String, mailHint: String?, onDone: () -> Unit) {
     val context = LocalContext.current
     val repo = remember { AccountRepository.get(context) }
     val scope = rememberCoroutineScope()
-    var step by remember { mutableStateOf(ConsentStep.CONSENT) }
-    var agreed by remember { mutableStateOf(false) }
+    var step by remember { mutableStateOf(if (mailHint == null) ConsentStep.CONSENT else ConsentStep.MAIL) }
+    var sentTo by remember { mutableStateOf(mailHint.orEmpty()) }
+    var sentAgain by remember { mutableStateOf(false) }
     var sheet by remember { mutableStateOf(false) }
     var policy by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
-    var phone by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<Throwable?>(null) }
     if (policy) {
@@ -233,14 +232,32 @@ fun GuardianConsentScreen(requestId: String, onDone: () -> Unit) {
         return
     }
 
-    fun answer(agree: Boolean, onOk: () -> Unit) {
+    fun send(onOk: () -> Unit, call: suspend () -> Unit) {
         busy = true; error = null
         scope.launch {
-            runCatching { repo.answerGuardian(requestId, agree, name.trim(), phone.filter(Char::isDigit)) }.onSuccess { onOk() }.onFailure { error = it }
+            runCatching { call() }.onSuccess { onOk() }.onFailure { error = it }
             busy = false
         }
     }
-    BackHandler(step == ConsentStep.PHONE) { step = ConsentStep.CONSENT }
+    BackHandler(step == ConsentStep.EMAIL) { error = null; step = ConsentStep.CONSENT }
+    val owner = LocalLifecycleOwner.current
+    LaunchedEffect(step) {
+        if (step != ConsentStep.MAIL) return@LaunchedEffect
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            var wait = POLL_FIRST_MS
+            while (step == ConsentStep.MAIL) {
+                runCatching { repo.guardianAskState(requestId) }.onSuccess {
+                    when (it) {
+                        "pending" -> Unit
+                        "agreed" -> step = ConsentStep.DONE
+                        else -> step = ConsentStep.NO
+                    }
+                }
+                delay(wait)
+                wait = (wait * 3 / 2).coerceAtMost(POLL_MAX_MS)
+            }
+        }
+    }
 
     Column(Modifier.fillMaxSize()) {
         when (step) {
@@ -265,35 +282,52 @@ fun GuardianConsentScreen(requestId: String, onDone: () -> Unit) {
                     }
                 }
                 Column(Modifier.padding(16.dp)) {
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { agreed = !agreed }.padding(vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        UiCheckbox(agreed)
-                        Spacer(Modifier.width(12.dp))
-                        Text(stringResource(R.string.guardian_agree_check), fontSize = 15.sp, lineHeight = 21.sp)
-                    }
                     error?.let { Text(guardianError(it), Modifier.padding(bottom = 8.dp), fontSize = 13.sp, color = MumchitColors.CriticalText) }
-                    UiButton(stringResource(R.string.guardian_agree_next), { error = null; step = ConsentStep.PHONE }, enabled = agreed && !busy)
-                    UiButton(stringResource(R.string.guardian_not_me), { answer(false, onDone) }, variant = ButtonVariant.GHOST, large = false, enabled = !busy)
+                    UiButton(stringResource(R.string.guardian_agree_next), { error = null; step = ConsentStep.EMAIL }, enabled = !busy)
+                    UiButton(stringResource(R.string.guardian_not_me), { send(onDone) { repo.refuseGuardian(requestId) } }, variant = ButtonVariant.GHOST, large = false, enabled = !busy)
                 }
             }
-            ConsentStep.PHONE -> {
-                val nameOk = AccountRules.isGuardianName(name)
-                val phoneOk = AccountRules.isMobile(phone)
-                UiTopNav(onBack = { step = ConsentStep.CONSENT })
+            ConsentStep.EMAIL -> {
+                val ok = AccountRules.isGuardianName(name) && AccountRules.isEmail(email)
+                UiTopNav(onBack = { error = null; step = ConsentStep.CONSENT })
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                    UiPageHeading(stringResource(R.string.guardian_phone_title), stringResource(R.string.guardian_phone_sub))
+                    UiPageHeading(stringResource(R.string.guardian_email_title), stringResource(R.string.guardian_email_sub))
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         OutlinedTextField(name, { if (it.length <= 20) name = it }, Modifier.fillMaxWidth(), singleLine = true,
                             label = { Text(stringResource(R.string.guardian_name)) })
-                        OutlinedTextField(phone, { if (it.length <= 13) phone = it }, Modifier.fillMaxWidth(), singleLine = true,
-                            label = { Text(stringResource(R.string.guardian_phone)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone))
-                        Text(stringResource(R.string.guardian_phone_note), fontSize = 13.sp, lineHeight = 19.sp, color = MumchitColors.FgTertiary)
+                        OutlinedTextField(email, { if (it.length <= 254) email = it }, Modifier.fillMaxWidth(), singleLine = true,
+                            label = { Text(stringResource(R.string.guardian_email)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
+                        Text(stringResource(R.string.guardian_email_note), fontSize = 13.sp, lineHeight = 19.sp, color = MumchitColors.FgTertiary)
                         error?.let { Text(guardianError(it), fontSize = 13.sp, color = MumchitColors.CriticalText) }
                     }
                 }
                 Column(Modifier.padding(16.dp)) {
-                    UiButton(stringResource(R.string.guardian_finish), { answer(true) { step = ConsentStep.DONE } }, enabled = nameOk && phoneOk && !busy, loading = busy)
+                    UiButton(stringResource(R.string.guardian_email_send), {
+                        send({ sentTo = email.trim(); sentAgain = false; step = ConsentStep.MAIL }) { repo.mailGuardian(requestId, name.trim(), email.trim()) }
+                    }, enabled = ok && !busy, loading = busy)
                 }
+            }
+            ConsentStep.MAIL -> {
+                UiTopNav(onBack = onDone)
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                    UiPageHeading(stringResource(R.string.guardian_mail_title), stringResource(R.string.guardian_mail_sub, sentTo))
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(stringResource(R.string.guardian_mail_how), fontSize = 15.sp, lineHeight = 23.sp)
+                        Text(stringResource(R.string.guardian_mail_note), fontSize = 13.sp, lineHeight = 19.sp, color = MumchitColors.FgSecondary)
+                        if (sentAgain) Text(stringResource(R.string.guardian_mail_sent_again), fontSize = 13.sp, color = MumchitColors.SkyText)
+                        error?.let { Text(guardianError(it), fontSize = 13.sp, color = MumchitColors.CriticalText) }
+                    }
+                }
+                Column(Modifier.padding(16.dp)) {
+                    UiButton(stringResource(R.string.ok), onDone)
+                    UiButton(stringResource(R.string.guardian_mail_again), { sentAgain = false; send({ sentAgain = true }) { repo.mailGuardianAgain(requestId) } },
+                        variant = ButtonVariant.GHOST, large = false, enabled = !busy)
+                    UiButton(stringResource(R.string.guardian_mail_other), { error = null; step = ConsentStep.EMAIL }, variant = ButtonVariant.GHOST, large = false, enabled = !busy)
+                }
+            }
+            ConsentStep.NO -> {
+                GuardianHead(Mood.CALM, stringResource(R.string.guardian_refused_title), stringResource(R.string.guardian_refused_body), Modifier.weight(1f))
+                Column(Modifier.padding(16.dp)) { UiButton(stringResource(R.string.ok), onDone) }
             }
             ConsentStep.DONE -> {
                 GuardianHead(Mood.CHEER2, stringResource(R.string.guardian_done_title), stringResource(R.string.guardian_done_body), Modifier.weight(1f))
@@ -329,8 +363,9 @@ private fun guardianError(e: Throwable): String = stringResource(when ((e as? Ap
     "GUARDIAN_CANNOT_ASK" -> R.string.err_guardian_cannot_ask
     "GUARDIAN_CLOSED" -> R.string.err_guardian_closed
     "REQUEST_COOLDOWN" -> R.string.err_guardian_cooldown
-    "SMS_LIMIT" -> R.string.err_sms_limit
-    "SMS_FAILED" -> R.string.err_sms_failed
+    "MAIL_LIMIT" -> R.string.err_mail_limit
+    "MAIL_BUSY" -> R.string.err_mail_busy
+    "MAIL_FAILED" -> R.string.err_mail_failed
     "BAD_REQUEST" -> R.string.err_guardian_input
     else -> R.string.offline
 })

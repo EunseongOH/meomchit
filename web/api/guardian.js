@@ -1,6 +1,7 @@
 // 보호자 동의 페이지.
-// /g/{code}: 자녀가 보낸 링크. 멈칫이 어떤 앱인지 먼저 알려 주고, 동의 내용, 이름과 번호, 완료 순서로 이어져요.
-// /g/m/{token}: 확인 문자에 있는 링크. 동의한 내용을 다시 보거나 취소해요.
+// /g/{code}: 자녀가 보낸 링크. 멈칫이 어떤 앱인지 먼저 알려 주고, 동의 내용, 이름과 이메일, 답장 기다리기, 완료 순서로 이어져요.
+// 동의는 보호자가 메일에 답장해야 끝나서, 기다리는 동안 답장이 왔는지 확인해요.
+// /g/m/{token}: 완료 메일에 있는 링크. 동의한 내용을 다시 보거나 취소해요.
 // 누르는 동작(POST)도 이 함수가 받아서 서버(Edge Function)에 전해요. 주소가 곧 열쇠라서 어디에도 저장하거나 남기지 않아요.
 
 const crypto = require("crypto");
@@ -59,8 +60,9 @@ const message = (title, body, mood = "calm", button = `<a class="btn" href="/">�
   <footer>${button}</footer>
 </section>`;
 
-function askPage() {
-  return `<section class="step" id="intro">
+/** hint가 있으면 이미 동의 메일을 보냈어요. 답장을 기다리는 화면부터 보여줘요. */
+function askPage(hint) {
+  return `<section class="step" id="intro"${hint ? " hidden" : ""}>
   <main>
     <div class="brand">멈칫</div>
     <img class="face small" src="/img/shimi-cheer.webp" alt="" width="96" height="96">
@@ -91,27 +93,41 @@ function askPage() {
     ${links}
   </main>
   <footer>
-    <label class="check"><input type="checkbox" id="agree"><span>보호자(법정대리인)로서 가입과 정보 이용에 동의해요</span></label>
-    <button class="btn" id="agree-next" data-go="phone" disabled>동의하고 계속하기</button><button class="ghost" data-open="refuse">동의하지 않을게요</button>
+    <button class="btn" data-go="email">동의하러 가기</button><button class="ghost" data-open="refuse">동의하지 않을게요</button>
   </footer>
 </section>
-<section class="step" id="phone" hidden>
+<section class="step" id="email" hidden>
   <main>
     <button class="back" data-go="consent" aria-label="뒤로"></button>
-    <h1>동의한 내용을 문자로 보내드릴게요</h1>
-    <p class="sub">내용을 다시 보거나 동의를 취소할 때 필요해요</p>
+    <h1>동의 내용을 이메일로 보내드릴게요</h1>
+    <p class="sub">받은 메일에 “동의해요”라고 답장하면 끝나요</p>
     <form id="form" novalidate>
       <label class="field"><span>보호자 이름</span><input id="name" autocomplete="name" maxlength="20" required></label>
-      <label class="field"><span>보호자 휴대폰 번호</span><input id="tel" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="13" placeholder="010-0000-0000" required></label>
+      <label class="field"><span>보호자 이메일</span><input id="mail" type="email" inputmode="email" autocomplete="email" autocapitalize="none" maxlength="254" placeholder="name@example.com" required></label>
     </form>
-    <p class="hint">동의 기록을 남기고 확인 문자를 보내는 데만 사용해요. 광고 문자는 보내지 않아요.</p>
+    <p class="hint">이름과 이메일은 동의를 확인하고 기록하는 데만 사용해요. 광고 메일은 보내지 않아요.</p>
     <p class="error" role="alert"></p>
   </main>
-  <footer><button class="btn" form="form" id="finish" disabled>동의 완료하기</button></footer>
+  <footer><button class="btn" form="form" id="send" disabled>동의 메일 받기</button></footer>
+</section>
+<section class="step" id="wait"${hint ? "" : " hidden"}>
+  <main>
+    <div class="brand">멈칫</div>
+    <h1>메일에 답장하면 동의가 끝나요</h1>
+    <p class="sub"><b id="to">${esc(hint)}</b>에 동의 내용을 보냈어요</p>
+    <ol class="how">
+      <li><b>메일함에서 멈칫이 보낸 메일을 열어요</b><span>제목은 “[멈칫] 자녀 가입을 확인해 주세요”예요. 안 보이면 스팸함도 확인해 주세요.</span></li>
+      <li><b>“동의해요”라고 답장해요</b><span>동의하지 않으려면 “동의하지 않아요”라고 답장해 주세요.</span></li>
+    </ol>
+    <p class="hint">답장이 도착하면 자녀가 바로 가입할 수 있어요. 이 화면은 닫아도 괜찮아요.</p>
+    <p class="note" role="status"></p>
+    <p class="error" role="alert"></p>
+  </main>
+  <footer><a class="btn" id="inbox" target="_blank" rel="noopener" hidden></a><button class="ghost" id="again">메일 다시 받기</button><button class="ghost" data-go="email">다른 이메일로 받기</button></footer>
 </section>
 <section class="step center" id="done" hidden>
   <main><img class="face" src="/img/shimi-cheer.webp" alt="" width="160" height="160"><h1>동의가 끝났어요</h1>
-    <p class="sub">이제 자녀가 멈칫에 가입할 수 있어요. 동의한 내용은 문자로 보내드렸어요.</p></main>
+    <p class="sub">이제 자녀가 멈칫에 가입할 수 있어요. 동의한 내용은 메일로 보내드렸어요.</p></main>
   <footer><button class="btn" id="tell">자녀에게 알려주기</button><a class="ghost" href="/">멈칫 더 알아보기</a></footer>
 </section>
 <section class="step center" id="refused" hidden>
@@ -138,7 +154,7 @@ function managePage(d) {
     <dl class="facts">
       <div><dt>동의한 날</dt><dd>${esc(day)}</dd></div>
       <div><dt>보호자</dt><dd>${esc(d.name)}</dd></div>
-      <div><dt>휴대폰 번호</dt><dd>${esc(d.phone)}</dd></div>
+      <div><dt>이메일</dt><dd>${esc(d.email)}</dd></div>
     </dl>
     ${infoBox}
     ${links}
@@ -160,7 +176,7 @@ ${seeSheet}
 }
 
 const HELP = {
-  agreed: ["이미 동의했어요", "자녀가 앱에서 바로 가입할 수 있어요. 동의한 내용은 문자로 보내드린 링크에서 볼 수 있어요.", "cheer"],
+  agreed: ["이미 동의했어요", "자녀가 앱에서 바로 가입할 수 있어요. 동의한 내용은 메일로 보내드린 링크에서 볼 수 있어요.", "cheer"],
   refused: ["이미 답한 부탁이에요", "마음이 바뀌었다면 자녀에게 새 링크를 보내 달라고 해 주세요."],
   canceled: ["동의를 취소한 부탁이에요", "다시 동의하려면 자녀에게 새 링크를 보내 달라고 해 주세요."],
   expired: ["기간이 지난 링크예요", "자녀에게 새 링크를 보내 달라고 해 주세요."],
@@ -174,20 +190,23 @@ const SCRIPT = `(() => {
   const errors = {
     GUARDIAN_CLOSED: "이미 답했거나 기간이 지난 링크예요",
     GUARDIAN_NOT_READY: "보호자 동의는 아직 준비 중이에요. 자녀는 가입 없이 혼자 쓸 수 있어요.",
-    SMS_LIMIT: "이 번호로는 오늘 문자를 더 보낼 수 없어요. 내일 다시 해 주세요.",
-    SMS_FAILED: "확인 문자를 보내지 못했어요. 번호를 확인하고 다시 해 주세요.",
-    BAD_REQUEST: "이름과 휴대폰 번호를 다시 확인해 주세요",
+    MAIL_LIMIT: "이 이메일로는 오늘 메일을 더 보낼 수 없어요. 내일 다시 해 주세요.",
+    MAIL_BUSY: "오늘은 동의 메일을 더 보낼 수 없어요. 내일 이 링크를 다시 열어 주세요.",
+    MAIL_FAILED: "메일을 보내지 못했어요. 주소를 확인하고 다시 해 주세요.",
+    BAD_REQUEST: "이름과 이메일을 다시 확인해 주세요",
   };
   const show = (id) => {
     document.querySelectorAll(".step").forEach((s) => { s.hidden = s.id !== id; });
     document.querySelectorAll("dialog[open]").forEach((d) => d.close());
     scrollTo(0, 0);
   };
-  const steps = ["intro", "consent", "phone"];
+  const steps = ["intro", "consent", "email", "wait"];
+  const first = $("#wait") && !$("#wait").hidden ? "wait" : "intro";
   // 휴대폰의 뒤로 가기도 앞 단계로 가요.
-  const go = (id) => { if (steps.indexOf(id) > steps.indexOf(history.state || "intro")) history.pushState(id, ""); else history.replaceState(id, ""); show(id); };
-  addEventListener("popstate", (e) => { if (!finished && $("#intro")) show(e.state || "intro"); });
+  const go = (id) => { if (steps.indexOf(id) > steps.indexOf(history.state || first)) history.pushState(id, ""); else history.replaceState(id, ""); show(id); };
+  addEventListener("popstate", (e) => { if (!finished && $("#intro")) show(e.state || first); });
   let finished = false;
+  const post = async (body) => (await fetch(location.pathname, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })).json();
   document.addEventListener("click", (e) => {
     const t = e.target.closest("[data-go],[data-open],[data-close]");
     if (e.target.nodeName === "DIALOG") return e.target.close();
@@ -196,6 +215,7 @@ const SCRIPT = `(() => {
     if (t.dataset.open) $("#" + t.dataset.open).showModal();
     if ("close" in t.dataset) t.closest("dialog").close();
   });
+  const finish = (id) => () => { finished = true; show(id); };
   async function send(button, body, next) {
     const area = button.closest("dialog, .step");
     const error = $(".error", area);
@@ -203,33 +223,48 @@ const SCRIPT = `(() => {
     button.disabled = true;
     button.classList.add("busy");
     try {
-      const r = await fetch(location.pathname, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-      const d = await r.json();
-      if (d.ok) { finished = true; show(next); }
+      const d = await post(body);
+      if (d.ok) next(d);
       else error.textContent = errors[d.code] || "잠시 뒤 다시 해 주세요";
     } catch { error.textContent = "인터넷에 연결되면 다시 해 주세요"; }
     button.disabled = false;
     button.classList.remove("busy");
   }
-  const agree = $("#agree");
-  if (agree) {
-    const sync = () => { $("#agree-next").disabled = !agree.checked; };
-    agree.addEventListener("change", sync); sync();
-    const name = $("#name"), tel = $("#tel"), finish = $("#finish");
-    const ok = () => /^[가-힣a-zA-Z ]{2,20}$/.test(name.value.trim()) && /^01[016789][0-9]{7,8}$/.test(tel.value.replace(/[^0-9]/g, ""));
-    const check = () => { finish.disabled = !ok(); };
+  if ($("#intro")) {
+    const name = $("#name"), mail = $("#mail"), button = $("#send");
+    const ok = () => /^[가-힣a-zA-Z ]{2,20}$/.test(name.value.trim()) && /^[^\\s@]+@[^\\s@]+\\.[a-zA-Z]{2,}$/.test(mail.value.trim());
+    const check = () => { button.disabled = !ok(); };
     name.addEventListener("input", check);
-    tel.addEventListener("input", () => {
-      const d = tel.value.replace(/[^0-9]/g, "").slice(0, 11);
-      const mid = d.length > 10 ? 7 : 6;
-      tel.value = [d.slice(0, 3), d.slice(3, mid), d.slice(mid)].filter(Boolean).join("-");
-      check();
-    });
+    mail.addEventListener("input", check);
+    // 많이 쓰는 메일은 메일함을 바로 열 수 있게 해요.
+    const boxes = { "naver.com": ["네이버 메일", "https://mail.naver.com"], "gmail.com": ["Gmail", "https://mail.google.com"], "daum.net": ["다음 메일", "https://mail.daum.net"], "hanmail.net": ["다음 메일", "https://mail.daum.net"], "kakao.com": ["카카오메일", "https://mail.kakao.com"], "nate.com": ["네이트 메일", "https://mail.nate.com"] };
+    const box = () => {
+      const b = boxes[$("#to").textContent.split("@")[1]], a = $("#inbox");
+      a.hidden = !b;
+      if (b) { a.textContent = b[0] + " 열기"; a.href = b[1]; }
+    };
+    box();
     $("#form").addEventListener("submit", (e) => {
       e.preventDefault();
-      if (ok() && !finish.classList.contains("busy")) send(finish, { agree: true, name: name.value.trim(), phone: tel.value }, "done");
+      if (ok() && !button.classList.contains("busy")) send(button, { agree: true, name: name.value.trim(), email: mail.value.trim() }, () => { $("#to").textContent = mail.value.trim(); $("#wait .note").textContent = ""; box(); go("wait"); watch(); });
     });
-    $("#refuse-ok").addEventListener("click", (e) => send(e.target, { agree: false }, "refused"));
+    $("#again").addEventListener("click", (e) => { $("#wait .note").textContent = ""; send(e.target, { agree: true, resend: true }, () => { $("#wait .note").textContent = "메일을 다시 보냈어요"; }); });
+    // 답장이 왔는지 확인해요. 화면이 보일 때만 확인하고 점점 뜸해져요.
+    let timer, gap;
+    const look = async () => {
+      if (finished || document.hidden || $("#wait").hidden) return;
+      try {
+        const d = await post({ action: "status" });
+        if (d.ok && d.status === "agreed") return finish("done")();
+        if (d.ok && d.status === "refused") return finish("refused")();
+        if (d.ok && d.status !== "pending") return location.reload();
+      } catch {}
+      timer = setTimeout(look, gap = Math.min(gap * 1.5, 60000));
+    };
+    const watch = () => { clearTimeout(timer); gap = 4000; timer = setTimeout(look, gap); };
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) { clearTimeout(timer); gap = 4000; look(); } });
+    if (first === "wait") watch();
+    $("#refuse-ok").addEventListener("click", (e) => send(e.target, { agree: false }, finish("refused")));
     $("#tell").addEventListener("click", async (e) => {
       const text = "멈칫 가입에 동의했어. 앱을 열면 바로 가입할 수 있어.";
       if (navigator.share) return navigator.share({ text }).catch(() => {});
@@ -237,7 +272,7 @@ const SCRIPT = `(() => {
     });
   }
   const cancel = $("#cancel-ok");
-  if (cancel) cancel.addEventListener("click", () => send(cancel, { action: "cancel" }, "canceled"));
+  if (cancel) cancel.addEventListener("click", () => send(cancel, { action: "cancel" }, finish("canceled")));
 })();`;
 
 function page(title, body, status, res) {
@@ -292,9 +327,10 @@ module.exports = async (req, res) => {
     if (!valid) return res.status(410).json({ ok: false, code: "GUARDIAN_CLOSED" });
     let r;
     if (manage) r = b.action === "cancel" ? await call("guardian-manage", { token: key, action: "cancel" }) : { ok: false, code: "BAD_REQUEST" };
+    else if (b.action === "status") r = await call("guardian-answer", { code: key });
     else if (typeof b.agree !== "boolean") r = { ok: false, code: "BAD_REQUEST" };
-    else r = await call("guardian-answer", { code: key, agree: b.agree, name: String(b.name || ""), phone: String(b.phone || "") });
-    return res.status(200).json(r.ok ? { ok: true } : { ok: false, code: r.code });
+    else r = await call("guardian-answer", { code: key, agree: b.agree, resend: b.resend === true, name: String(b.name || ""), email: String(b.email || "") });
+    return res.status(200).json(r.ok ? { ok: true, status: r.data.status } : { ok: false, code: r.code });
   }
 
   const help = (k) => page(HELP[k][0], message(...HELP[k]), k === "busy" ? 503 : 200, res);
@@ -303,5 +339,5 @@ module.exports = async (req, res) => {
   if (!r.ok) return help(r.code !== "GUARDIAN_CLOSED" ? "busy" : manage ? "managed" : "closed");
   if (manage) return r.data.status === "agreed" ? page("보호자 동의 내용 | 멈칫", managePage(r.data), 200, res) : help("managed");
   if (r.data.status !== "pending") return help(HELP[r.data.status] ? r.data.status : "closed");
-  return page("보호자 동의 | 멈칫", askPage(), 200, res);
+  return page("보호자 동의 | 멈칫", askPage(r.data.mail_hint), 200, res);
 };

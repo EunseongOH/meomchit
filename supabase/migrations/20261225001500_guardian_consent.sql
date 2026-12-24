@@ -1,5 +1,5 @@
--- 만 14세 미만 가입의 보호자 동의(개인정보 보호법 제22조의2). 보호자가 동의 여부를 표시하고, 확인한 사실을 문자로 알려요
--- (시행령 제17조의2). 자녀는 동의를 받기 전에는 계정이 없어서, 부탁은 휴대폰이 가진 비밀 값으로 확인해요.
+-- 만 14세 미만 가입의 보호자 동의(개인정보 보호법 제22조의2). 동의 내용을 적은 메일을 보내고, 보호자가 동의한다고
+-- 답장하면 끝나요(시행령 제17조의2 제1항 제5호). 자녀는 동의를 받기 전에는 계정이 없어서, 부탁은 휴대폰이 가진 비밀 값으로 확인해요.
 
 alter table public.profiles add column under14 boolean not null default false;
 
@@ -11,40 +11,55 @@ create table public.guardian_requests (
   asked_user uuid references public.profiles (id) on delete set null,   -- 초대한 사람에게 바로 부탁했을 때
   asked_at timestamptz,
   status text not null default 'pending' check (status in ('pending', 'agreed', 'refused', 'canceled')),
+  mail_hint text,                               -- 동의 메일을 보낸 주소의 일부(a**@naver.com). 답을 기다리는 동안만 있어요
   child_user uuid unique references auth.users (id) on delete cascade,  -- 가입하면 채워요
   expires_at timestamptz not null default now() + interval '7 days',
   answered_at timestamptz,
   created_at timestamptz not null default now()
 );
 
--- 보호자의 이름과 번호는 동의 기록과 확인 문자에만 써요. 알림이나 광고가 읽는 표와 나눠 둬요.
-create table public.guardian_consents (
+-- 답장을 기다리는 동의 메일. 답이 오거나 기간이 지나면 지워요. 답장받는 주소에 reply_token이 들어 있어서,
+-- 그 주소로 온 메일은 보호자의 메일함을 볼 수 있는 사람이 보낸 거예요.
+create table public.guardian_mails (
   request_id uuid primary key references public.guardian_requests (id) on delete cascade,
   guardian_name text not null check (char_length(guardian_name) between 2 and 20),
-  guardian_phone text not null check (guardian_phone ~ '^01[016789][0-9]{7,8}$'),
-  version text not null,                        -- 동의한 안내문 버전
-  manage_token text not null unique,            -- 문자로 보낸 "동의 내용 보기, 취소하기" 링크
+  guardian_email text not null check (char_length(guardian_email) <= 254),
+  version text not null,                        -- 메일에 적은 안내문 버전
+  reply_token text not null unique,
+  helps int not null default 0                  -- 뜻을 알 수 없는 답장에 다시 안내한 횟수
+);
+
+-- 보호자의 이름과 이메일은 동의 기록과 확인 메일에만 써요. 알림이나 광고가 읽는 표와 나눠 둬요.
+create table public.guardian_consents (
+  request_id uuid primary key references public.guardian_requests (id) on delete cascade,
+  guardian_name text not null,
+  guardian_email text not null,
+  version text not null,
+  reply_token text not null unique,             -- 같은 답장이 두 번 들어와도 한 번만 처리해요
+  manage_token text not null unique,            -- 완료 메일의 "동의 내용 보기, 취소하기" 링크
   agreed_at timestamptz not null default now()
 );
 
--- 문자를 보낸 횟수. 번호 대신 알아볼 수 없는 값만 이틀 동안 둬요.
-create table public.guardian_sms (
+-- 메일을 보낸 횟수. 주소 대신 알아볼 수 없는 값만 이틀 동안 둬요.
+create table public.guardian_mail_log (
   id bigserial primary key,
-  phone_hash text not null,
+  email_hash text not null,
   request_id uuid not null,
   at timestamptz not null default now()
 );
-create index on public.guardian_sms (phone_hash, at);
+create index on public.guardian_mail_log (email_hash, at);
+create index on public.guardian_mail_log (request_id, at);
 create index on public.guardian_requests (ip_hash, created_at);
 create index on public.guardian_requests (asked_user, status);
 
 alter table public.guardian_requests enable row level security;
 alter table public.guardian_consents enable row level security;
-alter table public.guardian_sms enable row level security;
-revoke all on public.guardian_requests, public.guardian_consents, public.guardian_sms from anon, authenticated;
-revoke all on sequence public.guardian_sms_id_seq from anon, authenticated;
+alter table public.guardian_mails enable row level security;
+alter table public.guardian_mail_log enable row level security;
+revoke all on public.guardian_requests, public.guardian_consents, public.guardian_mails, public.guardian_mail_log from anon, authenticated;
+revoke all on sequence public.guardian_mail_log_id_seq from anon, authenticated;
 -- 초대한 사람은 자기에게 온 부탁이 있는지만 봐요. 링크와 비밀 값은 보이지 않아요.
-grant select (id, status, asked_user, expires_at, created_at) on public.guardian_requests to authenticated;
+grant select (id, status, mail_hint, asked_user, expires_at, created_at) on public.guardian_requests to authenticated;
 create policy guardian_requests_asked on public.guardian_requests for select to authenticated
   using (asked_user = auth.uid());
 
@@ -79,40 +94,113 @@ begin
 end;
 $$;
 
--- 보호자의 답. p_by는 앱에서 답할 때 그 사람이고, 링크로 답하면 비어 있어요.
-create or replace function public.guardian_answer(
-  p_id uuid, p_by uuid, p_agree boolean, p_name text, p_phone text, p_phone_hash text, p_version text, p_token text
-) returns void
+-- 답할 수 있는 부탁인지 확인하고 잠가요. p_by는 앱에서 답할 때 그 사람이고, 링크로 답하면 비어 있어요.
+create or replace function public.guardian_open(p_id uuid, p_by uuid) returns guardian_requests
 language plpgsql security definer set search_path = public as $$
 declare
   r guardian_requests;
 begin
   select * into r from guardian_requests where id = p_id for update;
-  if not found or (p_by is not null and (r.asked_user is distinct from p_by or exists (select 1 from profiles where id = p_by and under14))) then
+  if not found or r.status <> 'pending' or r.expires_at < now()
+     or (p_by is not null and (r.asked_user is distinct from p_by or exists (select 1 from profiles where id = p_by and under14))) then
     raise exception 'GUARDIAN_CLOSED';
   end if;
-  if r.status <> 'pending' or r.expires_at < now() then raise exception 'GUARDIAN_CLOSED'; end if;
-  if not p_agree then
-    update guardian_requests set status = 'refused', answered_at = now() where id = p_id;
-    return;
-  end if;
-  if (select count(*) from guardian_sms where phone_hash = p_phone_hash and at > now() - interval '1 day') >= 5
-     or (select count(*) from guardian_sms where request_id = p_id and at > now() - interval '1 day') >= 5 then
-    raise exception 'SMS_LIMIT';
-  end if;
-  insert into guardian_sms (phone_hash, request_id) values (p_phone_hash, p_id);
-  insert into guardian_consents (request_id, guardian_name, guardian_phone, version, manage_token)
-  values (p_id, p_name, p_phone, p_version, p_token);
-  update guardian_requests set status = 'agreed', answered_at = now() where id = p_id;
+  return r;
 end;
 $$;
 
--- 확인 문자를 보내지 못하면 동의가 끝난 게 아니라서 되돌려요.
-create or replace function public.guardian_undo(p_id uuid) returns void
+create or replace function public.guardian_refuse(p_id uuid, p_by uuid) returns void
 language plpgsql security definer set search_path = public as $$
 begin
-  delete from guardian_consents where request_id = p_id;
-  update guardian_requests set status = 'pending', answered_at = null where id = p_id and status = 'agreed' and child_user is null;
+  perform guardian_open(p_id, p_by);
+  delete from guardian_mails where request_id = p_id;
+  update guardian_requests set status = 'refused', answered_at = now(), mail_hint = null where id = p_id;
+end;
+$$;
+
+-- 보낼 동의 메일을 준비해요.
+-- 받는 사람이 그대로면 앞 메일에 답장해도 되게 답장 주소를 바꾸지 않아요.
+create or replace function public.guardian_mail_start(
+  p_id uuid, p_by uuid, p_name text, p_email text, p_hash text, p_version text, p_token text
+) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  r guardian_requests;
+  m guardian_mails;
+begin
+  r := guardian_open(p_id, p_by);
+  if (select count(*) from guardian_mail_log where email_hash = p_hash and at > now() - interval '1 day') >= 5
+     or (select count(*) from guardian_mail_log where request_id = p_id and at > now() - interval '1 day') >= 5 then
+    raise exception 'MAIL_LIMIT';
+  end if;
+  insert into guardian_mail_log (email_hash, request_id) values (p_hash, p_id);
+  insert into guardian_mails as g (request_id, guardian_name, guardian_email, version, reply_token)
+  values (p_id, p_name, p_email, p_version, p_token)
+  on conflict (request_id) do update set guardian_name = excluded.guardian_name, guardian_email = excluded.guardian_email,
+    version = excluded.version, helps = 0,
+    reply_token = case when g.guardian_email = excluded.guardian_email and g.version = excluded.version
+      then g.reply_token else excluded.reply_token end
+  returning * into m;
+  return jsonb_build_object('reply_token', m.reply_token, 'expires_at', r.expires_at);
+end;
+$$;
+
+-- 메일을 보냈으면 어디로 보냈는지 일부만 남기고, 한 번도 못 보냈으면 이름과 주소를 지워요.
+create or replace function public.guardian_mail_done(p_id uuid, p_ok boolean) returns text
+language plpgsql security definer set search_path = public as $$
+declare
+  v_hint text;
+begin
+  if p_ok then
+    update guardian_requests r set mail_hint = guardian_mask(m.guardian_email)
+    from guardian_mails m where m.request_id = r.id and r.id = p_id and r.status = 'pending' returning r.mail_hint into v_hint;
+  else
+    delete from guardian_mails m using guardian_requests r where r.id = m.request_id and r.id = p_id and r.mail_hint is null;
+  end if;
+  return v_hint;
+end;
+$$;
+
+create or replace function public.guardian_mask(p_email text) returns text
+language sql immutable set search_path = public as $$
+  select left(p_email, 1) || '***@' || split_part(p_email, '@', 2);
+$$;
+
+-- 보호자의 답장. p_agree가 비어 있으면 뜻을 알 수 없는 답장이에요. 같은 답장이 다시 와도 결과가 같아요.
+create or replace function public.guardian_reply(p_reply text, p_agree boolean, p_manage text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  m guardian_mails;
+  c guardian_consents;
+  v_open boolean;
+begin
+  select * into m from guardian_mails where reply_token = p_reply;
+  if found then
+    select status = 'pending' and expires_at >= now() into v_open from guardian_requests where id = m.request_id for update;
+    -- 잠그는 사이에 같은 답장이 먼저 처리됐는지 다시 봐요.
+    select * into m from guardian_mails where reply_token = p_reply for update;
+  end if;
+  if not found then
+    select * into c from guardian_consents where reply_token = p_reply;
+    if not found or not exists (select 1 from guardian_requests where id = c.request_id and status = 'agreed') then
+      return jsonb_build_object('status', 'closed');
+    end if;
+    return jsonb_build_object('status', 'agreed', 'name', c.guardian_name, 'email', c.guardian_email, 'manage', c.manage_token);
+  end if;
+  if not v_open or p_agree is null then
+    update guardian_mails set helps = helps + 1 where request_id = m.request_id;
+    if m.helps >= 3 then return jsonb_build_object('status', 'closed'); end if;
+    return jsonb_build_object('status', case when v_open then 'unclear' else 'expired' end, 'name', m.guardian_name, 'email', m.guardian_email);
+  end if;
+  delete from guardian_mails where request_id = m.request_id;
+  update guardian_requests set status = case when p_agree then 'agreed' else 'refused' end, answered_at = now(), mail_hint = null
+  where id = m.request_id;
+  if p_agree then
+    insert into guardian_consents (request_id, guardian_name, guardian_email, version, reply_token, manage_token)
+    values (m.request_id, m.guardian_name, m.guardian_email, m.version, m.reply_token, p_manage);
+  end if;
+  return jsonb_build_object('status', case when p_agree then 'agreed' else 'refused' end,
+    'name', m.guardian_name, 'email', m.guardian_email, 'manage', p_manage);
 end;
 $$;
 
@@ -128,17 +216,17 @@ begin
 end;
 $$;
 
--- 문자 링크에서 보는 동의 내용. 이름과 번호는 일부만 보여줘요.
+-- 완료 메일의 링크에서 보는 동의 내용. 이름과 주소는 일부만 보여줘요.
 create or replace function public.guardian_view(p_token text) returns jsonb
 language sql stable security definer set search_path = public as $$
   select jsonb_build_object('status', r.status, 'agreed_at', c.agreed_at, 'version', c.version,
     'name', left(c.guardian_name, 1) || repeat('*', char_length(c.guardian_name) - 1),
-    'phone', left(c.guardian_phone, 3) || '-****-' || right(c.guardian_phone, 4),
+    'email', guardian_mask(c.guardian_email),
     'joined', r.child_user is not null)
   from guardian_consents c join guardian_requests r on r.id = c.request_id where c.manage_token = p_token;
 $$;
 
--- 동의 취소. 보호자의 이름과 번호를 바로 지우고, 지워야 할 자녀 계정을 돌려줘요.
+-- 동의 취소. 보호자의 이름과 이메일을 바로 지우고, 지워야 할 자녀 계정을 돌려줘요.
 create or replace function public.guardian_cancel(p_token text) returns uuid
 language plpgsql security definer set search_path = public as $$
 declare
@@ -155,12 +243,14 @@ begin
 end;
 $$;
 
--- 답이 없거나 쓰지 않은 부탁, 문자 횟수 정리
+-- 답이 없거나 쓰지 않은 부탁, 답을 기다리던 메일, 보낸 횟수 정리
 create or replace function public.cleanup_guardian(p_now timestamptz default now()) returns void
 language sql security definer set search_path = public as $$
   delete from guardian_requests where child_user is null
     and coalesce(answered_at, expires_at) < p_now - interval '30 days';
-  delete from guardian_sms where at < p_now - interval '2 days';
+  delete from guardian_mails m using guardian_requests r where r.id = m.request_id and r.expires_at < p_now;
+  update guardian_requests set mail_hint = null where mail_hint is not null and expires_at < p_now;
+  delete from guardian_mail_log where at < p_now - interval '2 days';
 $$;
 
 do $$
@@ -169,7 +259,8 @@ declare
 begin
   foreach f in array array[
     'guardian_ask(text, text, text)', 'guardian_ask_inviter(uuid, text, text)',
-    'guardian_answer(uuid, uuid, boolean, text, text, text, text, text)', 'guardian_undo(uuid)', 'guardian_claim(uuid, uuid, text)',
+    'guardian_open(uuid, uuid)', 'guardian_refuse(uuid, uuid)', 'guardian_mail_start(uuid, uuid, text, text, text, text, text)',
+    'guardian_mail_done(uuid, boolean)', 'guardian_mask(text)', 'guardian_reply(text, boolean, text)', 'guardian_claim(uuid, uuid, text)',
     'guardian_view(text)', 'guardian_cancel(text)', 'cleanup_guardian(timestamptz)'
   ] loop
     execute format('revoke all on function public.%s from public, anon, authenticated', f);

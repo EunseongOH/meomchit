@@ -27,6 +27,7 @@ jobs:
           deno-version: v2.x
       # Edge Function 타입 검사. 배포 전에 깨진 함수를 잡아요.
       - run: deno check supabase/functions/*/index.ts
+      - run: deno test supabase/functions
   # 서버 흐름 E2E: 로컬 Supabase 전체(DB, 인증, Edge Function)를 띄우고 실제 사용자로 함수를 차례로 불러요.
   api-e2e:
     runs-on: ubuntu-latest
@@ -39,8 +40,8 @@ jobs:
         with:
           deno-version: v2.x
       - run: test -f supabase/config.toml || supabase init --force
-      # 로컬에서는 문자를 실제로 보내지 않아요(_shared/sms.ts).
-      - run: echo "SMS_DRY_RUN=1" > supabase/functions/.env
+      # 로컬에서는 메일을 실제로 주고받지 않아요(_shared/mail.ts). 비밀 값은 테스트에서만 쓰는 값이에요.
+      - run: printf 'MAIL_DRY_RUN=1\nRESEND_WEBHOOK_SECRET=whsec_dGVzdA==\n' > supabase/functions/.env
       - run: supabase start -x studio,imgproxy,logflare,vector,supavisor
       - name: E2E
         run: |

@@ -1,4 +1,4 @@
-// 확인 문자 링크(/g/m/{token}): 동의한 내용 보기와 취소하기. 취소하면 자녀의 계정, 기록, 파일을 바로 지워요.
+// 완료 메일의 링크(/g/m/{token}): 동의한 내용 보기와 취소하기. 취소하면 자녀의 계정, 기록, 파일을 바로 지워요.
 import { ApiError, publicHandler, sqlError } from "../_shared/http.ts";
 import { GUARDIAN_ERRORS } from "../_shared/guardian.ts";
 import { emptyFolder } from "../_shared/storage.ts";

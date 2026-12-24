@@ -49,6 +49,7 @@ import app.mumchit.core.account.ApiException
 import app.mumchit.core.account.Challenge
 import app.mumchit.core.account.ChallengeRepository
 import app.mumchit.core.account.Friend
+import app.mumchit.core.account.GuardianTodo
 import app.mumchit.core.account.InvitePreview
 import app.mumchit.core.account.SocialRepository
 import app.mumchit.core.design.ButtonVariant
@@ -77,7 +78,7 @@ class FriendsHomeActions(
     val onCreate: (Friend?) -> Unit,
     val onOpen: (Challenge) -> Unit,
     /** 보호자 동의 부탁 열기 */
-    val onGuardian: (String) -> Unit,
+    val onGuardian: (GuardianTodo) -> Unit,
 )
 
 /** FriendInvite: 같이 탭 첫 화면. 초대, 같이 하는 사람, 도전을 한곳에서 봐요. */
@@ -86,7 +87,7 @@ fun FriendsHomeScreen(actions: FriendsHomeActions, refreshKey: Int = 0, notice: 
     val context = LocalContext.current
     val social = remember { SocialRepository.get(context) }
     var friends by remember { mutableStateOf<List<Friend>?>(null) }
-    var asks by remember { mutableStateOf<List<String>>(emptyList()) }
+    var asks by remember { mutableStateOf<List<GuardianTodo>>(emptyList()) }
     var loadFailed by remember { mutableStateOf(false) }
     var reload by remember { mutableIntStateOf(0) }
     var manage by remember { mutableStateOf<Friend?>(null) }
@@ -167,7 +168,7 @@ private fun SectionTitle(text: String) =
 
 /** 같이 탭의 도전 목록: 받은 요청, 모으는 중, 진행 중과 시작 대기, 결과 */
 @Composable
-private fun ChallengeSections(list: List<Challenge>, asks: List<String>, myId: String, actions: FriendsHomeActions) {
+private fun ChallengeSections(list: List<Challenge>, asks: List<GuardianTodo>, myId: String, actions: FriendsHomeActions) {
     val received = list.filter { c -> c.status == "sent" && c.me(myId)?.accept == "pending" }
     val gathering = list.filter { c -> c.status == "sent" && c.me(myId)?.accept == "accepted" }
     val live = list.filter { it.status == "active" || it.status == "waiting" }
@@ -176,7 +177,10 @@ private fun ChallengeSections(list: List<Challenge>, asks: List<String>, myId: S
     if (received.isNotEmpty() || asks.isNotEmpty()) {
         Gap(24)
         SectionTitle(stringResource(R.string.sec_received))
-        asks.forEach { id -> SectionRow(stringResource(R.string.guardian_ask_row), stringResource(R.string.guardian_ask_row_detail)) { actions.onGuardian(id) } }
+        asks.forEach { ask ->
+            val detail = if (ask.mailHint == null) R.string.guardian_ask_row_detail else R.string.guardian_ask_row_mail
+            SectionRow(stringResource(R.string.guardian_ask_row), stringResource(detail)) { actions.onGuardian(ask) }
+        }
         received.forEach { c ->
             SectionRow(c.creator?.nickname.orEmpty(), stringResource(R.string.line_received, c.creator?.appLabel.orEmpty(), c.days)) { actions.onOpen(c) }
         }

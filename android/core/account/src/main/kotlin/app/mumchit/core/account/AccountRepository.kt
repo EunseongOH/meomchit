@@ -75,6 +75,9 @@ data class ExportRequest(val status: String, @SerialName("expires_at") val expir
 /** 보호자에게 부탁한 기록. url은 보호자에게 보내는 링크, secret은 이 휴대폰에만 있어요. */
 data class GuardianAsk(val id: String, val secret: String, val url: String)
 
+/** 나에게 온 보호자 동의 부탁. mailHint가 있으면 동의 메일을 보냈고 답장을 기다리는 중이에요. */
+data class GuardianTodo(val id: String, val mailHint: String?)
+
 enum class LoginProvider { KAKAO, NAVER, GOOGLE }
 
 private val Context.accountStore by preferencesDataStore(name = "account")
@@ -293,7 +296,7 @@ class AccountRepository private constructor(private val context: Context) {
         if (id != null && secret != null && url != null) GuardianAsk(id, secret, url) else null
     }
 
-    /** 보호자에게 보낼 동의 링크를 만들어요. 문자 설정이 아직이면 ApiException(GUARDIAN_NOT_READY) */
+    /** 보호자에게 보낼 동의 링크를 만들어요. 메일 설정이 아직이면 ApiException(GUARDIAN_NOT_READY) */
     suspend fun createGuardianAsk(): GuardianAsk {
         val res = call("guardian-request", buildJsonObject { put("action", "create") }, authorized = false)
         val ask = GuardianAsk(res.string("id")!!, res.string("secret")!!, res.string("url")!!)
@@ -321,19 +324,34 @@ class AccountRepository private constructor(private val context: Context) {
     }
 
     /** 나에게 온 보호자 동의 부탁(초대한 사람이 보호자일 때) */
-    suspend fun guardianAsksForMe(): List<String> {
+    suspend fun guardianAsksForMe(): List<GuardianTodo> {
         val now = kotlin.time.Clock.System.now()
         return requireClient().from("guardian_requests")
-            .select(io.github.jan.supabase.postgrest.query.Columns.raw("id, status, expires_at")) { filter { eq("status", "pending") } }
-            .decodeList<GuardianRow>().filter { Instant.parse(it.expiresAt) > now }.map { it.id }
+            .select(io.github.jan.supabase.postgrest.query.Columns.raw("id, status, mail_hint, expires_at")) { filter { eq("status", "pending") } }
+            .decodeList<GuardianRow>().filter { Instant.parse(it.expiresAt) > now }.map { GuardianTodo(it.id, it.mailHint) }
     }
 
-    @Serializable private data class GuardianRow(val id: String, @SerialName("expires_at") val expiresAt: String)
+    @Serializable private data class GuardianRow(val id: String, @SerialName("mail_hint") val mailHint: String? = null, @SerialName("expires_at") val expiresAt: String)
 
-    /** 앱에서 보호자로 답하기 */
-    suspend fun answerGuardian(id: String, agree: Boolean, name: String = "", phone: String = "") {
-        call("guardian-respond", buildJsonObject { put("id", id); put("agree", agree); put("name", name); put("phone", phone) })
+    /** 앱에서 보호자로 답하기. 동의하면 메일을 보내고, 그 메일에 답장해야 끝나요. */
+    suspend fun refuseGuardian(id: String) {
+        call("guardian-respond", buildJsonObject { put("id", id); put("agree", false) })
     }
+
+    suspend fun mailGuardian(id: String, name: String, email: String) {
+        call("guardian-respond", buildJsonObject { put("id", id); put("agree", true); put("name", name); put("email", email) })
+    }
+
+    suspend fun mailGuardianAgain(id: String) {
+        call("guardian-respond", buildJsonObject { put("id", id); put("agree", true); put("resend", true) })
+    }
+
+    /** 나에게 온 부탁의 지금 상태: pending, agreed, refused, canceled. 지워졌으면 null */
+    suspend fun guardianAskState(id: String): String? = requireClient().from("guardian_requests")
+        .select(io.github.jan.supabase.postgrest.query.Columns.raw("status")) { filter { eq("id", id) } }
+        .decodeList<GuardianState>().firstOrNull()?.status
+
+    @Serializable private data class GuardianState(val status: String)
 
     /** 만 14세 미만이라 가입하지 않을 때, 방금 받은 로그인 정보를 서버에서 지우고 로그아웃해요. */
     suspend fun cancelSignup() {

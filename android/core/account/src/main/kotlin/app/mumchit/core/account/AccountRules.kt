@@ -19,11 +19,11 @@ object AccountRules {
         else -> null
     }
 
-    /** 보호자 정보(guardian-answer와 같은 규칙). 번호는 하이픈이나 띄어쓰기가 있어도 돼요. */
+    /** 보호자 정보(guardian-answer와 같은 규칙). 주소가 진짜인지는 답장으로 확인해서, 모양만 봐요. */
     private val GUARDIAN_NAME = Regex("^[가-힣a-zA-Z ]{2,20}$")
-    private val MOBILE = Regex("^01[016789][0-9]{7,8}$")
+    private val EMAIL = Regex("^[^\\s@]+@[^\\s@]+\\.[a-zA-Z]{2,}$")
     fun isGuardianName(s: String) = GUARDIAN_NAME.matches(s.trim())
-    fun isMobile(s: String) = MOBILE.matches(s.filter(Char::isDigit))
+    fun isEmail(s: String) = EMAIL.matches(s.trim())
 
     /** 탈퇴 확인 문구(account-delete와 같아요). 띄어쓰기는 보지 않아요. */
     const val DELETE_CONFIRM = "탈퇴하겠습니다"
