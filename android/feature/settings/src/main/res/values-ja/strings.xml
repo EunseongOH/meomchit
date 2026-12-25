@@ -42,8 +42,12 @@
     <string name="reset">記録を消去</string>
     <string name="reset_q">記録をすべて消去しますか？</string>
     <string name="reset_body">これまでの記録がすべて消え、元に戻せません。制限のルールはそのまま残ります。</string>
+    <string name="reset_type_name">消去するには、下のニックネームを入力してください。</string>
+    <string name="reset_type_phrase">消去するには、下のことばを入力してください。</string>
+    <string name="reset_phrase">記録を消去します</string>
+    <string name="reset_input_name">ニックネームを入力</string>
+    <string name="reset_input_phrase">確認のことばを入力</string>
     <string name="reset_confirm">消去する</string>
-    <string name="cancel">キャンセル</string>
     <string name="plus_row">Restnote Plus</string>
     <string name="error_log">診断記録をコピー</string>
     <string name="error_log_detail">Restnoteがいつ、どう判断したかの記録です。制限したアプリの名前と時刻だけが入ります</string>

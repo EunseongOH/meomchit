@@ -63,7 +63,7 @@
 | `AppHistory` | 앱별 기록 |
 | `SentenceWrite` | 내 문장 쓰기 |
 | `PackDetail` | 문장 모음 상세 |
-| `ResetDialog` | 기록 초기화 |
+| `ResetDialog` | 기록 초기화. 닉네임(없으면 확인 문구)을 똑같이 써야 지워져요 |
 | `NotifSet` | 알림 문구 |
 
 ## 5. 같이 줄이기 (친구 도전과 내기)

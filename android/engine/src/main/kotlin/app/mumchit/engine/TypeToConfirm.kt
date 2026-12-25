@@ -26,7 +26,7 @@ import app.mumchit.core.design.UiTopNav
 
 /**
  * 문장을 똑같이 따라 써야 다음으로 가는 화면. 제한 끄기(LoosenConfirm), 엄격 모드 쉬기(StrictPause),
- * 엄격 모드에서 규칙 풀기에 써요. 붙여넣기는 받지 않아요.
+ * 엄격 모드에서 규칙 풀기, 기록 초기화(ResetDialog)에 써요. 붙여넣기는 받지 않아요.
  */
 @Composable
 fun TypeToConfirm(
@@ -37,6 +37,7 @@ fun TypeToConfirm(
     onBack: () -> Unit,
     onConfirm: () -> Unit,
     critical: Boolean = false,
+    inputLabel: String = stringResource(R.string.confirm_input),
 ) {
     var typed by remember { mutableStateOf(TextFieldValue()) }
     val total = Typing.length(target)
@@ -50,7 +51,7 @@ fun TypeToConfirm(
             Gap(20)
             Text(target, fontSize = 18.sp, lineHeight = 27.sp, fontWeight = FontWeight.Bold)
             Gap(16)
-            CopyTextField(target, typed, { typed = it }, label = stringResource(R.string.confirm_input))
+            CopyTextField(target, typed, { typed = it }, label = inputLabel)
             Gap(6)
             Row {
                 Text(stringResource(R.string.confirm_no_paste), fontSize = 13.sp, color = MumchitColors.FgTertiary, modifier = Modifier.weight(1f))

@@ -42,8 +42,12 @@
     <string name="reset">Clear history</string>
     <string name="reset_q">Clear all your history?</string>
     <string name="reset_body">All your tries and skips will be deleted for good. Your limits and rules will stay.</string>
+    <string name="reset_type_name">To confirm, type your nickname below.</string>
+    <string name="reset_type_phrase">To confirm, type the phrase below.</string>
+    <string name="reset_phrase">clear my history</string>
+    <string name="reset_input_name">Type your nickname</string>
+    <string name="reset_input_phrase">Type the phrase</string>
     <string name="reset_confirm">Clear</string>
-    <string name="cancel">Cancel</string>
     <string name="plus_row">Restnote Plus</string>
     <string name="error_log">Copy diagnostics</string>
     <string name="error_log_detail">Shows when and why Restnote paused an app. Only includes limited app names and times</string>

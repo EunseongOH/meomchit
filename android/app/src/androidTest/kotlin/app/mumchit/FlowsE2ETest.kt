@@ -26,6 +26,7 @@ import org.junit.runner.RunWith
 import app.mumchit.feature.onboarding.R as Onb
 import app.mumchit.engine.R as Eng
 import app.mumchit.feature.sentences.R as Sen
+import app.mumchit.feature.settings.R as Set
 
 /**
  * 기기 E2E. 새로 설치한 앱으로 실제 이용자처럼 끝까지 가요.
@@ -353,6 +354,27 @@ class FlowsE2ETest {
             scrollTo(settingsAnchor, up = true)
             waitText(settingsAnchor)
         }
+        // 기록 초기화: 확인 문구를 똑같이 써야 지워져요(로그인 전이라 닉네임 대신 문구예요)
+        fun records() = runBlocking { MumchitDatabase.get(ctx).attempts().forApp(TARGET, today, today) }.size
+        val phrase = s(Set.string.reset_phrase)
+        scrollTo(s(Set.string.reset))
+        tap(s(Set.string.reset))
+        waitText(s(Set.string.reset_q))
+        shot("reset")
+        back()                                         // 시스템 뒤로 가기는 설정으로 돌아와요
+        tap(s(Set.string.reset))
+        waitText(s(Set.string.reset_q))
+        val field = By.clazz("android.widget.EditText")
+        for (i in 1 until phrase.length) find(field, "확인 문구 칸").text = phrase.take(i)
+        tap(s(Set.string.reset_confirm))
+        assertTrue("다 쓰기 전에는 지워지지 않아야 해요", records() > 0)
+        find(field, "확인 문구 칸").text = phrase
+        shot("reset_typed")
+        tap(s(Set.string.reset_confirm))
+        waitText(s(Set.string.reset))
+        val cleared = System.currentTimeMillis() + 5_000
+        while (records() > 0 && System.currentTimeMillis() < cleared) Thread.sleep(200)
+        assertTrue("문구를 다 쓰면 기록이 지워져야 해요", records() == 0)
         // 하루 시작 시간: 직접 정하기에서 30분 늦추고 저장
         runCatching { UiScrollable(UiSelector().scrollable(true)).scrollToBeginning(10) }
         runCatching { UiScrollable(UiSelector().scrollable(true)).scrollTextIntoView(ctx.getString(app.mumchit.feature.settings.R.string.day_start)) }
