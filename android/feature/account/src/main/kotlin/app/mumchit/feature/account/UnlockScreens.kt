@@ -146,15 +146,16 @@ fun UnlockCards(challenge: Challenge, myId: String, refreshKey: Int, onRequest: 
                 r.reason?.let { Text("“$it”", fontSize = 14.sp, color = MumchitColors.FgSecondary) }
                 Text(stringResource(R.string.unlock_counts), fontSize = 13.sp, color = MumchitColors.FgTertiary)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box(Modifier.weight(1f)) {
+                    // 거절 문구가 더 길어서 자리를 더 줘요.
+                    Box(Modifier.weight(0.6f)) {
                         UiButton(stringResource(R.string.deny), {
                             scope.launch { runCatching { repo.vote(r.id, false) }.onSuccess { reload++ }.onFailure { error = if ((it as? ApiException)?.code == "REQUEST_CLOSED") closed else offline } }
-                        }, variant = ButtonVariant.WEAK, large = false)
+                        }, variant = ButtonVariant.WEAK)
                     }
-                    Box(Modifier.weight(1f)) {
+                    Box(Modifier.weight(0.4f)) {
                         UiButton(stringResource(R.string.approve), {
                             scope.launch { runCatching { repo.vote(r.id, true) }.onSuccess { reload++ }.onFailure { error = if ((it as? ApiException)?.code == "REQUEST_CLOSED") closed else offline } }
-                        }, large = false)
+                        })
                     }
                 }
             }

@@ -118,7 +118,7 @@ fun SettingsScreen(
                 Column(Modifier.padding(horizontal = 16.dp)) {
                     UiCallout(stringResource(R.string.battery_title), stringResource(R.string.battery_body))
                     Gap(8)
-                    UiButton(stringResource(R.string.battery_fix), onBattery, variant = ButtonVariant.WEAK, large = false)
+                    UiButton(stringResource(R.string.battery_fix), onBattery, variant = ButtonVariant.WEAK)
                 }
             }
             Gap(8)

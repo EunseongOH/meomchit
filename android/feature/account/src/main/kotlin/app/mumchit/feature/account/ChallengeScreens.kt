@@ -292,7 +292,7 @@ private fun LiveView(c: Challenge, myId: String, label: String, onBack: () -> Un
                 if (other != null && c.status == "active") UiButton(stringResource(R.string.cheer_to, other.nickname), { cheerTo = Friend(other.userId, other.nickname) })
                 notice?.let { Text(it, fontSize = 13.sp, color = MumchitColors.FgSecondary) }
                 if (mine && c.viaLink && c.status == "sent") ShareActions(stringResource(R.string.link_kakao), { challengeShare(context, c, c.me(myId)) }, { error = it })
-                if (mine && (c.status == "sent" || c.status == "waiting")) UiButton(stringResource(R.string.cancel_challenge), { confirm = "cancel" }, variant = ButtonVariant.WEAK)
+                if (mine && (c.status == "sent" || c.status == "waiting")) UiButton(stringResource(R.string.cancel_challenge), { confirm = "cancel" }, variant = ButtonVariant.GHOST, large = false)
                 if (c.status == "active") UiButton(stringResource(R.string.forfeit), { confirm = "forfeit" }, variant = ButtonVariant.GHOST, large = false)
                 if (c.status == "waiting") Text(stringResource(R.string.wait_cancel_note), fontSize = 13.sp, color = MumchitColors.FgTertiary)
             }

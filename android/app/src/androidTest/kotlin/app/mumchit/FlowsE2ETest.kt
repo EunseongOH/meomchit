@@ -341,6 +341,7 @@ class FlowsE2ETest {
         val settingsAnchor = ctx.getString(app.mumchit.feature.settings.R.string.day_start)
         // 줄을 누르고, 들어간 화면의 글자를 확인하고, 뒤로 가기로 설정에 돌아왔는지까지 봐요
         for ((row, mark) in listOf(
+            app.mumchit.feature.settings.R.string.plus_row to app.mumchit.feature.account.R.string.plus_group_detail,
             app.mumchit.feature.settings.R.string.battery_guide_row to app.mumchit.feature.settings.R.string.battery_my_phone,
             app.mumchit.feature.settings.R.string.terms_title to app.mumchit.feature.settings.R.string.terms_privacy,
             app.mumchit.feature.settings.R.string.support_title to app.mumchit.feature.settings.R.string.faq,

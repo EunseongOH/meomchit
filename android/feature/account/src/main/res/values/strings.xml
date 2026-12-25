@@ -348,7 +348,7 @@
     <string name="push_export_ready">Your data file is ready. Download it from Account within 7 days</string>
     <string name="push_trial_ending">Your Restnote Plus free trial ends tomorrow</string>
     <string name="sub_title">Manage Restnote Plus</string>
-    <string name="sub_active">You’re on Restnote Plus</string>
+    <string name="sub_active">You’re on\nRestnote Plus</string>
     <string name="sub_until">Active until %1$s</string>
     <string name="sub_manage_play">Manage on Google Play</string>
     <string name="sub_manage_play_detail">Change or cancel your plan on Google Play</string>

@@ -105,9 +105,9 @@ internal fun ShareActions(
                     context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("mumchit", c.text))
                     copied = true
                 }
-            }, Modifier.weight(1f), variant = ButtonVariant.WEAK, large = false, enabled = !busy)
+            }, Modifier.weight(1f), variant = ButtonVariant.WEAK, enabled = !busy)
             if (korean) UiButton(stringResource(R.string.link_other), { share { c -> sendText(context, c.text, null) } },
-                Modifier.weight(1f), variant = ButtonVariant.WEAK, large = false, enabled = !busy)
+                Modifier.weight(1f), variant = ButtonVariant.WEAK, enabled = !busy)
         }
     }
 }

@@ -25,6 +25,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -57,6 +58,9 @@ enum class ButtonVariant { NEUTRAL, BRAND, WEAK, GHOST, CRITICAL }
  * 버튼. 상태마다 색이 달라요(디자인 시스템 Button 상태).
  * 기본: 진한 바탕 흰 글자 / 누름: 한 단계 더 진하게 / 비활성: 연회색 바탕 회색 글자 / 진행 중: 글자 대신 작은 로딩.
  * 되돌릴 수 없는 동작(CRITICAL)도 빨간 바탕 대신 붉은 기 도는 흰 바탕에 붉은 글자로 조용하게 보여요.
+ *
+ * 높이: 바탕이 있는 긴 버튼은 모두 기본 높이(52)로 두고, 중요도는 색으로만 나눠요.
+ * large = false(40)는 바탕이 없는 GHOST와, 사람 이름 옆처럼 줄 안에 들어가는 작은 버튼에만 써요.
  */
 @Composable
 fun UiButton(
@@ -119,7 +123,7 @@ fun UiTopNav(
     Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         if (onBack != null) {
             IconButton(onClick = onBack) { UiIcon(MIcon.ArrowLeft, MumchitColors.Fg) }
-        } else Spacer(Modifier.width(16.dp))
+        } else Spacer(Modifier.width(12.dp)) // 막대의 4dp와 더해 본문과 같은 16dp 선에 맞춰요.
         Text(title, Modifier.weight(1f).padding(start = if (onBack != null) 4.dp else 0.dp), fontSize = MumchitType.Title3, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (step != null) Text(step, fontSize = 13.sp, color = MumchitColors.FgTertiary, modifier = Modifier.padding(end = 16.dp))
         if (action != null) TextButton(onClick = onAction) { Text(action, color = MumchitColors.FgSecondary, fontSize = 14.sp) }
@@ -142,6 +146,13 @@ fun UiSectionLabel(text: String, modifier: Modifier = Modifier) {
     // 목록 줄과 같은 16dp 안쪽 여백에 맞춰서 제목과 줄의 왼쪽 끝이 같은 선에 있어요.
     Text(text, modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
         fontSize = MumchitType.Body2, fontWeight = FontWeight.Bold, color = MumchitColors.FgTertiary)
+}
+
+/** 순서대로 하는 안내의 번호. 숫자 폭이 모두 같아서 줄마다 글이 같은 선에서 시작해요. */
+@Composable
+fun UiStepNumber(number: Int) {
+    Text("$number", Modifier.padding(end = 12.dp), fontSize = MumchitType.Body1, fontWeight = FontWeight.Bold, color = MumchitColors.SkyText,
+        style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"))
 }
 
 enum class SelectMode { RADIO, CHECK, NONE }

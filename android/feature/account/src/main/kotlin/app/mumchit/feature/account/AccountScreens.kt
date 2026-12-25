@@ -73,6 +73,7 @@ import app.mumchit.core.design.LegalDoc
 import app.mumchit.core.design.LegalDocScreen
 import app.mumchit.core.design.UiListRow
 import app.mumchit.core.design.UiTextLink
+import app.mumchit.core.design.UiStepNumber
 import app.mumchit.core.design.UiTopNav
 import app.mumchit.engine.CopyTextField
 import app.mumchit.engine.Typing
@@ -104,7 +105,7 @@ fun FriendStartScreen(inviter: String?, onUnder14: () -> Unit, onResult: (AfterL
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             listOf(R.string.point1, R.string.point2, R.string.point3).forEachIndexed { i, res ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("${i + 1}", fontWeight = FontWeight.Bold, color = MumchitColors.SkyText, modifier = Modifier.padding(end = 12.dp))
+                    UiStepNumber(i + 1)
                     Text(stringResource(res), fontSize = 14.sp)
                 }
             }

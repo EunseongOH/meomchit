@@ -141,7 +141,7 @@ fun TimeWindowsScreen(pkg: String, onBack: () -> Unit) {
                     } else {
                         UiButton(stringResource(R.string.windows_add), {
                             editing = TimeWindowEntity(pkg = pkg, days = TimeWindow.WEEKDAYS, startMin = 22 * 60, endMin = 7 * 60)
-                        }, variant = ButtonVariant.WEAK, large = false)
+                        }, variant = ButtonVariant.WEAK)
                     }
                 }
             }

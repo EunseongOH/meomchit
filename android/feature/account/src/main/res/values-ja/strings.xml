@@ -324,7 +324,7 @@
     <string name="cheer_send_group">応援を送る</string>
     <string name="group_forfeit_body">やめると最下位で終わります。元に戻すことはできません。</string>
     <string name="plus_name">Restnote Plus</string>
-    <string name="plus_head">Restnote Plusで\nもっとたくさんのアプリに</string>
+    <string name="plus_head">Restnote Plusで\nもっと便利に</string>
     <string name="plus_apps">制限できるアプリが無制限</string>
     <string name="plus_sentences">自分のことばが無制限</string>
     <string name="plus_history">過去の記録をすべて見られる</string>
@@ -348,7 +348,7 @@
     <string name="push_export_ready">データのファイルが準備できました。7日以内に、アカウント画面から受け取ってください</string>
     <string name="push_trial_ending">明日、Restnote Plusの無料体験が終わります</string>
     <string name="sub_title">Restnote Plusの管理</string>
-    <string name="sub_active">Restnote Plusを利用中です</string>
+    <string name="sub_active">Restnote Plusを\n利用中です</string>
     <string name="sub_until">%1$sまで利用できます</string>
     <string name="sub_manage_play">Google Playで管理</string>
     <string name="sub_manage_play_detail">プランの変更や解約はGoogle Playで行います</string>

@@ -52,6 +52,7 @@ import app.mumchit.core.design.UiSectionDivider
 import app.mumchit.core.design.UiSectionLabel
 import app.mumchit.core.design.UiSelectCard
 import app.mumchit.core.design.UiSwitchRow
+import app.mumchit.core.design.UiStepNumber
 import app.mumchit.core.design.UiTopNav
 import kotlinx.coroutines.launch
 
@@ -254,7 +255,7 @@ fun BatteryGuideScreen(onBack: () -> Unit) {
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 steps.forEachIndexed { i, s ->
                     Row {
-                        Text("${i + 1}", Modifier.padding(end = 12.dp), fontSize = MumchitType.Body1, fontWeight = FontWeight.Bold, color = MumchitColors.SkyText)
+                        UiStepNumber(i + 1)
                         Text(s, fontSize = MumchitType.Body2)
                     }
                 }
@@ -262,17 +263,19 @@ fun BatteryGuideScreen(onBack: () -> Unit) {
             Gap(16)
         }
         BottomArea {
-            UiButton(stringResource(R.string.battery_open_app_info), {
-                runCatching {
-                    context.startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                }
-            })
-            UiButton(stringResource(R.string.battery_open_list), {
-                runCatching {
-                    context.startActivity(Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                }
-            }, variant = ButtonVariant.WEAK, large = false)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                UiButton(stringResource(R.string.battery_open_app_info), {
+                    runCatching {
+                        context.startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    }
+                })
+                UiButton(stringResource(R.string.battery_open_list), {
+                    runCatching {
+                        context.startActivity(Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    }
+                }, variant = ButtonVariant.WEAK)
+            }
         }
     }
 }
