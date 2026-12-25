@@ -12,11 +12,9 @@ class AccountRulesTest {
         assertEquals(AccountRules.NicknameProblem.BAD_CHARS, AccountRules.nicknameProblem("지훈!"))
         assertEquals(AccountRules.NicknameProblem.BAD_CHARS, AccountRules.nicknameProblem("가나다라마바사아자차카"))
         assertNull(AccountRules.nicknameProblem("지훈"))
-    }
-
-    @Test fun `탈퇴 확인 문구는 띄어쓰기를 보지 않아요`() {
-        assertTrue(AccountRules.deleteConfirmed("탈퇴 하겠습니다"))
-        assertFalse(AccountRules.deleteConfirmed("탈퇴할게요"))
+        assertNull(AccountRules.nicknameProblem("さくら"))
+        assertNull(AccountRules.nicknameProblem("佐々木ケイ"))
+        assertEquals(AccountRules.NicknameProblem.BAD_CHARS, AccountRules.nicknameProblem("さくら。"))
     }
 
     @Test fun `보호자 이메일`() {

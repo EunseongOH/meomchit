@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="app_name">Restnote</string>
-    <string name="tab_home">Home</string>
-    <string name="tab_records">Records</string>
-    <string name="tab_sentences">Notes</string>
-    <string name="tab_friends">Together</string>
-</resources>

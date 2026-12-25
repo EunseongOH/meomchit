@@ -44,8 +44,8 @@ object Push {
         FirebaseMessaging.getInstance().register()
     }
 
-    /** 알림 채널(개발 스펙 8.3). 엔진 채널은 잠시 쉬기 알림을 만들 때 더해요. */
-    private fun createChannels(context: Context) {
+    /** 알림 채널(개발 스펙 8.3). 엔진 채널은 잠시 쉬기 알림을 만들 때 더해요. 다시 부르면 이름만 지금 언어로 바뀌어요. */
+    fun createChannels(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
         nm.createNotificationChannel(NotificationChannel(CH_CHALLENGE, context.getString(R.string.ch_challenge), NotificationManager.IMPORTANCE_HIGH))
         nm.createNotificationChannel(NotificationChannel(CH_CHEER, context.getString(R.string.ch_cheer), NotificationManager.IMPORTANCE_DEFAULT))

@@ -10,7 +10,10 @@ import java.io.File
 import kotlin.random.Random
 
 class BookSentenceTest {
-    private val book = File("src/main/res/raw/classics.txt").useLines { SentenceBook.parse(it) }
+    private fun read(folder: String) = File("src/main/res/$folder/classics.txt").useLines { SentenceBook.parse(it) }
+    private val book = read("raw-ko")
+    private val english = read("raw")
+    private val japanese = read("raw-ja")
 
     @Test fun `문장과 출처를 나눠 읽어요`() {
         val b = SentenceBook.parse(sequenceOf(
@@ -41,6 +44,34 @@ class BookSentenceTest {
             assertFalse(it.text, "·" in it.text)
         }
         assertEquals(all.size, all.map { it.text }.distinct().size)
+    }
+
+    @Test fun `언어마다 그 언어에서 고를 수 있는 모음만 들어 있어요`() {
+        assertEquals(50, english[SentencePackId.ENGLISH].size)
+        assertEquals(50, japanese[SentencePackId.ENGLISH].size)
+        assertTrue(japanese[SentencePackId.JAPANESE].size >= 40)
+        listOf("ko" to book, "en" to english, "ja" to japanese).forEach { (language, b) ->
+            val books = SentencePackId.available(language) - SentencePackId.BASIC
+            assertEquals(books, SentencePackId.entries.filter { b[it].isNotEmpty() }.toSet())
+        }
+        // 한국어 뜻은 한국어 앱에만 있어요.
+        val hangul = Regex("[가-힣]")
+        listOf(english, japanese).forEach { b ->
+            SentencePackId.entries.flatMap { b[it] }.forEach { assertFalse(it.text, hangul.containsMatchIn(it.text + it.meaning.orEmpty() + it.source.orEmpty())) }
+        }
+        assertTrue(english[SentencePackId.ENGLISH].all { it.meaning == null })
+        assertTrue(japanese[SentencePackId.ENGLISH].none { it.meaning.isNullOrBlank() })
+    }
+
+    @Test fun `일본 문장은 출처를 겹낫표로 이어 쓰고 길이를 넘지 않아요`() {
+        val list = japanese[SentencePackId.JAPANESE]
+        assertEquals("夏目漱石『草枕』", list.first().source)
+        list.forEach {
+            assertTrue(it.text, !it.author.isNullOrBlank() && !it.work.isNullOrBlank())
+            assertTrue(it.text, it.text.length <= SentencePick.MAX_LENGTH)
+            assertTrue(it.text, Typing.isDone(it.text, it.text))
+        }
+        assertEquals(list.size, list.map { it.text }.distinct().size)
     }
 
     @Test fun `영어 문장은 뜻이 있고 자판으로 칠 수 있는 글자만 있어요`() = book[SentencePackId.ENGLISH].forEach { s ->

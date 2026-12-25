@@ -113,7 +113,7 @@ fun ChallengeRoomScreen(id: String, myId: String, onDone: () -> Unit, onPlus: ()
                     if (!canInviteMore()) throw ApiException("FEATURE_LOCKED", 402)
                     val now = challenge ?: throw ApiException("CHALLENGE_EXPIRED", 410)
                     challengeShare(context, now, now.me(myId))
-                }, ::failed) { reload++ }
+                }, ::failed, onShared = { reload++ }, shareLabel = stringResource(R.string.invite_link))
             }
             if (friends.isNotEmpty()) {
                 Gap(24)
@@ -362,7 +362,10 @@ internal fun ChallengeInviteScreen(
                 if (apps?.none { it.pkg == app.first } == true) {
                     UiCallout(null, stringResource(R.string.not_restricted, Josa.iGa(label), ChallengeRepository.DEFAULT_FREE_FOR_CHALLENGE))
                 }
-                error?.let { Text(challengeError(it), fontSize = 13.sp, color = MumchitColors.CriticalText) }
+                error?.let {
+                    val text = if ((it as? ApiException)?.code == "PRESET_ONLY") stringResource(R.string.err_preset_join) else challengeError(it)
+                    Text(text, fontSize = 13.sp, color = MumchitColors.CriticalText)
+                }
             }
         }
         Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {

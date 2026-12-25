@@ -2,6 +2,7 @@ package app.mumchit.engine
 
 import android.content.Context
 import android.os.SystemClock
+import app.mumchit.core.data.AppLanguage
 import app.mumchit.core.data.AttemptEntity
 import app.mumchit.core.data.MumchitDatabase
 import app.mumchit.core.data.RestrictedAppEntity
@@ -140,7 +141,7 @@ class EngineRuntime private constructor(private val appContext: Context) {
         val a = apps.value[pkg]
         val book = SentenceBook.get(appContext)
         val step = Escalation.step(snapshot().interventionsToday(pkg), a?.escalate ?: false)
-        val on = SentencePackId.enabled(settings.value.sentencePacks, apps.value.values) - a?.packsOffSet.orEmpty()
+        val on = SentencePackId.enabled(settings.value.sentencePacks, apps.value.values, AppLanguage.of(appContext)) - a?.packsOffSet.orEmpty()
         val pools = SentencePick.pools(pkg, sentences.value, book.sentences(on).map { it.text }, book[SentencePackId.BASIC].map { it.text })
         val meditation = Escalation.meditationSec(a?.meditationSec ?: 60, step)
         // 도전 중인 앱이면 친구 응원도 번갈아 나와요. 한 문장만 쓰는 단계에서만 섞어요.

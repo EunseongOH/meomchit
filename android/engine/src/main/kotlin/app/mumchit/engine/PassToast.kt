@@ -3,6 +3,7 @@ package app.mumchit.engine
 import android.accessibilityservice.AccessibilityService
 import android.graphics.Color
 import android.graphics.PixelFormat
+import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Handler
@@ -23,6 +24,7 @@ import android.widget.TextView
 import androidx.annotation.FontRes
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.res.ResourcesCompat
+import app.mumchit.core.data.AppLanguage
 import app.mumchit.core.data.CrashLog
 import app.mumchit.core.design.Mood
 import app.mumchit.core.design.MumchitColors
@@ -127,7 +129,8 @@ internal class PassToast(private val service: AccessibilityService) {
     private fun text(value: String, sizeSp: Float, @FontRes font: Int, color: Int) = TextView(service).apply {
         text = value
         setTextSize(TypedValue.COMPLEX_UNIT_SP, sizeSp)
-        typeface = ResourcesCompat.getFont(service, font)
+        // Pretendard에는 한자가 없어서 일본어는 휴대폰 글꼴로 보여줘요.
+        typeface = if (AppLanguage.of(service) == AppLanguage.JAPANESE) Typeface.DEFAULT_BOLD else ResourcesCompat.getFont(service, font)
         setTextColor(color)
     }
 

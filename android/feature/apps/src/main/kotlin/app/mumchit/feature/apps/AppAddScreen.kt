@@ -27,6 +27,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.mumchit.core.data.AppLanguage
 import app.mumchit.core.data.EntitlementRepository
 import app.mumchit.core.data.InstalledApp
 import app.mumchit.core.data.InstalledApps
@@ -98,10 +99,10 @@ fun AppAddScreen(onBack: () -> Unit, onRemove: (String) -> Unit, onPlus: () -> U
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(app.label, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = if (disabled) MumchitColors.Disabled else MumchitColors.Fg)
-                        val detail = listOfNotNull(
+                        val detail = AppLanguage.join(LocalContext.current, listOfNotNull(
                             if (on) stringResource(R.string.add_restricted) else null,
                             app.dailyAvgMinutes?.let { usageText(it) },
-                        ).joinToString(", ")
+                        ))
                         if (detail.isNotEmpty()) Text(detail, fontSize = 13.sp, color = MumchitColors.FgTertiary)
                     }
                     UiCheckbox(on, round = false, disabled = disabled)

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="unknown_user">だれか</string>
+    <!-- 준비된 표현. 서버에는 번호만 저장하고 보는 사람의 언어로 보여줘요. 순서를 바꾸거나 지우지 말고 끝에만 더해요. -->
+    <string-array name="cheer_presets">
+        <item>今日もいっしょにがんばろう</item>
+        <item>私もいま休んでるよ</item>
+        <item>いい感じだよ</item>
+        <item>あと少し、がんばろう</item>
+        <item>すごい、その調子</item>
+        <item>ゆっくりで大丈夫だよ</item>
+        <item>ありがとう、励みになってるよ</item>
+        <item>終わったらいっしょに遊ぼう</item>
+    </string-array>
+    <string-array name="bet_presets">
+        <item>皿洗いをする</item>
+        <item>お願いをひとつ聞く</item>
+        <item>おやつをおごる</item>
+        <item>コーヒーをおごる</item>
+        <item>夕食を作る</item>
+        <item>1曲歌う</item>
+    </string-array>
+</resources>

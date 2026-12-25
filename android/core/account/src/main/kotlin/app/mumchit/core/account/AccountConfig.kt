@@ -23,6 +23,7 @@ object AccountConfig {
     const val SHARE_FALLBACK_IMAGE = "https://meomchit.sortify.kr/og.png"
     /** 보호자 동의를 부탁하는 카드의 이미지(web/og-guardian.png) */
     const val GUARDIAN_IMAGE = "https://meomchit.sortify.kr/og-guardian.png"
+    const val GUARDIAN_IMAGE_JA = "https://meomchit.sortify.kr/og-guardian-ja.png"
 
     val serverReady: Boolean get() = supabaseUrl.isNotBlank() && supabaseAnonKey.isNotBlank()
     val kakaoReady: Boolean get() = serverReady && kakaoAppKey.isNotBlank()

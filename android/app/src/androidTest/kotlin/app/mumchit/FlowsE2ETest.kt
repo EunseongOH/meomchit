@@ -11,10 +11,12 @@ import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.UiScrollable
 import androidx.test.uiautomator.UiSelector
 import androidx.test.uiautomator.Until
+import app.mumchit.core.data.AppLanguage
 import app.mumchit.core.data.MumchitDatabase
 import app.mumchit.core.data.SentencePackId
 import app.mumchit.core.data.RestrictedAppEntity
 import app.mumchit.engine.EngineRuntime
+import app.mumchit.engine.nameRes
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
@@ -72,7 +74,7 @@ class FlowsE2ETest {
         val book = ctx.resources.openRawResource(Eng.raw.classics).bufferedReader().useLines { app.mumchit.engine.SentenceBook.parse(it) }
         val ms = (System.nanoTime() - start) / 1_000_000.0
         InstrumentationRegistry.getInstrumentation().sendStatus(0, android.os.Bundle().apply { putString("sentence_load_ms", "$ms") })
-        assertTrue(book[SentencePackId.KOREAN].isNotEmpty() && book[SentencePackId.ENGLISH].isNotEmpty())
+        assertTrue((SentencePackId.available(AppLanguage.of(ctx)) - SentencePackId.BASIC).all { book[it].isNotEmpty() })
         assertTrue("문장 파일을 읽는 데 ${ms}ms 걸렸어요", ms < 1_000)
     }
 
@@ -134,6 +136,14 @@ class FlowsE2ETest {
         }
     }
 
+    /** 지금 화면을 언어별로 남겨요. 글자가 잘리거나 어색하게 줄이 바뀌는지 사람이 볼 때 써요. */
+    private fun shot(name: String) {
+        Thread.sleep(400) // 화면이 바뀌는 움직임이 끝날 때까지
+        shell("mkdir -p /data/local/tmp/screens")
+        shell("screencap -p /data/local/tmp/screens/${AppLanguage.of(ctx)}_${"%02d".format(++shots)}_$name.png")
+    }
+    private var shots = 0
+
     private fun back() { device.pressBack(); device.waitForIdle(); Thread.sleep(600) }
 
     /** 창 목록에서 그냥 열림 알림 창 부분. 없으면 빈 글이에요. */
@@ -150,11 +160,17 @@ class FlowsE2ETest {
     fun firstRunToInterventionAndAllScreens() {
         openMumchit()
         // 1. 온보딩
+        shot("splash")
         tap(s(Onb.string.start))                       // Splash
+        waitText(s(Onb.string.skip))
+        shot("intro")
         tap(s(Onb.string.skip))                        // Intro
+        waitText(s(Onb.string.goal_title).lines().first())
+        shot("goal")
         tap(s(Onb.string.next))                        // Goal
         // Permission: 접근성이 켜져 있어서 권장 권한 화면으로 바로 넘어가요. 권장 권한도 모두 켜져 있어요.
         waitText(s(Onb.string.more_title_done), 20_000)
+        shot("permission_more")
         tap(s(Onb.string.next))                        // PermissionMore
         // AppSelect: 기기 설정 앱을 제한 앱으로 골라요
         val pm = ctx.packageManager
@@ -164,14 +180,24 @@ class FlowsE2ETest {
         Thread.sleep(1_500) // 설치된 앱을 읽는 시간
         runCatching { UiScrollable(UiSelector().scrollable(true)).scrollTextIntoView(settingsLabel) }
         tap(settingsLabel, 20_000)
+        shot("app_select")
         tap(s(Onb.string.app_select_done, 1))
+        shot("rule_first")
         tap(s(Onb.string.rule_every))                  // RuleFirst: 열 때마다
         tap(s(Onb.string.next))
+        shot("method_pick")
         tap(s(Onb.string.next))                        // MethodPick
-        tap(s(Onb.string.skip))                        // Preview 건너뛰기
+        shot("preview")
+        tap(s(Onb.string.preview_try))                 // Preview: 문장 쓰는 화면까지 체험해요
+        tap(s(Eng.string.open_anyway))
+        waitText(s(Eng.string.typing_title))
+        shot("typing")
+        back()
         waitText(s(Onb.string.done_title))
+        shot("onboarding_done")
         tap(s(Onb.string.start))                       // Done
         waitText(settingsLabel)                        // 홈에 제한 앱이 보여요
+        shot("home_first")
 
         // 2. 제한한 앱을 열면 멈칫 화면이 떠요(접근성 서비스 → InterventionActivity)
         device.pressHome()
@@ -184,8 +210,10 @@ class FlowsE2ETest {
             val top = shell("dumpsys activity activities").lines().filter { "topResumedActivity" in it || "ResumedActivity" in it }.take(5).joinToString("\n")
             throw AssertionError("멈칫 화면이 뜨지 않았어요\n[판정 기록]\n${app.mumchit.core.data.DiagLog.report(ctx)}\n[접근성]\n$a11y\n[맨 위 화면]\n$top\n[창]\n$windows")
         }
+        shot("entry")
         device.findObject(By.text(giveUp)).click()
         assertTrue("잘 참았어 화면", device.wait(Until.hasObject(By.text(s(Eng.string.success_title))), 10_000))
+        shot("success")
 
         // 3. 기록에 참은 횟수가 남아요
         val today = EngineRuntime.get(ctx).todayKey()
@@ -200,6 +228,7 @@ class FlowsE2ETest {
         find(By.text(giveUp), giveUp, 20_000)
         val emergency = s(Eng.string.emergency_link, 0).substringBefore("0").trim()
         clickFresh(By.textContains(emergency), emergency, 10_000)
+        shot("emergency")
         tap(s(Eng.string.emergency_open))
         Thread.sleep(2_000)
         val before = runBlocking { MumchitDatabase.get(ctx).attempts().forApp(TARGET, today, today) }
@@ -255,8 +284,10 @@ class FlowsE2ETest {
         Thread.sleep(3_000)
         openMumchit()
         tap(s(R.string.tab_records))
+        shot("records")
         tap(settingsLabel)                             // AppHistory
         waitText(ctx.getString(app.mumchit.feature.home.R.string.outcome_gave_up))
+        shot("app_history")
         back()
         waitText(ctx.getString(app.mumchit.feature.home.R.string.records_together))
         tap(ctx.getString(app.mumchit.feature.home.R.string.records_together))
@@ -264,33 +295,42 @@ class FlowsE2ETest {
 
         tap(s(R.string.tab_sentences))
         waitText(s(Sen.string.preview_next))
-        for (pack in listOf(Eng.string.pack_korean, Eng.string.pack_english)) {
+        shot("sentences")
+        for (pack in (SentencePackId.available(AppLanguage.of(ctx)) - SentencePackId.BASIC).map { it.nameRes }) {
             scrollTo(s(pack))
             tap(s(pack))                                // PackDetail
             waitText(s(Sen.string.pack_show))
+            shot("pack")
             back()
             waitText(s(R.string.tab_friends))           // 탭이 보이는 화면으로 돌아왔는지
         }
 
         tap(s(R.string.tab_friends))                   // 로그인 전 같이 탭
+        shot("friend_start")
         // 한 단계 들어간 화면에서는 하단 탭이 없고, 돌아오면 다시 보여요
         val under14 = s(app.mumchit.feature.account.R.string.under14_link)
         scrollTo(under14)
-        tap(under14)                                   // GuardianAsk
-        waitText(s(app.mumchit.feature.account.R.string.guardian_ask_title))
+        tap(under14)                                   // GuardianAsk, 영어는 Under14
+        val english = app.mumchit.core.data.AppLanguage.of(ctx) == app.mumchit.core.data.AppLanguage.ENGLISH
+        waitText(s(if (english) app.mumchit.feature.account.R.string.under14_title else app.mumchit.feature.account.R.string.guardian_ask_title))
+        shot("guardian_ask")
         assertTrue("들어간 화면에는 하단 탭이 없어야 해요", device.wait(Until.gone(By.text(s(R.string.tab_home))), 5_000))
         back()
         waitText(s(R.string.tab_home))
         tap(s(R.string.tab_home))
+        shot("home")
         tap(settingsLabel)                             // AppRule
+        shot("app_rule")
         val sentences = s(app.mumchit.feature.apps.R.string.opt_source)
         scrollTo(sentences)
         tap(sentences)                                 // OptSentences: 앱마다 뺄 문장 모음
         waitText(s(app.mumchit.feature.apps.R.string.opt_source_desc))
+        shot("opt_sentences")
         back()
         back()
         waitText(s(R.string.tab_friends))
         tapDescription(ctx.getString(app.mumchit.feature.home.R.string.settings))
+        shot("settings")
         val settingsAnchor = ctx.getString(app.mumchit.feature.settings.R.string.day_start)
         // 줄을 누르고, 들어간 화면의 글자를 확인하고, 뒤로 가기로 설정에 돌아왔는지까지 봐요
         for ((row, mark) in listOf(
@@ -301,6 +341,7 @@ class FlowsE2ETest {
             scrollTo(s(row))
             tap(s(row))
             waitText(s(mark))
+            shot("settings_detail")
             back()
             scrollTo(settingsAnchor, up = true)
             waitText(settingsAnchor)
@@ -310,6 +351,7 @@ class FlowsE2ETest {
         runCatching { UiScrollable(UiSelector().scrollable(true)).scrollTextIntoView(ctx.getString(app.mumchit.feature.settings.R.string.day_start)) }
         tap(ctx.getString(app.mumchit.feature.settings.R.string.day_start))
         tap(ctx.getString(app.mumchit.feature.settings.R.string.day_start_custom))
+        shot("day_start")
         tapDescription(ctx.getString(app.mumchit.feature.settings.R.string.step_later))
         tap(ctx.getString(app.mumchit.feature.settings.R.string.save))
         waitText(ctx.getString(app.mumchit.feature.settings.R.string.am_hour_half, 4))

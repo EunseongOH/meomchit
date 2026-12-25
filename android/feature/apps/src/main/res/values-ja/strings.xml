@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="save">保存</string>
+    <string name="cancel">キャンセル</string>
+    <string name="edit">編集</string>
+    <string name="delete">削除</string>
+    <string name="seconds">%1$d秒</string>
+    <string name="minutes">%1$d分</string>
+    <string name="rule_today">今日は%1$d回開こうとして、%2$d回やめました</string>
+    <string name="rule_when">いつひと呼吸おきますか</string>
+    <string name="rule_every">開くたびに</string>
+    <string name="rule_every_detail">すぐに「ひと呼吸」の画面が出ます</string>
+    <string name="rule_free">決めた回数を超えたら</string>
+    <string name="rule_free_detail">それまではいつもどおり開きます</string>
+    <string name="rule_free_n">1日にそのまま開ける回数</string>
+    <string name="rule_notify">残りの回数を知らせる</string>
+    <string name="rule_notify_detail">そのまま開いたとき、画面の上に表示します</string>
+    <string name="rule_method_title">ひと呼吸ですること</string>
+    <string name="rule_method_detail">変更はこのアプリだけに反映されます。両方オンにすると交互に出ます</string>
+    <string name="method_typing">ことばを書き写す</string>
+    <string name="rule_method_meditation">呼吸する</string>
+    <string name="opt_source">表示することば</string>
+    <string name="opt_source_desc">「ことば」タブでオンにしたものです。ここでオフにすると、このアプリでだけ出なくなります</string>
+    <string name="opt_source_none">「ことば」タブでオンのコレクションがありません</string>
+    <string name="opt_source_keep_one">このアプリに出すことばを、1つは残してください</string>
+    <string name="source_mine">自分のことば</string>
+    <string name="opt_meditation">呼吸の長さ</string>
+    <string name="opt_meditation_desc">このアプリだけに反映されます。初期設定は1分です</string>
+    <string name="opt_pass">1回に使う時間</string>
+    <string name="opt_pass_desc">時間になると、もう一度「ひと呼吸」の画面が出ます</string>
+    <string name="pass_ask">毎回選ぶ</string>
+    <string name="opt_pass_ask_detail">ひと呼吸のあとに、使う時間を選びます</string>
+    <string name="opt_escalate">開くほど少しずつ長く</string>
+    <string name="opt_escalate_detail">同じ日に何度も開くと、文と呼吸が長くなります</string>
+    <string name="opt_reentry">すぐ戻ってきたとき</string>
+    <string name="opt_reentry_detail">通知に返信して戻ったときは、そのまま開きます</string>
+    <string name="opt_reentry_desc">少しアプリを離れて戻ったとき、もう一度止めるかを選びます</string>
+    <string name="reentry_0">もう一度ひと呼吸</string>
+    <string name="reentry_n">%1$d分以内ならそのまま</string>
+    <string name="reentry_0_detail">通知を見に行っただけでも出ます</string>
+    <string name="reentry_n_detail">ほかのアプリに少し移っただけなら止めません</string>
+    <string name="opt_windows">時間帯</string>
+    <string name="windows_count">時間帯 %1$d件</string>
+    <string name="windows_always">一日中</string>
+    <string name="windows_always_detail">いつ開いてもひと呼吸おきます</string>
+    <string name="windows_only">決めた時間だけ</string>
+    <string name="windows_only_detail">それ以外の時間は、いつもどおり開きます</string>
+    <string name="windows_apply">有効にする時間</string>
+    <string name="windows_list">時間帯</string>
+    <string name="windows_merge">重なる時間帯はまとめて扱います</string>
+    <string name="windows_empty">時間帯がないときは、一日中有効です</string>
+    <string name="windows_add">時間帯を追加</string>
+    <string name="windows_edit">時間帯を編集</string>
+    <string name="windows_add_confirm">追加</string>
+    <string name="windows_days">曜日</string>
+    <string name="windows_start">開始</string>
+    <string name="windows_end">終了</string>
+    <string name="windows_next_day">翌日の%1$sまで</string>
+    <string name="windows_all_day_note">開始と終了が同じときは、一日中になります</string>
+    <string name="windows_limit">時間帯は%1$d件まで作れます</string>
+    <string name="windows_challenge_note">チャレンジ中のアプリは、時間帯に関係なく一日中ひと呼吸おきます。</string>
+    <string name="days_every">毎日</string>
+    <string name="days_weekdays">平日</string>
+    <string name="days_weekend">土日</string>
+    <string name="window_all_day">%1$s 一日中</string>
+    <string name="window_range">%1$s %2$s〜%3$s</string>
+    <string name="window_overnight">%1$s（翌朝まで）</string>
+    <string name="remove_title">このアプリの制限をやめる</string>
+    <string name="remove_detail">その前に、少し長い文を一度書き写します</string>
+    <string name="loosen_title">%1$sの制限をやめる</string>
+    <string name="loosen_body">下の文を書き写すと、すぐにやめられます。記録はそのまま残ります。</string>
+    <string name="loosen_sentence">%1$sの制限をやめます。これは、よく考えて決めたことです。</string>
+    <string name="loosen_confirm">制限をやめる</string>
+    <string name="strict_loosen_title">ルールをゆるめる前に</string>
+    <string name="strict_loosen_body">きびしめモードがオンです。ルールをゆるめるには、下の文を書き写してください。</string>
+    <string name="strict_loosen_sentence">%1$sのルールをゆるめることにします。</string>
+    <string name="add_title">制限するアプリ</string>
+    <string name="add_search">アプリ名で検索</string>
+    <string name="add_sort">よく使う順</string>
+    <string name="add_count">%1$d / %2$d個</string>
+    <string name="add_restricted">制限中</string>
+    <string name="add_more_title">もっと追加するには</string>
+    <string name="add_more_body">いまは%1$d個まで制限できます。Restnote Plusならもっと増やせます。</string>
+    <string name="add_note">アプリを外すときは、文を一度書き写します。外しても記録は残ります。</string>
+    <string name="usage_hm">1日平均 %1$d時間%2$d分</string>
+    <string name="usage_h">1日平均 %1$d時間</string>
+    <string name="usage_m">1日平均 %1$d分</string>
+    <string-array name="day_names">
+        <item>月</item>
+        <item>火</item>
+        <item>水</item>
+        <item>木</item>
+        <item>金</item>
+        <item>土</item>
+        <item>日</item>
+    </string-array>
+    <string name="challenge_lock_title">チャレンジ中のアプリです</string>
+    <string name="challenge_lock_body">きびしくする変更はいつでもできます。ゆるめたりやめたりするには、相手の同意が必要です。</string>
+    <string name="challenge_looser_blocked">チャレンジ中はルールをゆるめられません。下から解除をお願いしてください。</string>
+    <string name="unlock_request_row">解除をお願いする</string>
+    <string name="unlock_request_detail">1時間、今日だけ、終わるまでから選べます</string>
+    <string name="keep_title">制限を続けるアプリを\n%1$d個選んでください</string>
+    <string name="keep_body">Plusが終了しました。無料では%1$d個まで制限できます。外したアプリの記録はそのまま残ります。</string>
+    <string name="keep_in_challenge">チャレンジ中</string>
+    <string name="keep_note">チャレンジ中のアプリは、終わるまで外れません。</string>
+    <string name="keep_confirm">この%1$d個で続ける</string>
+    <string name="keep_plus">Plusを再開する</string>
+</resources>

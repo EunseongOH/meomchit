@@ -1,59 +1,59 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="accessibility_service_label">멈칫</string>
-    <string name="accessibility_service_description">제한한 앱이 열릴 때 멈칫 화면을 띄우려고 지금 열린 앱의 이름만 확인해요. 화면의 내용은 읽지 않아요.</string>
-    <string name="entry_title">%1$s 열려고 해요</string>
-    <string name="time_up_title">여기까지 할까?</string>
-    <string name="entry_body">잠시 숨 고르고, 정말 지금 열어야 하는지 생각해 봐요.</string>
-    <string name="give_up">그만둘래요</string>
-    <string name="open_anyway">그래도 열기</string>
-    <string name="typing_title">이 문장을 똑같이 따라 써요</string>
-    <string name="typing_done">다 썼어요</string>
-    <string name="meditation_title">1분만 숨을 골라요</string>
-    <string name="seconds_left">%1$d초</string>
-    <string name="meditation_wait">명상이 끝나면 열 수 있어요</string>
-    <string name="meditation_done">열기</string>
-    <string name="time_select_title">얼마나 쓸까요?</string>
-    <string name="minutes">%1$d분</string>
-    <string name="pass_toast_title">%1$s 오늘 %2$d번째</string>
-    <string name="pass_toast_left">그냥 열 수 있는 건 %1$d번 남았어</string>
-    <string name="pass_toast_last">그냥 여는 건 이번이 마지막이야</string>
-    <string name="entry_bubble">잠깐!</string>
-    <string name="entry_bubble_nth">잠깐! 오늘 벌써 %1$d번째야</string>
-    <string name="entry_today">오늘 참음 %1$d번, 열림 %2$d번</string>
-    <string name="time_up_bubble">약속한 시간이 다 됐어</string>
-    <string name="time_up_stop">여기까지 할게요</string>
-    <string name="time_up_more">조금 더 (멈칫 화면부터 다시)</string>
-    <string name="emergency_link">급한 일이면 바로 열기 (오늘 %1$d번 남음)</string>
-    <string name="emergency_used_up">오늘 급한 일 %1$d번을 다 썼어요</string>
-    <string name="emergency_title">급한 일로 바로 열까요?</string>
-    <string name="emergency_body">문장 없이 바로 열려요. 오늘은 이번까지 %1$d번 쓸 수 있어요.</string>
-    <string name="emergency_reason_route">길 찾기, 연락처 확인</string>
-    <string name="emergency_reason_work">일이나 공부 때문에</string>
-    <string name="emergency_reason_just">그냥 쓸래요</string>
-    <string name="emergency_note">고른 이유는 기록에만 남아요.</string>
-    <string name="emergency_open">바로 열기</string>
-    <string name="emergency_back">멈칫 화면으로 돌아가기</string>
-    <string name="success_title">잘 참았어!</string>
-    <string name="success_body">%1$s 대신 나랑 쉬어줘서 고마워</string>
-    <string name="success_count">오늘 %1$d번 참았어요</string>
-    <string name="success_home">잠시 뒤 홈 화면으로 돌아가요</string>
-    <string name="confirm_input">문장 입력</string>
-    <string name="confirm_no_paste">붙여넣기는 할 수 없어요</string>
+    <string name="accessibility_service_label">Restnote</string>
+    <string name="accessibility_service_description">Restnote checks which app you’ve just opened so it can show a pause screen before the apps you chose. It never reads what’s on your screen.</string>
+    <string name="entry_title">Open %1$s?</string>
+    <string name="time_up_title">Ready to wrap up?</string>
+    <string name="entry_body">Take a breath. Do you really need this right now?</string>
+    <string name="give_up">Never mind</string>
+    <string name="open_anyway">Open anyway</string>
+    <string name="typing_title">Type this out to continue</string>
+    <string name="typing_done">Done</string>
+    <string name="meditation_title">Just breathe for a moment</string>
+    <string name="seconds_left">%1$ds</string>
+    <string name="meditation_wait">You can open it when the timer ends</string>
+    <string name="meditation_done">Open</string>
+    <string name="time_select_title">How long do you need?</string>
+    <string name="minutes">%1$d min</string>
+    <string name="pass_toast_title">%1$s: open #%2$d today</string>
+    <string name="pass_toast_left">Free opens left today: %1$d</string>
+    <string name="pass_toast_last">Next time, we’ll pause first</string>
+    <string name="entry_bubble">Hold on a sec!</string>
+    <string name="entry_bubble_nth">Hold on! That’s try #%1$d today</string>
+    <string name="entry_today">Today: skipped %1$d, opened %2$d</string>
+    <string name="time_up_bubble">Time’s up!</string>
+    <string name="time_up_stop">I’m done for now</string>
+    <string name="time_up_more">A bit longer (starts with a pause)</string>
+    <string name="emergency_link">It’s urgent, open now (%1$d left today)</string>
+    <string name="emergency_used_up">You’ve used all your urgent opens today (%1$d)</string>
+    <string name="emergency_title">Open right away?</string>
+    <string name="emergency_body">This skips the pause. Urgent opens left today, including this one: %1$d</string>
+    <string name="emergency_reason_route">Directions or contacts</string>
+    <string name="emergency_reason_work">Work or school</string>
+    <string name="emergency_reason_just">I just want to</string>
+    <string name="emergency_note">Your reason is only saved in your own history.</string>
+    <string name="emergency_open">Open now</string>
+    <string name="emergency_back">Go back</string>
+    <string name="success_title">Nice, you skipped it!</string>
+    <string name="success_body">Thanks for resting with me instead of opening %1$s</string>
+    <string name="success_count">Skipped today: %1$d</string>
+    <string name="success_home">Taking you to your home screen</string>
+    <string name="confirm_input">Type it here</string>
+    <string name="confirm_no_paste">Pasting is turned off</string>
     <string-array name="default_sentences">
-        <item>지금 이 앱을 여는 건 내가 정한 일이에요</item>
-        <item>잠시 멈추면 하고 싶은 일이 보여요</item>
-        <item>오늘의 나에게 시간을 조금 더 줄게요</item>
+        <item>Opening this app is my choice</item>
+        <item>When I pause, I see what I really want to do</item>
+        <item>I’m giving myself a little more time today</item>
     </string-array>
-    <string name="cheer_from">%1$s님의 응원을 따라 써요</string>
-    <string name="cheer_more">응원 더보기</string>
-    <string name="cheer_hide">이 응원 숨기기</string>
-    <string name="cheer_report">신고하기</string>
-    <string name="cheer_hidden">이 응원은 다시 나오지 않아요</string>
-    <string name="cheer_reported">신고했어요. 이 응원은 다시 나오지 않아요</string>
-    <!-- 문장 모음 이름. 문장 탭과 앱 상세에서 같이 써요 -->
-    <string name="pack_basic">기본 문장</string>
-    <string name="pack_korean">한국 고전</string>
-    <string name="pack_world">해외 고전</string>
-    <string name="pack_english">영어 원문</string>
+    <string name="cheer_from">Type out %1$s’s cheer</string>
+    <string name="cheer_more">More options for this cheer</string>
+    <string name="cheer_hide">Hide this cheer</string>
+    <string name="cheer_report">Report</string>
+    <string name="cheer_hidden">You won’t see this cheer again</string>
+    <string name="cheer_reported">Reported. You won’t see this cheer again</string>
+    <string name="pack_basic">Starter lines</string>
+    <string name="pack_korean">Korean classics</string>
+    <string name="pack_world">World classics</string>
+    <string name="pack_english">Classic books</string>
+    <string name="pack_japanese">Japanese classics</string>
 </resources>

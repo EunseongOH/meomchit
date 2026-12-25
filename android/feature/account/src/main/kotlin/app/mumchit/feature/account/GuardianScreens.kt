@@ -38,6 +38,7 @@ import app.mumchit.core.account.AccountRules
 import app.mumchit.core.account.AfterLogin
 import app.mumchit.core.account.ApiException
 import app.mumchit.core.account.GuardianAsk
+import app.mumchit.core.data.AppLanguage
 import app.mumchit.core.design.ButtonVariant
 import app.mumchit.core.design.Gap
 import app.mumchit.core.design.Mascot
@@ -55,7 +56,7 @@ private const val POLL_FIRST_MS = 5_000L
 private const val POLL_MAX_MS = 60_000L
 
 /**
- * 만 14세 미만의 가입 전 화면: GuardianAsk(부탁하기), GuardianWait(기다리기), GuardianReady(가입하기), GuardianNo(동의받지 못함).
+ * 스스로 가입할 수 없는 나이(만 14세 미만, 일본판은 만 16세 미만)의 가입 전 화면: GuardianAsk(부탁하기), GuardianWait(기다리기), GuardianReady(가입하기), GuardianNo(동의받지 못함).
  * 여기까지는 로그인도 개인정보도 없어요. 부탁한 기록은 이 휴대폰에만 있어요.
  */
 @Composable
@@ -96,6 +97,17 @@ fun GuardianFlow(inviter: String?, inviteCode: String?, onBack: () -> Unit, onAl
             R.string.guardian_again, R.string.guardian_alone, onBack, ::again, onAlone)
         else -> GuardianResultScreen(Mood.WORRIED, R.string.guardian_no_title, R.string.guardian_no_body,
             R.string.guardian_no_alone, R.string.guardian_no_again, onBack, onAlone, ::again)
+    }
+}
+
+/** Under14: 영어 화면에서 만 14세 미만에게 혼자 쓰는 기능을 안내해요. */
+@Composable
+internal fun Under14Screen(onBack: () -> Unit, onAlone: () -> Unit) {
+    BackHandler(onBack = onBack)
+    Column(Modifier.fillMaxSize()) {
+        UiTopNav(onBack = onBack)
+        GuardianHead(Mood.CALM, stringResource(R.string.under14_title), stringResource(R.string.under14_body), Modifier.weight(1f))
+        Column(Modifier.padding(16.dp)) { UiButton(stringResource(R.string.guardian_alone), onAlone) }
     }
 }
 
@@ -157,7 +169,7 @@ private fun guardianShare(context: Context, ask: GuardianAsk) = ShareContent(
         url = ask.url,
     ),
     text = context.getString(R.string.guardian_share_text) + " " + ask.url,
-    image = AccountConfig.GUARDIAN_IMAGE,
+    image = if (AppLanguage.isJapanese(context)) AccountConfig.GUARDIAN_IMAGE_JA else AccountConfig.GUARDIAN_IMAGE,
 )
 
 @Composable

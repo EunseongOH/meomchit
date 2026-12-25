@@ -2,6 +2,6 @@
 import { handler } from "../_shared/http.ts";
 import { generateNickname } from "../_shared/nickname.ts";
 
-Deno.serve(handler("nickname-suggest", async ({ admin }) => {
-  return { nickname: await generateNickname(admin) };
+Deno.serve(handler("nickname-suggest", async ({ admin, body }) => {
+  return { nickname: await generateNickname(admin, body.lang) };
 }));

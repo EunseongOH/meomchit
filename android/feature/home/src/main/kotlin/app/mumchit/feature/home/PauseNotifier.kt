@@ -7,10 +7,8 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import app.mumchit.core.data.AppLanguage
 import app.mumchit.core.data.PauseState
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 /** 잠시 쉬는 동안 위에 "오후 4:20까지 쉬는 중"을 띄워요(개발 스펙 9.5). 시간이 끝나면 저절로 사라져요. */
 object PauseNotifier {
@@ -23,7 +21,7 @@ object PauseNotifier {
         if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return
         val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) ?: return
         val pi = PendingIntent.getActivity(context, ID, launch, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val until = SimpleDateFormat("a h:mm", Locale.KOREAN).format(Date(pause.untilWall))
+        val until = AppLanguage.time(context, pause.untilWall)
         val n = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_media_pause)
             .setContentTitle(context.getString(R.string.pause_notif_title, until))

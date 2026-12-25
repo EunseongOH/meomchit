@@ -2,6 +2,7 @@ package app.mumchit.engine
 
 import android.content.Context
 import android.content.Intent
+import app.mumchit.core.data.AppLocale
 import android.os.Bundle
 import android.os.SystemClock
 import androidx.activity.ComponentActivity
@@ -16,9 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,7 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -67,6 +66,11 @@ class InterventionActivity : ComponentActivity() {
     /** 온보딩의 미리 해보기. 기록하지 않고, 홈으로 보내지 않아요. */
     private var preview = false
     private val startedAt = SystemClock.elapsedRealtime()
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase)
+        AppLocale.configFor(newBase)?.let(::applyOverrideConfiguration)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -331,7 +335,7 @@ private fun InterventionFlow(
 
 @Composable
 private fun TypingTask(sentence: String, sources: List<String>, meanings: List<String>, cheer: app.mumchit.core.data.CheerCache?, onDone: () -> Unit) {
-    var typed by remember { mutableStateOf("") }
+    var typed by remember { mutableStateOf(TextFieldValue()) }
     var menu by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<Int?>(null) }
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -370,15 +374,9 @@ private fun TypingTask(sentence: String, sources: List<String>, meanings: List<S
         sources.forEach { Text(it, fontSize = 13.sp, color = MumchitColors.FgTertiary, textAlign = TextAlign.Center) }
     }
     Gap(20)
-    OutlinedTextField(
-        value = typed,
-        onValueChange = { new -> if (Typing.acceptChange(typed, new)) typed = new },
-        modifier = Modifier.fillMaxWidth(),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, autoCorrectEnabled = false),
-        isError = Typing.matchedPrefix(sentence, typed) < typed.count { it.isLetterOrDigit() },
-    )
+    CopyTextField(sentence, typed, { typed = it })
     Gap(16)
-    UiButton(stringResource(R.string.typing_done), onDone, enabled = Typing.isDone(sentence, typed))
+    UiButton(stringResource(R.string.typing_done), onDone, enabled = Typing.isDone(sentence, typed.text))
 }
 
 @Composable

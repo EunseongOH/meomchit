@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="legal_terms">이용약관</string>
+    <string name="legal_privacy">개인정보처리방침</string>
+    <!-- assets/legal 아래 폴더 이름 -->
+    <string name="legal_commerce">판매자 정보</string>
+    <string name="legal_language">ko</string>
+    <string name="language_row">언어</string>
+    <string name="language_follow">휴대폰 언어 따르기</string>
+    <string name="language_save">저장</string>
+</resources>

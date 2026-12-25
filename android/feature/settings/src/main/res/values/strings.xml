@@ -1,136 +1,136 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="settings_title">설정</string>
-    <string name="battery_title">쉼이가 잠들 수 있어요</string>
-    <string name="battery_body">배터리 최적화를 꺼 주세요. 켜져 있으면 휴대폰이 멈칫을 멈출 수 있어요.</string>
-    <string name="battery_fix">해결하기</string>
-    <string name="section_limit">제한</string>
-    <string name="strict">엄격 모드</string>
-    <string name="strict_detail">규칙을 풀거나 쉬거나 앱을 뺄 때도 문장을 따라 써요</string>
-    <string name="day_start">하루 시작 시간</string>
-    <string name="day_start_detail">횟수가 이 시간에 다시 0이 돼요</string>
-    <string name="day_start_desc">오늘 횟수와 도전 기록이 이 시각에 새로 시작돼요</string>
-    <string name="emergency">급한 일 바로 열기</string>
-    <string name="emergency_detail">모든 앱 합쳐 하루 %1$d번</string>
-    <string name="emergency_desc">문장이나 명상 없이 바로 여는 횟수예요. 도전 중인 앱은 열면 횟수에 들어가요</string>
-    <string name="emergency_none">쓰지 않기</string>
-    <string name="emergency_n">하루 %1$d번</string>
-    <string name="midnight">자정</string>
-    <string name="am_hour">오전 %1$d시</string>
-    <string name="am_hour_half">오전 %1$d시 30분</string>
-    <string name="midnight_half">밤 12시 30분</string>
-    <string name="day_start_custom">직접 정하기</string>
-    <string name="day_start_custom_detail">30분 단위로 맞춰요</string>
-    <string name="step_earlier">30분 앞당기기</string>
-    <string name="step_later">30분 늦추기</string>
-    <string name="section_etc">기타</string>
-    <string name="permission">권한 상태</string>
-    <string name="permission_ok">켜짐</string>
-    <string name="permission_off">접근성 꺼짐</string>
-    <string name="version">버전 정보</string>
-    <string name="save">저장</string>
-    <string name="strict_off_title">엄격 모드 끄기</string>
-    <string name="strict_off_body">아래 문장을 똑같이 쓰면 엄격 모드가 꺼져요.</string>
-    <string name="strict_off_sentence">나는 엄격 모드를 끄고 규칙을 스스로 지키기로 했다.</string>
-    <string name="strict_off_confirm">엄격 모드 끄기</string>
-    <string name="section_account">계정</string>
-    <string name="account_row">로그인 계정</string>
-    <string name="login_row">로그인</string>
-    <string name="login_row_detail">같이 줄일 때만 필요해요</string>
-    <string name="login_none">안 함</string>
-    <string name="backup">기록 백업</string>
-    <string name="reset">기록 초기화</string>
-    <string name="reset_q">기록을 모두 지울까요?</string>
-    <string name="reset_body">지금까지의 시도와 참음 기록이 사라지고 되돌릴 수 없어요. 제한 규칙은 그대로 남아요.</string>
-    <string name="reset_confirm">지우기</string>
-    <string name="cancel">취소</string>
-    <string name="plus_row">멈칫 플러스</string>
-    <string name="error_log">진단 기록 복사하기</string>
-    <string name="error_log_detail">멈칫이 언제 어떻게 판단했는지 담겨요. 제한한 앱 이름과 시각만 있어요</string>
-    <string name="error_log_copied">복사했어요. 붙여 넣어 전해 주세요.</string>
-    <string name="permission_stuck">멈춰 있음</string>
-    <string name="offline_retry">인터넷에 연결되면 다시 해 주세요</string>
-    <string name="app_name_mumchit">멈칫</string>
-    <string name="section_friends">같이</string>
-    <string name="visibility_title">내가 보여줄 기록</string>
-    <string name="visibility_heading">함께하는 사람이 볼 수 있는 것을\n골라요</string>
-    <string name="visibility_sub">언제 열었는지와 어떤 문장을 썼는지는 어떤 경우에도 보이지 않아요.</string>
-    <string name="visibility_challenge">도전 중인 앱 횟수만</string>
-    <string name="visibility_challenge_detail">추천. 도전이 끝나면 다시 안 보여요</string>
-    <string name="visibility_all">제한한 모든 앱 횟수</string>
-    <string name="visibility_all_detail">모든 제한 앱의 오늘 연 횟수가 보여요</string>
-    <string name="visibility_hidden">보여주지 않기</string>
-    <string name="visibility_hidden_detail">아무에게도 보이지 않아요</string>
-    <string name="visibility_hidden_locked">도전 중에는 고를 수 없어요</string>
-    <string name="visibility_note">도전 중인 상대에게는 이 설정과 상관없이 도전 앱 횟수가 보여요. 기록 내용은 서버에 올리지 않아요.</string>
-    <string name="visibility_challenge_short">도전 앱만</string>
-    <string name="visibility_all_short">모든 앱</string>
-    <string name="visibility_hidden_short">보여주지 않기</string>
-    <string name="section_info">정보</string>
-    <string name="terms_title">약관과 정책</string>
-    <string name="terms_service">서비스 이용약관</string>
-    <string name="terms_privacy">개인정보 처리방침</string>
-    <string name="terms_open_web">웹 문서로 열려요</string>
-    <string name="terms_note">문서 맨 위에서 시행일과 이전 버전을 볼 수 있어요. 바뀌면 시행 7일 전에 앱에서 알려 드려요.</string>
-    <string name="support_title">문의하기</string>
-    <string name="faq">자주 묻는 질문</string>
-    <string name="support_device">기기 정보와 앱 버전 함께 보내기</string>
-    <string name="support_device_detail">휴대폰 모델과 Android 버전만 보내요. 기록 내용은 보내지 않아요</string>
-    <string name="support_mail">메일로 문의하기</string>
-    <string name="support_subject">[멈칫] 문의</string>
-    <string name="support_device_line">멈칫 %1$s, %2$s %3$s, Android SDK %4$d</string>
-    <string name="version_now">현재 버전 %1$s</string>
-    <string name="version_check">Play 스토어에서 최신 버전 확인하기</string>
-    <string name="oss_title">오픈소스 라이선스</string>
-    <string name="battery_guide_title">배터리 설정 안내</string>
-    <string name="battery_guide_heading">휴대폰이 멈칫을\n끄지 않게 해 주세요</string>
-    <string name="battery_guide_sub">배터리를 아끼려고 휴대폰이 멈칫을 멈추는 일이 있어요. 아래 순서대로 한 번만 바꾸면 돼요.</string>
-    <string name="battery_my_phone">내 휴대폰</string>
-    <string name="battery_steps">이렇게 바꿔요</string>
-    <string name="brand_samsung">삼성 갤럭시</string>
-    <string name="brand_xiaomi">샤오미, 레드미</string>
-    <string name="brand_other">그 밖의 휴대폰</string>
-    <string name="battery_open_app_info">멈칫 앱 정보 열기</string>
-    <string name="battery_open_list">배터리 최적화 목록 열기</string>
-    <string name="battery_guide_row">배터리 설정 안내</string>
+    <string name="settings_title">Settings</string>
+    <string name="battery_title">Shimi might doze off</string>
+    <string name="battery_body">Turn off battery optimization for Restnote. Otherwise your phone may stop it.</string>
+    <string name="battery_fix">Fix this</string>
+    <string name="section_limit">Limits</string>
+    <string name="strict">Strict mode</string>
+    <string name="strict_detail">Type out a line before easing rules, snoozing, or removing an app</string>
+    <string name="day_start">Day starts at</string>
+    <string name="day_start_detail">Your counts reset at this time</string>
+    <string name="day_start_desc">Today’s counts and challenge days start over at this time</string>
+    <string name="emergency">Urgent opens</string>
+    <string name="emergency_detail">%1$d a day, across all apps</string>
+    <string name="emergency_desc">How many times you can skip the pause. For apps in a challenge, these still count as opens</string>
+    <string name="emergency_none">Don’t allow</string>
+    <string name="emergency_n">%1$d a day</string>
+    <string name="midnight">Midnight</string>
+    <string name="am_hour">%1$d:00 AM</string>
+    <string name="am_hour_half">%1$d:30 AM</string>
+    <string name="midnight_half">12:30 AM</string>
+    <string name="day_start_custom">Custom time</string>
+    <string name="day_start_custom_detail">In 30-minute steps</string>
+    <string name="step_earlier">30 min earlier</string>
+    <string name="step_later">30 min later</string>
+    <string name="section_etc">More</string>
+    <string name="permission">Permissions</string>
+    <string name="permission_ok">On</string>
+    <string name="permission_off">Accessibility access off</string>
+    <string name="version">App version</string>
+    <string name="save">Save</string>
+    <string name="strict_off_title">Turn off Strict mode</string>
+    <string name="strict_off_body">Type the line below to turn off Strict mode.</string>
+    <string name="strict_off_sentence">I am turning off Strict mode and will keep my rules on my own.</string>
+    <string name="strict_off_confirm">Turn off Strict mode</string>
+    <string name="section_account">Account</string>
+    <string name="account_row">Signed-in account</string>
+    <string name="login_row">Sign in</string>
+    <string name="login_row_detail">Only needed for challenges with others</string>
+    <string name="login_none">Not signed in</string>
+    <string name="backup">Back up history</string>
+    <string name="reset">Clear history</string>
+    <string name="reset_q">Clear all your history?</string>
+    <string name="reset_body">All your tries and skips will be deleted for good. Your limits and rules will stay.</string>
+    <string name="reset_confirm">Clear</string>
+    <string name="cancel">Cancel</string>
+    <string name="plus_row">Restnote Plus</string>
+    <string name="error_log">Copy diagnostics</string>
+    <string name="error_log_detail">Shows when and why Restnote paused an app. Only includes limited app names and times</string>
+    <string name="error_log_copied">Copied. Paste it into your message to us.</string>
+    <string name="permission_stuck">Stopped</string>
+    <string name="offline_retry">Try again when you’re online</string>
+    <string name="app_name_mumchit">Restnote</string>
+    <string name="section_friends">Together</string>
+    <string name="visibility_title">What others can see</string>
+    <string name="visibility_heading">Choose what people\nyou’re connected with can see</string>
+    <string name="visibility_sub">No one can ever see when you opened an app or which lines you typed.</string>
+    <string name="visibility_challenge">Open counts for challenge apps only</string>
+    <string name="visibility_challenge_detail">Recommended. Hidden again when the challenge ends</string>
+    <string name="visibility_all">Open counts for all limited apps</string>
+    <string name="visibility_all_detail">They can see today’s open count for each limited app</string>
+    <string name="visibility_hidden">Nothing</string>
+    <string name="visibility_hidden_detail">No one can see your counts</string>
+    <string name="visibility_hidden_locked">Not available during a challenge</string>
+    <string name="visibility_note">People in a challenge with you always see your count for that challenge’s app. Your detailed history is never uploaded.</string>
+    <string name="visibility_challenge_short">Challenge apps only</string>
+    <string name="visibility_all_short">All apps</string>
+    <string name="visibility_hidden_short">Nothing</string>
+    <string name="section_info">About</string>
+    <string name="terms_title">Terms and policies</string>
+    <string name="terms_service">Terms of Service</string>
+    <string name="terms_privacy">Privacy Policy</string>
+    <string name="terms_open_web">Opens as a web page</string>
+    <string name="terms_note">See the effective date and past versions at the top of each document. We’ll let you know in the app 7 days before any change.</string>
+    <string name="support_title">Contact us</string>
+    <string name="faq">FAQ</string>
+    <string name="support_device">Include device info and app version</string>
+    <string name="support_device_detail">Only your phone model and Android version. Never your history</string>
+    <string name="support_mail">Email us</string>
+    <string name="support_subject">[Restnote] Question</string>
+    <string name="support_device_line">Restnote %1$s, %2$s %3$s, Android SDK %4$d</string>
+    <string name="version_now">Version %1$s</string>
+    <string name="version_check">Check for updates on Google Play</string>
+    <string name="oss_title">Open source licenses</string>
+    <string name="battery_guide_title">Battery settings</string>
+    <string name="battery_guide_heading">Keep your phone from\nclosing Restnote</string>
+    <string name="battery_guide_sub">To save battery, your phone may stop Restnote. You only need to change this once.</string>
+    <string name="battery_my_phone">My phone</string>
+    <string name="battery_steps">What to change</string>
+    <string name="brand_samsung">Samsung Galaxy</string>
+    <string name="brand_xiaomi">Xiaomi, Redmi</string>
+    <string name="brand_other">Other phones</string>
+    <string name="battery_open_app_info">Open Restnote’s app info</string>
+    <string name="battery_open_list">Open battery optimization list</string>
+    <string name="battery_guide_row">Battery settings</string>
     <string-array name="battery_steps_samsung">
-        <item>멈칫 앱 정보에서 배터리를 누르고 제한 없음을 골라요</item>
-        <item>설정 > 배터리 > 백그라운드 사용 한도에서 절전 예외 앱에 멈칫을 넣어요</item>
-        <item>같은 화면의 사용하지 않는 앱을 절전 상태로 전환이 켜져 있으면 멈칫이 그 목록에 없는지 확인해요</item>
+        <item>In Restnote’s app info, tap Battery and choose Unrestricted</item>
+        <item>Go to Settings > Battery > Background usage limits and add Restnote to the never sleeping apps list</item>
+        <item>If “Put unused apps to sleep” is on there, make sure Restnote isn’t in the sleeping lists</item>
     </string-array>
     <string-array name="battery_steps_xiaomi">
-        <item>멈칫 앱 정보에서 배터리 세이버를 누르고 제한 없음을 골라요</item>
-        <item>같은 화면에서 자동 시작을 켜요</item>
-        <item>최근 앱 화면에서 멈칫을 길게 눌러 잠금을 걸어요</item>
+        <item>In Restnote’s app info, tap Battery saver and choose No restrictions</item>
+        <item>On the same screen, turn on Autostart</item>
+        <item>Open Recents, press and hold Restnote, and tap the lock</item>
     </string-array>
     <string-array name="battery_steps_other">
-        <item>멈칫 앱 정보에서 배터리를 누르고 제한 없음이나 최적화하지 않음을 골라요</item>
-        <item>배터리 최적화 목록에서 멈칫을 찾아 최적화 안 함으로 바꿔요</item>
-        <item>절전 모드를 쓴다면 예외 앱에 멈칫을 넣어요</item>
+        <item>In Restnote’s app info, tap Battery and choose Unrestricted or Not optimized</item>
+        <item>In the battery optimization list, find Restnote and set it to Don’t optimize</item>
+        <item>If you use a power saving mode, add Restnote as an exception</item>
     </string-array>
     <string-array name="faq_q">
-        <item>멈칫 화면이 안 떠요</item>
-        <item>기록이 사라질까 걱정돼요</item>
-        <item>함께하는 사람에게 무엇이 보이나요?</item>
-        <item>구독은 어디서 해지하나요?</item>
+        <item>The pause screen doesn’t show up</item>
+        <item>Could I lose my history?</item>
+        <item>What can people I’m connected with see?</item>
+        <item>How do I cancel my subscription?</item>
     </string-array>
     <string-array name="faq_a">
-        <item>설정 > 접근성 > 설치된 앱 > 멈칫이 켜져 있는지 확인해 주세요. 켜져 있는데도 안 뜨면 한 번 껐다 켜고, 배터리 설정 안내대로 바꿔 주세요.</item>
-        <item>기록은 이 휴대폰에 저장돼요. 로그인하고 기록 백업을 켜 두면 휴대폰을 바꿔도 불러올 수 있어요.</item>
-        <item>내가 보여줄 기록에서 고른 범위의 오늘 연 횟수만 보여요. 언제 열었는지와 어떤 문장을 썼는지는 보이지 않아요.</item>
-        <item>Google Play 스토어 > 프로필 > 결제 및 정기 결제 > 정기 결제에서 해지할 수 있어요. 앱을 지워도 구독은 해지되지 않아요.</item>
+        <item>Check that Restnote is on in Settings > Accessibility. If it’s on but still not working, turn it off and on again, then follow the steps in Battery settings.</item>
+        <item>Your history is saved on this phone. Sign in and turn on backup to bring it to a new phone.</item>
+        <item>Only today’s open counts, for the apps you chose in “What others can see”. They can’t see when you opened an app or which lines you typed.</item>
+        <item>In Google Play, go to your profile > Payments &amp; subscriptions > Subscriptions. Deleting the app doesn’t cancel your subscription.</item>
     </string-array>
     <string-array name="oss_names">
         <item>Pretendard</item>
-        <item>Lucide 아이콘</item>
+        <item>Lucide icons</item>
         <item>AndroidX, Jetpack Compose</item>
-        <item>Kotlin, kotlinx 라이브러리</item>
+        <item>Kotlin and kotlinx libraries</item>
         <item>Ktor</item>
         <item>supabase-kt</item>
         <item>Firebase Android SDK</item>
         <item>Google Play Billing Library</item>
         <item>Kakao SDK for Android</item>
-        <item>네이버 아이디로 로그인 SDK</item>
+        <item>Naver Login SDK</item>
     </string-array>
     <string-array name="oss_licenses">
         <item>SIL Open Font License 1.1</item>
@@ -144,7 +144,7 @@
         <item>Apache License 2.0</item>
         <item>Apache License 2.0</item>
     </string-array>
-    <string name="marketing_title">혜택 소식 받기</string>
-    <string name="marketing_detail">새 기능과 이벤트 같은 광고성 알림이에요. 도전과 응원 알림은 이와 상관없이 받아요.</string>
-    <string name="marketing_failed">바꾸지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.</string>
+    <string name="marketing_title">News and offers</string>
+    <string name="marketing_detail">Promotional notifications about new features and events. You’ll get challenge and cheer notifications either way.</string>
+    <string name="marketing_failed">That didn’t save. Check your connection and try again.</string>
 </resources>

@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="accessibility_service_label">Restnote</string>
+    <string name="accessibility_service_description">選んだアプリを開いたときに「ひと呼吸」の画面を出すため、いま開いているアプリの名前だけを確認します。画面の内容は読み取りません。</string>
+    <string name="entry_title">%1$sを開きますか？</string>
+    <string name="time_up_title">そろそろおしまいにする？</string>
+    <string name="entry_body">ひと呼吸おいて、いま本当に開きたいか考えてみましょう。</string>
+    <string name="give_up">やめておく</string>
+    <string name="open_anyway">それでも開く</string>
+    <string name="typing_title">この文をそのまま書き写してください</string>
+    <string name="typing_done">書けました</string>
+    <string name="meditation_title">少しだけ、呼吸に集中しましょう</string>
+    <string name="seconds_left">%1$d秒</string>
+    <string name="meditation_wait">終わったら開けます</string>
+    <string name="meditation_done">開く</string>
+    <string name="time_select_title">どのくらい使いますか？</string>
+    <string name="minutes">%1$d分</string>
+    <string name="pass_toast_title">%1$s 今日%2$d回目</string>
+    <string name="pass_toast_left">あと%1$d回はそのまま開けるよ</string>
+    <string name="pass_toast_last">そのまま開けるのはこれで最後だよ</string>
+    <string name="entry_bubble">ちょっと待って！</string>
+    <string name="entry_bubble_nth">ちょっと待って！今日もう%1$d回目だよ</string>
+    <string name="entry_today">今日はやめた %1$d回、開いた %2$d回</string>
+    <string name="time_up_bubble">約束の時間だよ</string>
+    <string name="time_up_stop">ここまでにする</string>
+    <string name="time_up_more">もう少し使う（ひと呼吸から）</string>
+    <string name="emergency_link">急ぎなのですぐ開く（今日はあと%1$d回）</string>
+    <string name="emergency_used_up">今日の「急ぎ」%1$d回を使いきりました</string>
+    <string name="emergency_title">急ぎですぐ開きますか？</string>
+    <string name="emergency_body">ひと呼吸をとばして、すぐに開きます。今日使えるのは、今回を含めてあと%1$d回です。</string>
+    <string name="emergency_reason_route">道順や連絡先を確認したい</string>
+    <string name="emergency_reason_work">仕事や勉強で必要</string>
+    <string name="emergency_reason_just">なんとなく</string>
+    <string name="emergency_note">選んだ理由は、自分の記録にだけ残ります。</string>
+    <string name="emergency_open">すぐ開く</string>
+    <string name="emergency_back">前の画面に戻る</string>
+    <string name="success_title">えらい、やめられたね！</string>
+    <string name="success_body">%1$sのかわりに、いっしょに休んでくれてありがとう</string>
+    <string name="success_count">今日は%1$d回やめられました</string>
+    <string name="success_home">まもなくホーム画面に戻ります</string>
+    <string name="confirm_input">ここに入力</string>
+    <string name="confirm_no_paste">貼り付けはできません</string>
+    <string-array name="default_sentences">
+        <item>このアプリを開くかどうかは自分で決める</item>
+        <item>少し止まると、本当にやりたいことが見えてくる</item>
+        <item>今日の自分に、もう少し時間をあげよう</item>
+    </string-array>
+    <string name="cheer_from">%1$sさんの応援を書き写しましょう</string>
+    <string name="cheer_more">応援のメニュー</string>
+    <string name="cheer_hide">この応援を表示しない</string>
+    <string name="cheer_report">報告する</string>
+    <string name="cheer_hidden">この応援はもう表示されません</string>
+    <string name="cheer_reported">報告しました。この応援はもう表示されません</string>
+    <string name="pack_basic">はじめのことば</string>
+    <string name="pack_korean">韓国の名作</string>
+    <string name="pack_world">海外の名作</string>
+    <string name="pack_english">英語の名作</string>
+    <string name="pack_japanese">日本の名作</string>
+</resources>

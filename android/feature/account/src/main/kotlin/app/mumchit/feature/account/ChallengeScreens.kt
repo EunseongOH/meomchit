@@ -42,6 +42,8 @@ import app.mumchit.core.account.ApiException
 import app.mumchit.core.account.Challenge
 import app.mumchit.core.account.ChallengeRepository
 import app.mumchit.core.account.Friend
+import app.mumchit.core.account.Presets
+import app.mumchit.core.data.AppLanguage
 import app.mumchit.core.data.MumchitDatabase
 import app.mumchit.core.data.RestrictedAppEntity
 import app.mumchit.core.design.ButtonVariant
@@ -58,7 +60,6 @@ import app.mumchit.core.design.UiTextLink
 import app.mumchit.core.design.UiTopNav
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
-import kotlinx.datetime.number
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
@@ -84,6 +85,7 @@ internal fun criterionName(c: String) = stringResource(criterionRes(c))
 internal fun challengeError(e: Throwable): String = when ((e as? ApiException)?.code) {
     "TOO_MANY_CHALLENGES" -> stringResource(R.string.err_too_many)
     "CHALLENGE_EXPIRED", "ALREADY_STARTED", "REQUEST_CLOSED" -> stringResource(R.string.err_closed)
+    "PRESET_ONLY" -> stringResource(R.string.err_preset_only)
     "GOAL_REQUIRED" -> stringResource(R.string.err_goal)
     "GROUP_FULL" -> stringResource(R.string.err_full)
     "APP_MUST_MATCH" -> stringResource(R.string.err_same_app)
@@ -93,14 +95,14 @@ internal fun challengeError(e: Throwable): String = when ((e as? ApiException)?.
     else -> stringResource(R.string.offline)
 }
 
-/** 날짜 범위 "12월 20일(일)부터 26일(토)까지" */
+/** 날짜 범위 "12월 20일 (일)부터 26일 (토)까지". 한국어와 일본어는 같은 달이면 뒤에는 날만 써요. */
 @Composable
 internal fun rangeText(first: LocalDate?, days: Int): String {
     if (first == null) return stringResource(R.string.range_after_accept, days)
     val last = first.plus(DatePeriod(days = days - 1))
-    val names = stringArrayResource(R.array.weekday_short)
-    return stringResource(R.string.range, first.month.number, first.day, names[first.dayOfWeek.ordinal],
-        last.day, names[last.dayOfWeek.ordinal])
+    val context = LocalContext.current
+    val short = first.month == last.month && AppLanguage.of(context) != AppLanguage.ENGLISH
+    return stringResource(R.string.range, AppLanguage.date(context, "MMMEd", first), AppLanguage.date(context, if (short) "Ed" else "MMMEd", last))
 }
 
 /**
@@ -162,11 +164,12 @@ fun ChallengeCreateScreen(friend: Friend?, onBack: () -> Unit, onCreated: (Strin
                 Gap(16)
                 Label(stringResource(R.string.create_bet))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    stringArrayResource(R.array.bet_presets).forEach { b ->
+                    Presets.BET.all(context).forEach { b ->
                         FilterChip(selected = bet == b, onClick = { bet = if (bet == b) "" else b }, label = { Text(b) }, colors = chipColors)
                     }
                 }
-                OutlinedTextField(bet, { if (it.length <= BET_MAX) bet = it }, Modifier.fillMaxWidth(), singleLine = true,
+                // 일본판은 준비된 내기만 골라요.
+                if (!AppLanguage.isJapanese(context)) OutlinedTextField(bet, { if (it.length <= BET_MAX) bet = it }, Modifier.fillMaxWidth(), singleLine = true,
                     placeholder = { Text(stringResource(R.string.bet_placeholder)) })
                 Gap(8)
                 Text(stringResource(R.string.bet_note), fontSize = 13.sp, color = MumchitColors.FgTertiary)

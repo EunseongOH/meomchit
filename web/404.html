@@ -79,7 +79,7 @@
       var name = p.inviter_nickname || '멈칫 사용자';
       if (p.kind === 'challenge') {
         $('title').textContent = name + '님이 ' + p.days + '일 도전을 보냈어요';
-        $('line').textContent = p.app_label + ' 덜 열기' + (p.bet ? ', 진 사람이 ' + p.bet : '');
+        $('line').textContent = p.app_label + ' 덜 열기' + (p.bet && p.bet.indexOf('preset:') !== 0 ? ', 진 사람이 ' + p.bet : '');
         $('facts').hidden = false;
         fact('기간', p.days + '일, 받은 다음 날부터');
         fact('이기는 기준', CRIT[p.criterion] || '');

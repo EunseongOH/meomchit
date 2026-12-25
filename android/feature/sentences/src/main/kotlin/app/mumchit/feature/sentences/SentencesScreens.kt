@@ -2,6 +2,7 @@ package app.mumchit.feature.sentences
 
 import androidx.compose.foundation.layout.width
 
+import app.mumchit.core.data.AppLanguage
 import kotlinx.coroutines.flow.first
 
 import app.mumchit.core.design.MumchitSheet
@@ -81,7 +82,7 @@ import kotlinx.coroutines.launch
 private fun appsLine(s: SentenceEntity, apps: List<RestrictedAppEntity>): String {
     if (s.pkgs == null) return stringResource(R.string.all_apps)
     val labels = s.pkgList.mapNotNull { p -> apps.firstOrNull { it.pkg == p }?.label }
-    return labels.ifEmpty { listOf(stringResource(R.string.all_apps)) }.joinToString(", ")
+    return AppLanguage.join(LocalContext.current, labels.ifEmpty { listOf(stringResource(R.string.all_apps)) })
 }
 
 /** 연달아 눌러도 안내가 쌓이지 않게, 떠 있던 것을 닫고 보여줘요. */
@@ -103,7 +104,7 @@ fun SentencesScreen(onAll: () -> Unit, onWrite: () -> Unit, onEdit: (String) -> 
     val mine by db.sentences().observeAll().collectAsState(initial = emptyList())
     val apps by db.restrictedApps().observeAll().collectAsState(initial = emptyList())
     val settings by store.settings.collectAsState(initial = null)
-    val on = SentencePackId.enabled(settings?.sentencePacks, apps)
+    val on = SentencePackId.enabled(settings?.sentencePacks, apps, AppLanguage.of(context))
     val keepOne = stringResource(R.string.keep_one)
     val limitMsg = gate.limitOf(Feature.SENTENCES)?.let { stringResource(R.string.limit_note, it) }
 
@@ -147,12 +148,13 @@ fun SentencesScreen(onAll: () -> Unit, onWrite: () -> Unit, onEdit: (String) -> 
                 Text(stringResource(R.string.packs), fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 16.dp))
                 Text(stringResource(R.string.packs_detail), fontSize = 13.sp, color = MumchitColors.FgTertiary, modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp))
                 Gap(4)
-                SentencePackId.entries.forEach { id ->
-                    if (id == SentencePackId.KOREAN) {
+                val language = AppLanguage.of(context)
+                SentencePackId.available(language).forEachIndexed { i, id ->
+                    if (i == 1) {
                         Text(stringResource(R.string.packs_books), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MumchitColors.FgSecondary,
                             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 2.dp))
                     }
-                    if (id != SentencePackId.ENGLISH || id in on || gate.check(Feature.ENGLISH_SENTENCES) == GateResult.Allowed) {
+                    if (id != SentencePackId.ENGLISH || id in on || id in SentencePackId.defaults(language) || gate.check(Feature.ENGLISH_SENTENCES) == GateResult.Allowed) {
                         SentenceRow(stringResource(id.nameRes), stringResource(id.quoteRes), id in on, bold = true, onClick = { onPack(id) }, onToggle = {
                             scope.launch {
                                 if (id in on && !SentenceRules.canTurnOff(mine, on)) snackbar.showOnce(keepOne)
@@ -217,6 +219,7 @@ private val SentencePackId.quoteRes: Int get() = when (this) {
     SentencePackId.BASIC -> R.string.pack_basic_quote
     SentencePackId.KOREAN -> R.string.pack_korean_quote
     SentencePackId.WORLD -> R.string.pack_world_quote
+    SentencePackId.JAPANESE -> R.string.pack_japanese_quote
     SentencePackId.ENGLISH -> R.string.pack_english_quote
 }
 
@@ -224,6 +227,7 @@ private val SentencePackId.detailRes: Int get() = when (this) {
     SentencePackId.BASIC -> R.string.pack_basic_detail
     SentencePackId.KOREAN -> R.string.pack_korean_detail
     SentencePackId.WORLD -> R.string.pack_world_detail
+    SentencePackId.JAPANESE -> R.string.pack_japanese_detail
     SentencePackId.ENGLISH -> R.string.pack_english_detail
 }
 
@@ -256,7 +260,7 @@ fun MySentencesScreen(onBack: () -> Unit, onWrite: () -> Unit, onEdit: (String) 
             list.forEach { db.sentences().delete(it.id) }
             val left = db.sentences().observeAll().first()
             val before = store.settings.first().sentencePacks
-            val none = SentencePackId.enabled(before, apps).isEmpty() && left.none { it.enabled }
+            val none = SentencePackId.enabled(before, apps, AppLanguage.of(context)).isEmpty() && left.none { it.enabled }
             if (none) store.setSentencePacks(setOf(SentencePackId.BASIC.key))
             val msg = if (list.size == 1) deletedMsg else deletedN.format(list.size)
             val r = snackbar.showSnackbar(msg, actionLabel = undo, duration = SnackbarDuration.Short)
@@ -327,7 +331,7 @@ fun MySentencesScreen(onBack: () -> Unit, onWrite: () -> Unit, onEdit: (String) 
                     modifier = Modifier.fillMaxWidth().clickable(enabled = canTurnOn) {
                         menuFor = null
                         scope.launch {
-                            if (s.enabled && !SentenceRules.canTurnOff(mine, SentencePackId.enabled(settings.sentencePacks, apps))) snackbar.showOnce(keepOne)
+                            if (s.enabled && !SentenceRules.canTurnOff(mine, SentencePackId.enabled(settings.sentencePacks, apps, AppLanguage.of(context)))) snackbar.showOnce(keepOne)
                             else db.sentences().upsert(s.copy(enabled = !s.enabled))
                         }
                     }.padding(16.dp),
@@ -354,7 +358,7 @@ fun PackDetailScreen(pack: SentencePackId, onBack: () -> Unit) {
     val mine by db.sentences().observeAll().collectAsState(initial = emptyList())
     val apps by db.restrictedApps().observeAll().collectAsState(initial = emptyList())
     val settings by store.settings.collectAsState(initial = Settings())
-    val enabled = SentencePackId.enabled(settings.sentencePacks, apps)
+    val enabled = SentencePackId.enabled(settings.sentencePacks, apps, AppLanguage.of(context))
     val on = pack in enabled
     val without = apps.count { pack in it.packsOffSet }
     val showText = when {
@@ -365,8 +369,8 @@ fun PackDetailScreen(pack: SentencePackId, onBack: () -> Unit) {
     }
     val keepOne = stringResource(R.string.keep_one)
 
-    // 작가 고르기는 한국 고전에만 있어요. 다른 모음은 작가가 많고 한 명당 한두 문장이라 고르는 의미가 적어요.
-    val filters = remember(pack) { if (pack == SentencePackId.KOREAN) AuthorFilter.of(sentences) else emptyList() }
+    // 작가 고르기는 한국 고전과 일본 고전에만 있어요. 다른 모음은 작가가 많고 한 명당 한두 문장이라 고르는 의미가 적어요.
+    val filters = remember(pack) { if (pack == SentencePackId.KOREAN || pack == SentencePackId.JAPANESE) AuthorFilter.of(sentences) else emptyList() }
     var filter by remember(pack) { mutableStateOf<AuthorFilter?>(null) }
     val groups = remember(pack, filter) { sentences.filter { filter?.matches(it) ?: true }.groupBy { it.author } }
 

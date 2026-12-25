@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import app.mumchit.core.data.AppLanguage
 import app.mumchit.core.data.AttemptEntity
 import app.mumchit.core.data.EntitlementRepository
 import app.mumchit.core.data.MumchitDatabase
@@ -39,9 +40,6 @@ import app.mumchit.core.design.UiSectionDivider
 import app.mumchit.core.design.UiTopNav
 import app.mumchit.core.model.entitlement.Feature
 import app.mumchit.engine.EngineRuntime
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
@@ -67,7 +65,6 @@ fun AppHistoryScreen(pkg: String, onBack: () -> Unit, onPlus: () -> Unit) {
     }
     val opened = attempts.count { it.outcome in Outcomes.OPENED }
     val gaveUp = attempts.count { it.outcome == "GAVE_UP" }
-    val time = SimpleDateFormat("a h:mm", Locale.KOREAN)
 
     Column(Modifier.fillMaxSize()) {
         UiTopNav(onBack = onBack, title = app?.label ?: "")
@@ -109,7 +106,7 @@ fun AppHistoryScreen(pkg: String, onBack: () -> Unit, onPlus: () -> Unit) {
                 }
                 list.forEach { a ->
                     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(time.format(Date(a.startedAt)), Modifier.width(76.dp), fontSize = MumchitType.Caption1, color = MumchitColors.FgSecondary)
+                        Text(AppLanguage.time(context, a.startedAt), Modifier.width(76.dp), fontSize = MumchitType.Caption1, color = MumchitColors.FgSecondary)
                         Text(stringResource(outcomeLabel(a.outcome)), fontSize = MumchitType.Body2,
                             color = if (a.outcome == "GAVE_UP") MumchitColors.SkyText else MumchitColors.Fg,
                             fontWeight = if (a.outcome == "GAVE_UP") FontWeight.Bold else FontWeight.Normal)
@@ -133,8 +130,7 @@ private fun Stat(label: String, value: String, modifier: Modifier) {
 @Composable
 private fun dayLabel(key: String): String {
     val d = runCatching { LocalDate.parse(key) }.getOrNull() ?: return key
-    val names = listOf(R.string.mon, R.string.tue, R.string.wed, R.string.thu, R.string.fri, R.string.sat, R.string.sun)
-    return stringResource(R.string.history_day_label, d.month.ordinal + 1, d.day, stringResource(names[d.dayOfWeek.ordinal]))
+    return AppLanguage.date(LocalContext.current, "MMMEd", d)
 }
 
 private fun outcomeLabel(outcome: String): Int = when (outcome) {

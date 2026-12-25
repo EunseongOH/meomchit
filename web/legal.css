@@ -2,6 +2,7 @@
 :root { --fg:#1a1c20; --fg2:#555d6d; --fg3:#868b94; --line:#e9ebee; --bg2:#f7f8f9; }
 * { box-sizing: border-box; }
 body { margin:0; font-family:'Pretendard Variable', Pretendard, 'Noto Sans KR', system-ui, sans-serif; color:var(--fg); background:#fff; }
+html:lang(ja) body { font-family:'Hiragino Sans', 'Noto Sans JP', system-ui, sans-serif; }
 main { max-width:720px; margin:0 auto; padding:32px 20px 64px; }
 .brand { font-weight:700; font-size:20px; text-decoration:none; color:var(--fg); }
 h1 { font-size:26px; line-height:34px; margin:32px 0 6px; }
@@ -15,4 +16,5 @@ table { border-collapse:collapse; width:100%; font-size:14px; line-height:21px; 
 th, td { border:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top; color:var(--fg2); }
 th { background:var(--bg2); color:var(--fg); font-weight:600; }
 nav.links { margin-top:40px; font-size:14px; }
-nav.links a { color:var(--fg2); margin-right:16px; }
+th[scope=row] { width:34%; }
+nav.links a { color:var(--fg2); margin-right:16px; display:inline-block; }

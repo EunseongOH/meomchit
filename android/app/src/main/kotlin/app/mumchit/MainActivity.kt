@@ -1,5 +1,6 @@
 package app.mumchit
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.compose.runtime.LaunchedEffect
@@ -39,10 +40,12 @@ import app.mumchit.feature.account.DataExportScreen
 import app.mumchit.feature.account.DeleteAccountScreen
 import app.mumchit.feature.account.DeleteDoneScreen
 import app.mumchit.feature.account.Billing
+import app.mumchit.feature.account.Push
 import app.mumchit.feature.account.FriendsTab
 import app.mumchit.feature.account.NicknameEditScreen
 import app.mumchit.feature.account.PaywallScreen
 import app.mumchit.feature.apps.KeepAppsScreen
+import app.mumchit.core.data.AppLocale
 import app.mumchit.core.data.EntitlementRepository
 import app.mumchit.core.data.MumchitDatabase
 import app.mumchit.core.data.Overflow
@@ -80,6 +83,11 @@ class MainActivity : ComponentActivity() {
     /** 초대 링크로 열리면 올라가요. 친구 탭으로 옮겨요. */
     private val inviteSignal = mutableIntStateOf(0)
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase)
+        AppLocale.configFor(newBase)?.let(::applyOverrideConfiguration)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // 흰 배경에 맞춰 상태 표시줄 아이콘을 어둡게 해요.
@@ -88,6 +96,9 @@ class MainActivity : ComponentActivity() {
         handleInvite(intent)
         Referrer.check(this) { code -> savePendingInvite(code) }
         Billing.get(this).restore()
+        // 언어를 바꾸면 이 화면을 새로 만들어요. 알림 이름과 서버에 둔 언어도 이때 맞춰요.
+        Push.createChannels(applicationContext)
+        lifecycleScope.launch { runCatching { AccountRepository.get(this@MainActivity).syncLanguage() } }
         setContent { MumchitTheme { MumchitRoot(inviteSignal.intValue) } }
     }
 

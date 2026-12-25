@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">設定</string>
+    <string name="battery_title">やすみんが眠ってしまうかも</string>
+    <string name="battery_body">電池の最適化をオフにしてください。オンのままだと、スマホがRestnoteを止めることがあります。</string>
+    <string name="battery_fix">設定する</string>
+    <string name="section_limit">制限</string>
+    <string name="strict">きびしめモード</string>
+    <string name="strict_detail">ルールをゆるめる、一時停止する、アプリを外すときにも文を書き写します</string>
+    <string name="day_start">一日の始まり</string>
+    <string name="day_start_detail">この時刻に回数が0に戻ります</string>
+    <string name="day_start_desc">今日の回数とチャレンジの記録は、この時刻に切り替わります</string>
+    <string name="emergency">急ぎのときの「すぐ開く」</string>
+    <string name="emergency_detail">全アプリ合わせて1日%1$d回</string>
+    <string name="emergency_desc">ひと呼吸をとばして開ける回数です。チャレンジ中のアプリでは、開いた回数に入ります</string>
+    <string name="emergency_none">使わない</string>
+    <string name="emergency_n">1日%1$d回</string>
+    <string name="midnight">午前0時</string>
+    <string name="am_hour">午前%1$d時</string>
+    <string name="am_hour_half">午前%1$d時30分</string>
+    <string name="midnight_half">午前0時30分</string>
+    <string name="day_start_custom">時刻を指定</string>
+    <string name="day_start_custom_detail">30分単位で合わせます</string>
+    <string name="step_earlier">30分早く</string>
+    <string name="step_later">30分遅く</string>
+    <string name="section_etc">その他</string>
+    <string name="permission">権限の状態</string>
+    <string name="permission_ok">オン</string>
+    <string name="permission_off">ユーザー補助がオフ</string>
+    <string name="version">バージョン情報</string>
+    <string name="save">保存</string>
+    <string name="strict_off_title">きびしめモードをオフにする</string>
+    <string name="strict_off_body">下の文を書き写すと、きびしめモードがオフになります。</string>
+    <string name="strict_off_sentence">きびしめモードをオフにして、これからは自分でルールを守ります。</string>
+    <string name="strict_off_confirm">オフにする</string>
+    <string name="section_account">アカウント</string>
+    <string name="account_row">ログイン中のアカウント</string>
+    <string name="login_row">ログイン</string>
+    <string name="login_row_detail">だれかといっしょに使うときだけ必要です</string>
+    <string name="login_none">未ログイン</string>
+    <string name="backup">記録のバックアップ</string>
+    <string name="reset">記録を消去</string>
+    <string name="reset_q">記録をすべて消去しますか？</string>
+    <string name="reset_body">これまでの記録がすべて消え、元に戻せません。制限のルールはそのまま残ります。</string>
+    <string name="reset_confirm">消去する</string>
+    <string name="cancel">キャンセル</string>
+    <string name="plus_row">Restnote Plus</string>
+    <string name="error_log">診断記録をコピー</string>
+    <string name="error_log_detail">Restnoteがいつ、どう判断したかの記録です。制限したアプリの名前と時刻だけが入ります</string>
+    <string name="error_log_copied">コピーしました。貼り付けて送ってください。</string>
+    <string name="permission_stuck">停止中</string>
+    <string name="offline_retry">インターネットにつながってから、もう一度お試しください</string>
+    <string name="app_name_mumchit">Restnote</string>
+    <string name="section_friends">いっしょに</string>
+    <string name="visibility_title">見せる記録</string>
+    <string name="visibility_heading">つながっている人に\n見せるものを選びます</string>
+    <string name="visibility_sub">いつ開いたか、どんな文を書き写したかは、だれにも見えません。</string>
+    <string name="visibility_challenge">チャレンジ中のアプリの回数だけ</string>
+    <string name="visibility_challenge_detail">おすすめ。終わると見えなくなります</string>
+    <string name="visibility_all">制限中のすべてのアプリの回数</string>
+    <string name="visibility_all_detail">制限中のアプリを今日開いた回数が見えます</string>
+    <string name="visibility_hidden">見せない</string>
+    <string name="visibility_hidden_detail">だれにも見えません</string>
+    <string name="visibility_hidden_locked">チャレンジ中は選べません</string>
+    <string name="visibility_note">チャレンジの相手には、この設定に関係なく対象アプリの回数が見えます。くわしい記録はサーバーに送りません。</string>
+    <string name="visibility_challenge_short">チャレンジ中のみ</string>
+    <string name="visibility_all_short">すべてのアプリ</string>
+    <string name="visibility_hidden_short">見せない</string>
+    <string name="section_info">情報</string>
+    <string name="terms_title">規約とポリシー</string>
+    <string name="terms_service">利用規約</string>
+    <string name="terms_privacy">プライバシーポリシー</string>
+    <string name="terms_open_web">ウェブページで開きます</string>
+    <string name="terms_note">各文書の上部で、施行日と以前の版を確認できます。変更するときは、施行の7日前にアプリでお知らせします。</string>
+    <string name="support_title">お問い合わせ</string>
+    <string name="faq">よくある質問</string>
+    <string name="support_device">端末情報とアプリのバージョンを送る</string>
+    <string name="support_device_detail">送るのは機種名とAndroidのバージョンだけです。記録は送りません</string>
+    <string name="support_mail">メールで問い合わせる</string>
+    <string name="support_subject">[Restnote] お問い合わせ</string>
+    <string name="support_device_line">Restnote %1$s, %2$s %3$s, Android SDK %4$d</string>
+    <string name="version_now">現在のバージョン %1$s</string>
+    <string name="version_check">Google Playで最新版を確認する</string>
+    <string name="oss_title">オープンソースライセンス</string>
+    <string name="battery_guide_title">電池の設定</string>
+    <string name="battery_guide_heading">スマホがRestnoteを\n止めないようにしましょう</string>
+    <string name="battery_guide_sub">電池を節約するために、スマホがRestnoteを止めることがあります。次の順に、一度だけ変更してください。</string>
+    <string name="battery_my_phone">使っているスマホ</string>
+    <string name="battery_steps">変更のしかた</string>
+    <string name="brand_samsung">Samsung Galaxy</string>
+    <string name="brand_xiaomi">Xiaomi、Redmi</string>
+    <string name="brand_other">その他のスマホ</string>
+    <string name="battery_open_app_info">Restnoteのアプリ情報を開く</string>
+    <string name="battery_open_list">電池の最適化の一覧を開く</string>
+    <string name="battery_guide_row">電池の設定</string>
+    <string-array name="battery_steps_samsung">
+        <item>Restnoteのアプリ情報で「バッテリー」をタップし、「制限なし」を選びます</item>
+        <item>設定 > バッテリー > バックグラウンドでの使用を制限 で、スリープさせないアプリの一覧にRestnoteを追加します</item>
+        <item>同じ画面で未使用アプリをスリープさせる設定がオンなら、スリープ中の一覧にRestnoteがないか確認します</item>
+    </string-array>
+    <string-array name="battery_steps_xiaomi">
+        <item>Restnoteのアプリ情報で「バッテリーセーバー」をタップし、「制限なし」を選びます</item>
+        <item>同じ画面で「自動起動」をオンにします</item>
+        <item>最近使ったアプリの画面でRestnoteを長押しし、ロックします</item>
+    </string-array>
+    <string-array name="battery_steps_other">
+        <item>Restnoteのアプリ情報で「バッテリー」をタップし、「制限なし」か「最適化しない」を選びます</item>
+        <item>電池の最適化の一覧でRestnoteを探し、「最適化しない」に変えます</item>
+        <item>省電力モードを使うときは、例外のアプリにRestnoteを追加します</item>
+    </string-array>
+    <string-array name="faq_q">
+        <item>「ひと呼吸」の画面が出ません</item>
+        <item>記録が消えないか心配です</item>
+        <item>つながっている人には何が見えますか？</item>
+        <item>定期購入はどこで解約できますか？</item>
+    </string-array>
+    <string-array name="faq_a">
+        <item>設定 > ユーザー補助 でRestnoteがオンか確認してください。オンなのに出ないときは、一度オフにしてからオンにし、「電池の設定」の手順どおりに変更してください。</item>
+        <item>記録はこのスマホに保存されます。ログインして記録のバックアップをオンにすると、機種変更しても引き継げます。</item>
+        <item>「見せる記録」で選んだ範囲の、今日開いた回数だけです。いつ開いたか、どんな文を書き写したかは見えません。</item>
+        <item>Google Play > プロフィール > お支払いと定期購入 > 定期購入 で解約できます。アプリを削除しても、定期購入は解約されません。</item>
+    </string-array>
+    <string-array name="oss_names">
+        <item>Pretendard</item>
+        <item>Lucideアイコン</item>
+        <item>AndroidX, Jetpack Compose</item>
+        <item>Kotlin、kotlinxライブラリ</item>
+        <item>Ktor</item>
+        <item>supabase-kt</item>
+        <item>Firebase Android SDK</item>
+        <item>Google Play Billing Library</item>
+        <item>Kakao SDK for Android</item>
+        <item>NAVERログインSDK</item>
+    </string-array>
+    <string-array name="oss_licenses">
+        <item>SIL Open Font License 1.1</item>
+        <item>ISC License</item>
+        <item>Apache License 2.0</item>
+        <item>Apache License 2.0</item>
+        <item>Apache License 2.0</item>
+        <item>MIT License</item>
+        <item>Apache License 2.0</item>
+        <item>Android Software Development Kit License</item>
+        <item>Apache License 2.0</item>
+        <item>Apache License 2.0</item>
+    </string-array>
+    <string name="marketing_title">お知らせとお得な情報</string>
+    <string name="marketing_detail">新機能やイベントなどの宣伝の通知です。チャレンジや応援の通知は、この設定に関係なく届きます。</string>
+    <string name="marketing_failed">変更できませんでした。接続を確認して、もう一度お試しください。</string>
+</resources>

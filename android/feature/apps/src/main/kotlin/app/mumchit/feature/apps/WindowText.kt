@@ -1,6 +1,7 @@
 package app.mumchit.feature.apps
 
 import android.content.Context
+import app.mumchit.core.data.AppLanguage
 import app.mumchit.core.model.TimeWindow
 
 /** 시간대 표시 문구. "평일 오후 10:00 ~ 오전 7:00" */
@@ -17,12 +18,7 @@ object WindowText {
         return (1..7).filter { days and (1 shl (it - 1)) != 0 }.joinToString(" ") { names[it - 1] }
     }
 
-    fun time(context: Context, minute: Int): String {
-        val h = minute / 60 % 24
-        val m = minute % 60
-        val h12 = if (h % 12 == 0) 12 else h % 12
-        return context.getString(if (h < 12) R.string.time_am else R.string.time_pm, h12, m)
-    }
+    fun time(context: Context, minute: Int): String = AppLanguage.timeOfDay(context, minute)
 
     fun title(context: Context, w: TimeWindow): String =
         if (w.allDay) context.getString(R.string.window_all_day, days(context, w.days))

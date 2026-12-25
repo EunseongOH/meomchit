@@ -11,6 +11,6 @@ Deno.serve(handler("cheer-send", async ({ userId, admin, body }) => {
   const { data, error } = await admin.rpc("cheer_send", {
     p_user: userId, p_to: to, p_text: text, p_challenge: body.challenge_id ?? null,
   });
-  sqlError(error, { FRIEND_REQUIRED: 403, CHEER_LIMIT: 429 });
+  sqlError(error, { FRIEND_REQUIRED: 403, CHEER_LIMIT: 429, PRESET_ONLY: 409 });
   return { cheer_id: data };
 }));

@@ -1,5 +1,6 @@
-// 내 설정 올리기: 공개 범위, 하루 시작 시간, 시간대, 혜택 소식(광고성 알림) 수신 동의. 기능 명세 7.3, 6.2, API PUT /me/settings.
+// 내 설정 올리기: 공개 범위, 하루 시작 시간, 시간대, 앱 언어, 혜택 소식(광고성 알림) 수신 동의. 기능 명세 7.3, 6.2, API PUT /me/settings.
 import { ApiError, handler } from "../_shared/http.ts";
+import { appLang } from "../_shared/lang.ts";
 
 const VISIBILITY = ["challenge_only", "all_apps", "hidden"];
 
@@ -28,6 +29,11 @@ Deno.serve(handler("settings-update", async ({ userId, admin, body }) => {
     const tz = String(body.tz);
     if (tz.length < 1 || tz.length > 64) throw new ApiError("BAD_REQUEST", 400, { field: "tz" });
     patch.tz = tz;
+  }
+  if (body.lang !== undefined) {
+    const lang = appLang(body.lang);
+    if (!lang) throw new ApiError("BAD_REQUEST", 400, { field: "lang" });
+    patch.lang = lang;
   }
   // 혜택 소식 받기: 켜고 끈 기록을 남겨요(정보통신망법 제50조, 동의와 철회 모두 기록).
   let marketing: boolean | undefined;

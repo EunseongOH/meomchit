@@ -25,8 +25,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.mumchit.core.data.AppLanguage
 import app.mumchit.core.data.EntitlementRepository
 import app.mumchit.core.design.Gap
+import app.mumchit.core.design.LegalDoc
+import app.mumchit.core.design.LegalDocScreen
 import app.mumchit.core.design.Mascot
 import app.mumchit.core.design.Mood
 import app.mumchit.core.design.MumchitColors
@@ -72,6 +75,11 @@ fun PaywallScreen(onBack: () -> Unit) {
             }
         }
     }
+    var seller by remember { mutableStateOf(false) }
+    if (seller) {
+        LegalDocScreen(LegalDoc.Commerce) { seller = false }
+        return
+    }
     if (done) {
         PlusWelcomeScreen(picked, onBack)
         return
@@ -116,10 +124,12 @@ fun PaywallScreen(onBack: () -> Unit) {
                 if (p != null) { error = null; billing.buy(activity, p) }
             }, enabled = p != null)
             if (p?.freeTrial == true) Text(stringResource(R.string.plus_trial_note, p.product.trialDays), fontSize = 12.sp, color = MumchitColors.FgTertiary, textAlign = TextAlign.Center)
-            Text(stringResource(R.string.plus_managed), fontSize = 12.sp, color = MumchitColors.FgTertiary)
+            Text(stringResource(R.string.plus_managed), fontSize = 12.sp, color = MumchitColors.FgTertiary, textAlign = TextAlign.Center)
             UiTextLink(stringResource(R.string.plus_manage), {
                 runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/account/subscriptions")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             })
+            // 일본에서는 사기 전에 판매자와 판매 조건을 볼 수 있어야 해요(특정상거래법)
+            if (AppLanguage.of(context) == AppLanguage.JAPANESE) UiTextLink(stringResource(app.mumchit.core.design.R.string.legal_commerce), { seller = true })
         }
     }
 }
@@ -147,7 +157,7 @@ fun SubscriptionManageScreen(onBack: () -> Unit) {
     val entitlements by remember { EntitlementRepository.get(context).current }.collectAsState()
     val until = entitlements.validUntil?.let { runCatching { kotlin.time.Instant.parse(it) }.getOrNull() }
     val date = until?.let {
-        java.text.SimpleDateFormat(stringResource(R.string.sub_date_pattern), java.util.Locale.KOREAN).format(java.util.Date(it.toEpochMilliseconds()))
+        AppLanguage.format(context, "yMMMd", java.util.Date(it.toEpochMilliseconds()))
     }
     var restored by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {

@@ -32,6 +32,7 @@ import app.mumchit.core.account.ApiException
 import app.mumchit.core.account.Challenge
 import app.mumchit.core.account.ChallengeRepository
 import app.mumchit.core.account.UnlockRequest
+import app.mumchit.core.data.AppLanguage
 import app.mumchit.core.design.ButtonVariant
 import app.mumchit.core.design.Gap
 import app.mumchit.core.design.MumchitColors
@@ -41,9 +42,6 @@ import app.mumchit.core.design.UiCallout
 import app.mumchit.core.design.UiSelectCard
 import app.mumchit.core.design.UiTopNav
 import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 private const val REASON_MAX = 40
 private val DURATIONS = listOf("1h" to R.string.dur_1h, "today" to R.string.dur_today, "until_end" to R.string.dur_end)
@@ -61,6 +59,7 @@ private fun UnlockRequestScreen(challenges: List<Challenge>, myId: String, onBac
     var error by remember { mutableStateOf<String?>(null) }
     val pending = stringResource(R.string.err_request_pending)
     val cooldown = stringResource(R.string.err_request_cooldown)
+    val noReason = stringResource(R.string.err_unlock_reason)
     val offline = stringResource(R.string.offline)
     val label = me?.appLabel ?: me?.app.orEmpty()
     Column(Modifier.fillMaxSize()) {
@@ -80,14 +79,15 @@ private fun UnlockRequestScreen(challenges: List<Challenge>, myId: String, onBac
                     challenges.forEach { c ->
                         val others = voters(c, myId)
                         Card {
-                            Text(others.map { stringResource(R.string.name_nim, it.nickname) }.joinToString(", "), fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                            Text(others.map { stringResource(R.string.name_nim, it.nickname) }.let { AppLanguage.join(context, it) }, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                             if (others.size > 1) Text(stringResource(R.string.unlock_need_n, others.size, others.size / 2 + 1), fontSize = 13.sp, color = MumchitColors.FgSecondary)
                         }
                     }
                 }
                 Gap(8)
                 DURATIONS.forEach { (key, res) -> UiSelectCard(stringResource(res), { duration = key }, on = duration == key, mode = SelectMode.RADIO) }
-                OutlinedTextField(reason, { if (it.length <= REASON_MAX) reason = it }, Modifier.fillMaxWidth(), singleLine = true,
+                // 일본판은 이유를 글로 보내지 않아요.
+                if (!AppLanguage.isJapanese(context)) OutlinedTextField(reason, { if (it.length <= REASON_MAX) reason = it }, Modifier.fillMaxWidth(), singleLine = true,
                     placeholder = { Text(stringResource(R.string.unlock_reason, REASON_MAX)) })
                 UiCallout(null, stringResource(R.string.unlock_counts))
                 error?.let { Text(it, fontSize = 13.sp, color = MumchitColors.CriticalText) }
@@ -101,7 +101,7 @@ private fun UnlockRequestScreen(challenges: List<Challenge>, myId: String, onBac
                     try {
                         repo.requestUnlock(challenges.first().id, app, duration, reason.trim().ifEmpty { null }); onSent()
                     } catch (e: ApiException) {
-                        error = when (e.code) { "REQUEST_PENDING" -> pending; "REQUEST_COOLDOWN" -> cooldown; else -> offline }
+                        error = when (e.code) { "REQUEST_PENDING" -> pending; "REQUEST_COOLDOWN" -> cooldown; "PRESET_ONLY" -> noReason; else -> offline }
                     } catch (_: Exception) {
                         error = offline
                     } finally {
@@ -129,7 +129,6 @@ fun UnlockCards(challenge: Challenge, myId: String, refreshKey: Int, onRequest: 
     val closed = stringResource(R.string.err_closed)
     LaunchedEffect(refreshKey, reload) { runCatching { repo.unlockRequests() }.onSuccess { list = it } }
     val names = challenge.members.associate { it.userId to it.nickname }
-    val fmt = SimpleDateFormat("M월 d일 a h:mm", Locale.KOREAN)
     val now = System.currentTimeMillis()
     val here = list.filter { it.challengeId == challenge.id }
     val mine = here.filter { it.requester == myId }
@@ -162,14 +161,14 @@ fun UnlockCards(challenge: Challenge, myId: String, refreshKey: Int, onRequest: 
         }
         when {
             granted != null -> Card {
-                Text(stringResource(R.string.granted_until, fmt.format(Date(granted.grantUntil!!.toEpochMilliseconds()))), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.granted_until, AppLanguage.dateTime(context, granted.grantUntil!!.toEpochMilliseconds())), fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 Text(stringResource(R.string.unlock_counts), fontSize = 13.sp, color = MumchitColors.FgTertiary)
             }
             waiting != null -> Card {
                 Text(stringResource(R.string.waiting_head), fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 if (waiting.challengeId != challenge.id || pendingAsks.count { it.askId == waiting.askId } > 1)
                     Text(stringResource(R.string.waiting_other), fontSize = 13.sp, lineHeight = 19.sp, color = MumchitColors.FgSecondary)
-                Text(stringResource(R.string.waiting_until, fmt.format(Date(waiting.expiresAt.toEpochMilliseconds()))), fontSize = 13.sp, color = MumchitColors.FgTertiary)
+                Text(stringResource(R.string.waiting_until, AppLanguage.dateTime(context, waiting.expiresAt.toEpochMilliseconds())), fontSize = 13.sp, color = MumchitColors.FgTertiary)
                 UiButton(stringResource(R.string.cancel_request), {
                     scope.launch { runCatching { repo.cancelUnlock(waiting.id) }.onSuccess { reload++ }.onFailure { error = offline } }
                 }, variant = ButtonVariant.GHOST, large = false)

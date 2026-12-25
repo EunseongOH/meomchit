@@ -37,7 +37,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -51,7 +50,9 @@ import app.mumchit.core.account.ChallengeRepository
 import app.mumchit.core.account.Friend
 import app.mumchit.core.account.GuardianTodo
 import app.mumchit.core.account.InvitePreview
+import app.mumchit.core.account.Presets
 import app.mumchit.core.account.SocialRepository
+import app.mumchit.core.data.AppLanguage
 import app.mumchit.core.design.ButtonVariant
 import app.mumchit.core.design.Gap
 import app.mumchit.core.design.MIcon
@@ -118,7 +119,8 @@ fun FriendsHomeScreen(actions: FriendsHomeActions, refreshKey: Int = 0, notice: 
                 Gap(4)
                 Text(stringResource(if (alone) R.string.invite_card_body_first else R.string.invite_card_body), fontSize = 13.sp, lineHeight = 19.sp, color = MumchitColors.FgSecondary)
                 Gap(12)
-                ShareActions(stringResource(R.string.invite_kakao), { shareFailed = null; friendShare(context) }, { shareFailed = it })
+                ShareActions(stringResource(R.string.invite_kakao), { shareFailed = null; friendShare(context) }, { shareFailed = it },
+                    shareLabel = stringResource(R.string.invite_link))
                 shareFailed?.let { Gap(8); Text(challengeError(it), fontSize = 13.sp, color = MumchitColors.CriticalText) }
             }
             val list = friends
@@ -348,7 +350,10 @@ internal fun CheerSheet(friend: Friend, onDismiss: () -> Unit, onSent: (String) 
     val context = LocalContext.current
     val social = remember { SocialRepository.get(context) }
     val scope = rememberCoroutineScope()
-    val presets = stringArrayResource(R.array.cheer_presets)
+    val presets = remember { Presets.CHEER.all(context) }
+    // 일본판은 준비된 응원만 보내요.
+    val ownWords = !AppLanguage.isJapanese(context)
+    val presetOnly = stringResource(R.string.err_preset_only)
     var text by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -366,7 +371,7 @@ internal fun CheerSheet(friend: Friend, onDismiss: () -> Unit, onSent: (String) 
                 presets.forEach { p -> FilterChip(selected = text == p, onClick = { text = p }, label = { Text(p) }, colors = colors) }
             }
             Gap(8)
-            OutlinedTextField(text, { if (it.length <= CHEER_MAX) text = it }, Modifier.fillMaxWidth(),
+            if (ownWords) OutlinedTextField(text, { if (it.length <= CHEER_MAX) text = it }, Modifier.fillMaxWidth(),
                 placeholder = { Text(stringResource(R.string.cheer_custom, CHEER_MAX)) }, singleLine = true)
             Text(stringResource(R.string.cheer_once), fontSize = 13.sp, color = MumchitColors.FgTertiary, modifier = Modifier.padding(top = 4.dp))
             error?.let { Text(it, fontSize = 13.sp, color = MumchitColors.CriticalText) }
@@ -377,7 +382,7 @@ internal fun CheerSheet(friend: Friend, onDismiss: () -> Unit, onSent: (String) 
                     try {
                         social.cheer(friend.id, text.trim()); onSent(sent)
                     } catch (e: ApiException) {
-                        error = if (e.code == "CHEER_LIMIT") limit else offline
+                        error = when (e.code) { "CHEER_LIMIT" -> limit; "PRESET_ONLY" -> presetOnly; else -> offline }
                     } catch (_: Exception) {
                         error = offline
                     } finally {

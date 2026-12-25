@@ -6,12 +6,12 @@ import { answer } from "../_shared/guardian.ts";
 Deno.serve(publicHandler("guardian-answer", async (admin, body) => {
   const code = String(body.code ?? "");
   if (!/^[0-9a-f]{32}$/.test(code)) throw new ApiError("GUARDIAN_CLOSED", 410);
-  const { data: r, error } = await admin.from("guardian_requests").select("id, status, expires_at, mail_hint").eq("code", code).maybeSingle();
+  const { data: r, error } = await admin.from("guardian_requests").select("id, status, expires_at, mail_hint, lang").eq("code", code).maybeSingle();
   if (error) throw error;
   if (!r) throw new ApiError("GUARDIAN_CLOSED", 410);
   if (typeof body.agree !== "boolean") {
     const late = r.status === "pending" && new Date(r.expires_at) < new Date();
-    return { status: late ? "expired" : r.status, mail_hint: late ? null : r.mail_hint };
+    return { status: late ? "expired" : r.status, mail_hint: late ? null : r.mail_hint, lang: r.lang };
   }
   return await answer(admin, r.id, null, body);
 }));

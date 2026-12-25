@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sentences_title">ことば</string>
+    <string name="mine">自分のことば</string>
+    <string name="all_n">すべて見る（%1$d件） ›</string>
+    <string name="mine_empty">自分にかけたいことばを書いておくと、ひと呼吸のときに出てきます。</string>
+    <string name="write">ことばを書く</string>
+    <string name="edit_title">ことばを編集</string>
+    <string name="packs">コレクション</string>
+    <string name="packs_detail">オンにしたものが交互に出ます。アプリごとの設定で外すこともできます</string>
+    <string name="all_apps">すべてのアプリ</string>
+    <string name="mine_all_detail">オンにしたことばが、ひと呼吸のたびに1つ出ます。タップで編集、メニューから削除できます。</string>
+    <string name="off">オフ</string>
+    <string name="edit">編集</string>
+    <string name="turn_off">表示しない</string>
+    <string name="turn_on">ひと呼吸のときに表示</string>
+    <string name="delete">削除</string>
+    <string name="deleted">ことばを削除しました</string>
+    <string name="undo">元に戻す</string>
+    <string name="limit_note">自分のことばは%1$d件までオンにできます</string>
+    <string name="write_bubble">自分にかけたいことばを書いてみて</string>
+    <string name="write_placeholder">例）いま開くと30分なくなるよ</string>
+    <string name="write_hint">長い文ほど、書き写す時間も長くなります</string>
+    <string name="write_apps">どのアプリで表示しますか</string>
+    <string name="write_stuck">思いつかないときは、選んで書きかえてみましょう</string>
+    <string name="save">保存</string>
+    <string-array name="sentence_suggestions">
+        <item>いま、これがいちばん大事？</item>
+        <item>いま開くと30分なくなるよ</item>
+        <item>明日の朝の自分はよろこぶ？</item>
+        <item>やりかけのことから終わらせよう</item>
+    </string-array>
+    <string name="deleted_n">%d件を削除しました</string>
+    <string name="switched_to_default">オンのことばがなくなったので、コレクションをオンにしました</string>
+    <string name="picked_n">%1$d件を選択中</string>
+    <string name="done">完了</string>
+    <string name="edit_mode">編集</string>
+    <string name="more">メニュー</string>
+    <string name="delete_n">%1$d件を削除</string>
+    <string name="write_short">書く</string>
+    <string name="preview_title">ひと呼吸のときに、こう出ます</string>
+    <string name="preview_next">別のことばを見る</string>
+    <string name="keep_one">ひと呼吸に出すことばを、1つはオンにしてください</string>
+    <string name="show_label">%1$sを表示する</string>
+    <string name="packs_books">本の中のことば</string>
+    <string name="pack_basic_quote">少し止まると、本当にやりたいことが見えてくる</string>
+    <string name="pack_korean_quote">타고 남은 재가 다시 기름이 됩니다</string>
+    <string name="pack_world_quote">미루는 사이에 인생은 지나가 버린다.</string>
+    <string name="pack_basic_detail">はじめやすい、%1$dの短いことばです。</string>
+    <string name="pack_korean_detail">韓国の詩や散文から選んだ%1$dのことばです。</string>
+    <string name="pack_world_detail">長く愛されてきた海外の本から選んだ%1$dのことばです。</string>
+    <string name="pack_english_detail">英語のまま書き写す%1$dのことばです。大文字と小文字は区別しません。</string>
+    <string name="pack_show">ひと呼吸のときに表示</string>
+    <string name="pack_show_on">すべてのアプリで交互に出ます</string>
+    <string name="pack_show_some">%1$d個のアプリでは出ません</string>
+    <string name="pack_show_none">すべてのアプリの設定で外しています</string>
+    <string name="pack_show_off">いまは出ません</string>
+    <string name="authors_all">すべて</string>
+    <string name="author_n">%1$s %2$d</string>
+    <string name="authors_other">その他 %1$d</string>
+    <string name="pack_japanese_quote">雨ニモマケズ</string>
+    <string name="pack_japanese_detail">日本の詩や小説から選んだ%1$dのことばです。</string>
+</resources>

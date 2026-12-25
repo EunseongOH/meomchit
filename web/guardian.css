@@ -3,6 +3,7 @@
 * { box-sizing:border-box; }
 html { -webkit-text-size-adjust:100%; }
 body { margin:0; font-family:'Pretendard Variable', Pretendard, -apple-system, 'Noto Sans KR', system-ui, sans-serif; color:var(--fg); background:#fff; word-break:keep-all; }
+html:lang(ja) body { font-family:-apple-system, 'Hiragino Sans', 'Noto Sans JP', system-ui, sans-serif; word-break:auto-phrase; }
 [hidden] { display:none !important; }
 button { font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer; }
 :focus-visible { outline:2px solid var(--sky); outline-offset:2px; }
@@ -48,6 +49,7 @@ dd { margin:0; flex:1; }
 .facts { background:none; padding:0; }
 .facts div { font-size:15px; line-height:22px; padding:10px 0; border-bottom:1px solid var(--line); }
 .facts dt { width:96px; }
+html:lang(ja) .facts dt { width:auto; }
 .facts dd { text-align:right; font-weight:600; }
 .hint { margin:12px 0 4px; font-size:13px; line-height:20px; color:var(--fg2); }
 .link { display:flex; width:100%; min-height:44px; align-items:center; justify-content:space-between; text-align:left; text-decoration:none; font-size:14px; line-height:20px; font-weight:600; color:var(--sky); }
