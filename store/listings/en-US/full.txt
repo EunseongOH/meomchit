@@ -1,0 +1,54 @@
+Ever opened an app for a second and looked up 30 minutes later?
+
+Restnote puts a short pause in front of the apps you choose, such as Instagram, YouTube, and TikTok. Instead of going straight in, you type out a short line or breathe for one minute. That gives you a moment to decide whether you really want to open it.
+
+How it works
+1. Choose the apps you want to use less.
+2. When you open one, a pause screen comes up first. Type out a short line or breathe for one minute.
+3. Close the app, or pick 5, 15, or 30 minutes and go in.
+4. When time’s up, the pause screen comes back and asks if you’re done.
+
+Restnote is for you if
+- You keep opening social media, short videos, or games without meaning to
+- You want less screen time, but strict app blockers never last
+- Your phone keeps pulling you away from work or study
+- You’d like to stop scrolling in bed
+- You want a digital detox you can actually keep up
+- It’s easier for you to stick with a habit when someone’s in it with you
+
+[App limits you won’t want to turn off]
+Hard app blockers get frustrating, so people switch them off. Restnote gives you time to think and leaves the choice to you. If something’s urgent, you can skip the pause a limited number of times a day.
+
+[Rules that fit your day]
+- Pause every time, or only after a few free opens a day
+- Set a schedule for study hours, bedtime, or any days you choose
+- Make the lines and breathing time a little longer the more you open an app
+- Turn on Strict mode, and you’ll have to type out a line before you can loosen your own rules
+
+[Cut back with friends, family, or your partner]
+Tried a digital detox on your own and it didn’t stick? Do it together. Pick an app you all want to use less and see who opens it less over a few days.
+- Fewer short videos with friends during finals
+- Less streaming with your family
+- Less social media with your partner, with a coffee on the line
+Just send a link to invite someone. You can cheer each other on, too. Cheers show up right when someone’s about to open the app, so it’s easier to skip it. During a challenge, the others have to agree before a limit can be lifted, so it’s easier to keep your word.
+By default, people you’re connected with only see how many times you opened the apps in your challenge. You can change what they see in Settings. You don’t need to sign in to use Restnote on your own.
+
+[Lines worth typing]
+Write something you need to hear, or turn on a collection of lines from well-loved books.
+
+[See your progress]
+Check how many times you reached for an app today and how many times you skipped it. You can also see the last 7 days and your history for each app.
+
+[About Accessibility access]
+Restnote uses the AccessibilityService API to notice when you open an app you’ve limited, so it can show the pause screen.
+- What it checks: which app is open
+- What it never checks: text on your screen, what you type, messages, passwords
+Your app history is saved on your phone. If you turn on backup, a copy is kept in your account. When you join a challenge, the number of times you open the challenge app is sent to our server.
+
+[Optional permissions]
+- Usage access: shows how long you use each app
+- Notifications: tells you when your time is up
+- Battery optimization exemption: keeps your phone from closing Restnote
+Restnote works without these.
+
+Start with the one app you open most.

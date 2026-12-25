@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+"""store/listings의 앱 이름과 소개글을 확인하고 Play Console에 올려요.
+
+  python3 scripts/store_listing.py check           글자 수만 확인
+  python3 scripts/store_listing.py push            Play에서 검사만 하고 저장하지 않아요
+  python3 scripts/store_listing.py push --apply    실제로 저장해요
+
+push는 PLAY_SERVICE_ACCOUNT_JSON 환경 변수와 google-auth, requests가 필요해요.
+"""
+import json
+import os
+import sys
+from pathlib import Path
+
+PACKAGE = "app.mumchit"
+ROOT = Path(__file__).resolve().parent.parent / "store" / "listings"
+# 파일 이름: (Play API 필드, 최대 글자 수)
+FIELDS = {
+    "title": ("title", 30),
+    "short": ("shortDescription", 80),
+    "full": ("fullDescription", 4000),
+}
+
+
+def load():
+    listings, errors = {}, []
+    for folder in sorted(p for p in ROOT.iterdir() if p.is_dir()):
+        listing = {"language": folder.name}
+        for name, (field, limit) in FIELDS.items():
+            path = folder / f"{name}.txt"
+            text = path.read_text(encoding="utf-8").strip() if path.exists() else ""
+            print(f"{folder.name} {name}: {len(text)}/{limit}")
+            if not text:
+                errors.append(f"{folder.name}/{name}.txt가 비어 있어요")
+            elif len(text) > limit:
+                errors.append(f"{folder.name}/{name}.txt가 {len(text) - limit}자 넘어요")
+            listing[field] = text
+        listings[folder.name] = listing
+    if not listings:
+        errors.append("store/listings에 언어 폴더가 없어요")
+    if errors:
+        sys.exit("\n".join(errors))
+    return listings
+
+
+def push(listings, apply):
+    from google.auth.transport.requests import AuthorizedSession
+    from google.oauth2 import service_account
+
+    credentials = service_account.Credentials.from_service_account_info(
+        json.loads(os.environ["PLAY_SERVICE_ACCOUNT_JSON"]),
+        scopes=["https://www.googleapis.com/auth/androidpublisher"],
+    )
+    session = AuthorizedSession(credentials)
+    # 권한 문제를 찾을 때 Play Console의 어느 계정인지 알 수 있게 @ 앞부분만 남겨요.
+    print("서비스 계정:", credentials.service_account_email.split("@")[0])
+    base = f"https://androidpublisher.googleapis.com/androidpublisher/v3/applications/{PACKAGE}/edits"
+
+    def call(method, url, **kwargs):
+        response = session.request(method, url, timeout=60, **kwargs)
+        if not response.ok:
+            sys.exit(f"Play가 거절했어요 ({response.status_code}, {method} {url.split('/edits')[-1]}): {response.text}")
+        return response.json() if response.content else {}
+
+    edit = f"{base}/{call('POST', base, json={})['id']}"
+    print("기본 언어:", call("GET", f"{edit}/details").get("defaultLanguage"))
+    # 덮어쓰기 전에 지금 내용을 로그에 남겨요. 되돌릴 때 써요.
+    print("지금 Play에 있는 내용:")
+    print(json.dumps(call("GET", f"{edit}/listings").get("listings", []), ensure_ascii=False, indent=2))
+
+    for language, listing in listings.items():
+        # PATCH는 보내지 않은 항목(홍보 동영상)을 그대로 둬요. 아직 없는 언어는 PUT으로 만들어요.
+        url = f"{edit}/listings/{language}"
+        exists = session.get(url, timeout=60)
+        if exists.status_code not in (200, 404):
+            sys.exit(f"Play가 거절했어요 ({exists.status_code}): {exists.text}")
+        call("PATCH" if exists.ok else "PUT", url, json=listing)
+
+    call("POST", f"{edit}:validate")
+    if not apply:
+        session.delete(edit, timeout=60)
+        print("검사를 통과했어요. 저장하지는 않았어요.")
+        return
+    # 심사 중인 변경이 있으면 취소하지 않고 멈춰요.
+    call("POST", f"{edit}:commit", params={"changesInReviewBehavior": "ERROR_IF_IN_REVIEW"})
+    print("올렸어요:", ", ".join(listings))
+
+
+if __name__ == "__main__":
+    command = sys.argv[1:]
+    if command == ["check"]:
+        load()
+    elif command in (["push"], ["push", "--apply"]):
+        push(load(), "--apply" in command)
+    else:
+        sys.exit(__doc__)
