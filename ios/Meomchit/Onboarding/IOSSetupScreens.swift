@@ -115,14 +115,14 @@ struct IOSManualGuideScreen: View {
         var list: [Step] = []
         if #available(iOS 27.0, *) {
             list = [
-                Step(text: "단축어 앱에서 **+**를 누르고 **편집**을 눌러요"),
+                Step(text: "단축어 앱에서 **+ 버튼**을 누르고 **편집**을 눌러요"),
                 Step(text: "동작 목록의 **자동화**에서 **앱**을 골라요"),
                 Step(text: "\(name) **하나만** 고르고 **열릴 때**를 선택해요. 자동화가 켜져 있는지도 봐 주세요"),
             ]
         } else {
             list = [
                 Step(text: "단축어 앱에서 **자동화** 탭을 열어요"),
-                Step(text: "**+**를 누르고 **앱**을 골라요"),
+                Step(text: "**+ 버튼**을 누르고 **앱**을 골라요"),
                 Step(text: "\(name) **하나만** 고르고 **열릴 때**, **즉시 실행**을 선택해요", note: "앱마다 자동화를 따로 만들어야 해요"),
                 Step(text: "**새로운 빈 자동화**를 눌러요"),
             ]
