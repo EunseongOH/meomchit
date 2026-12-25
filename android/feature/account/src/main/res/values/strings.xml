@@ -344,7 +344,7 @@
     <string name="plus_try">Try it free</string>
     <string name="plus_start">Start Plus</string>
     <string name="plus_trial_note">Cancel at least a day before your %1$d-day free trial ends and you won’t be charged.</string>
-    <string name="plus_managed">Subscriptions are managed on Google Play.</string>
+    <string name="plus_managed">Renews automatically until you cancel. Cancel any time on Google Play.</string>
     <string name="plus_manage">Manage on Google Play</string>
     <string name="purchase_failed">Couldn’t confirm your payment. Please try again in a moment.</string>
     <string name="welcome_title">Welcome to Restnote Plus</string>

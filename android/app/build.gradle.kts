@@ -55,6 +55,7 @@ android {
 /**
  * 약관과 개인정보처리방침을 웹(web/)에서 그대로 가져와 앱에 넣어요. 문서는 한 곳(web/)에서만 고쳐요.
  * 한국어는 web/terms, 영어와 일본어는 web/en/terms, web/ja/terms예요.
+ * 판매자 표시(web/ja/commerce)는 일본 법에 필요한 문서라 일본어에만 있어요.
  * 앱 안에서는 사이트 머리글과 아래 링크를 빼고, 문서끼리 링크만 앱 안 파일로 바꿔요.
  */
 abstract class CopyLegalDocs : DefaultTask() {
@@ -65,7 +66,7 @@ abstract class CopyLegalDocs : DefaultTask() {
     fun run() {
         val legal = outputDir.get().asFile.resolve("legal").apply { deleteRecursively(); mkdirs() }
         val web = webDir.get().asFile
-        for (lang in listOf("ko", "en", "ja")) for (name in listOf("terms", "privacy")) {
+        for (lang in listOf("ko", "en", "ja")) for (name in listOfNotNull("terms", "privacy", "commerce".takeIf { lang == "ja" })) {
             val out = legal.resolve(lang).apply { mkdirs() }
             val prefix = if (lang == "ko") "" else "/$lang"
             web.resolve("legal.css").copyTo(out.resolve("legal.css"), overwrite = true)
@@ -73,6 +74,7 @@ abstract class CopyLegalDocs : DefaultTask() {
             html = html.replace("href=\"/legal.css\"", "href=\"legal.css\"")
                 .replace("href=\"$prefix/terms/\"", "href=\"terms.html\"")
                 .replace("href=\"$prefix/privacy/\"", "href=\"privacy.html\"")
+                .replace("href=\"$prefix/commerce/\"", "href=\"commerce.html\"")
                 .replace(Regex("<a class=\"brand\"[^>]*>.*?</a>"), "")
                 .replace(Regex("<nav class=\"links\">.*?</nav>", RegexOption.DOT_MATCHES_ALL), "")
                 .replace("</head>", "<style>main{padding-top:4px} h1{display:none} .meta{margin-top:4px}</style>\n</head>")

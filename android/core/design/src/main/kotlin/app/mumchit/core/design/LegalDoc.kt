@@ -21,7 +21,10 @@ import androidx.compose.ui.viewinterop.AndroidView
  */
 enum class LegalDoc(@StringRes val title: Int, private val file: String) {
     Terms(R.string.legal_terms, "terms"),
-    Privacy(R.string.legal_privacy, "privacy");
+    Privacy(R.string.legal_privacy, "privacy"),
+
+    /** 특정상거래법에 따른 판매자 표시. 일본어 화면에만 있어요. */
+    Commerce(R.string.legal_commerce, "commerce");
 
     /** 문서는 언어마다 따로 있어요(legal/ko/terms.html). */
     internal fun asset(language: String) = "legal/$language/$file.html"

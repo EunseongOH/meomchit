@@ -21,7 +21,7 @@
     <string name="terms_view">見る</string>
     <string name="term_marketing_detail">新機能やイベントなどの宣伝の通知です。設定からいつでもオフにできます。</string>
     <string name="terms_button_note">ボタンを押すと、必須の項目に同意したことになります。任意の項目は、選んだ場合だけ同意となります。</string>
-    <string name="term_age">14歳以上です</string>
+    <string name="term_age">14歳以上です（18歳未満の方は、保護者の同意を得ています）</string>
     <string name="term_service">利用規約</string>
     <string name="privacy_head">個人情報の取り扱い</string>
     <string name="privacy_what_k">受け取るもの</string>
@@ -344,7 +344,7 @@
     <string name="plus_try">無料で試す</string>
     <string name="plus_start">Plusを始める</string>
     <string name="plus_trial_note">%1$d日間の無料期間が終わる前日までに解約すれば、料金はかかりません。</string>
-    <string name="plus_managed">定期購入はGoogle Playで管理します。</string>
+    <string name="plus_managed">解約するまで自動で更新され、料金がかかります。解約はGoogle Playでできます。</string>
     <string name="plus_manage">Google Playで定期購入を管理</string>
     <string name="purchase_failed">お支払いを確認できませんでした。少したってから、もう一度お試しください。</string>
     <string name="welcome_title">Restnote Plusを始めました</string>
@@ -531,5 +531,5 @@
     <string name="link_share">リンクを送る</string>
     <string name="invite_link">招待を送る</string>
     <string name="under14_title">「いっしょに」は14歳から使えます</string>
-    <string name="under14_body">ひとりで使う機能は、ログインしなくてもすべて使えます。</string>
+    <string name="under14_body">18歳未満の方は、保護者の同意を得てから始めてください。ひとりで使う機能は、ログインしなくてもすべて使えます。</string>
 </resources>

@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import app.mumchit.core.data.AppLanguage
 import app.mumchit.core.account.AccountRepository
 import app.mumchit.core.account.ApiException
 import app.mumchit.core.design.BottomArea
@@ -136,6 +137,9 @@ fun TermsListScreen(onBack: () -> Unit) {
             Gap(8)
             UiListRow(stringResource(R.string.terms_service), onClick = { viewing = app.mumchit.core.design.LegalDoc.Terms })
             UiListRow(stringResource(R.string.terms_privacy), onClick = { viewing = app.mumchit.core.design.LegalDoc.Privacy })
+            if (AppLanguage.of(LocalContext.current) == AppLanguage.JAPANESE) {
+                UiListRow(stringResource(app.mumchit.core.design.R.string.legal_commerce), onClick = { viewing = app.mumchit.core.design.LegalDoc.Commerce })
+            }
             Gap(8)
             Text(stringResource(R.string.terms_note), Modifier.padding(horizontal = 16.dp), fontSize = MumchitType.Caption1, color = MumchitColors.FgSecondary)
         }

@@ -338,7 +338,7 @@
     <string name="plus_try">무료로 써보기</string>
     <string name="plus_start">플러스 시작하기</string>
     <string name="plus_trial_note">%1$d일 무료 기간이 끝나기 하루 전까지 해지하면 결제되지 않아요.</string>
-    <string name="plus_managed">구독은 Google Play에서 관리해요.</string>
+    <string name="plus_managed">해지할 때까지 자동으로 결제돼요. 해지는 Google Play에서 해요.</string>
     <string name="plus_manage">Play 스토어에서 구독 관리</string>
     <string name="purchase_failed">결제를 확인하지 못했어요. 잠시 뒤 다시 해 주세요.</string>
     <string name="welcome_title">멈칫 플러스를 시작했어요</string>
