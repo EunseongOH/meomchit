@@ -44,6 +44,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.mumchit.core.data.MumchitDatabase
 import app.mumchit.core.data.Settings
 import app.mumchit.core.data.SettingsStore
+import app.mumchit.core.design.BrandLogo
 import app.mumchit.core.design.Gap
 import app.mumchit.core.design.Mascot
 import app.mumchit.core.design.Mood
@@ -120,7 +121,8 @@ fun HomeScreen(
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Column(Modifier.fillMaxWidth().background(sky).padding(bottom = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth().height(56.dp).padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.brand), fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                BrandLogo(stringResource(R.string.brand))
+                Spacer(Modifier.weight(1f))
                 TextButton(onClick = {
                     if (pause != null) runtime.launch { store.setPause(null); PauseNotifier.cancel(context) } else showPause = true
                 }) { Text(stringResource(if (pause != null) R.string.resume else R.string.pause), color = MumchitColors.Fg) }

@@ -241,6 +241,17 @@ fun Mascot(mood: Mood, sizeDp: Int, modifier: Modifier = Modifier) {
     Image(painterResource(mood.res), contentDescription = null, modifier = modifier.size(sizeDp.dp))
 }
 
+/**
+ * 이름 로고. 한국어는 멈칫, 그 밖의 언어는 Restnote 그림을 써요(drawable-ko, drawable).
+ * 크기는 홈 상단에 맞춘 값이고, 더 크게 쓸 때는 scale로 키워요.
+ */
+@Composable
+fun BrandLogo(contentDescription: String, modifier: Modifier = Modifier, scale: Float = 1f) {
+    val logo = painterResource(R.drawable.logo)
+    val size = with(androidx.compose.ui.platform.LocalDensity.current) { (logo.intrinsicSize * scale).toDpSize() }
+    Image(logo, contentDescription = contentDescription, modifier = modifier.size(size))
+}
+
 /** 앱 아이콘 자리. 아이콘이 없으면 첫 글자를 둥근 칸에 보여줘요. */
 @Composable
 fun UiAppInitial(label: String, color: Color = MumchitColors.Gray100, sizeDp: Int = 40) {
