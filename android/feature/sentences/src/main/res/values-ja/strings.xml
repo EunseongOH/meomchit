@@ -4,7 +4,7 @@
     <string name="mine">自分のことば</string>
     <string name="all_n">すべて見る（%1$d件） ›</string>
     <string name="mine_empty">自分にかけたいことばを書いておくと、ひと呼吸のときに出てきます。</string>
-    <string name="write">ことばを書く</string>
+    <string name="write">自分のことばを書く</string>
     <string name="edit_title">ことばを編集</string>
     <string name="packs">コレクション</string>
     <string name="packs_detail">オンにしたものが交互に出ます。アプリごとの設定で外すこともできます</string>
@@ -18,7 +18,7 @@
     <string name="deleted">ことばを削除しました</string>
     <string name="undo">元に戻す</string>
     <string name="limit_note">自分のことばは%1$d件までオンにできます</string>
-    <string name="write_bubble">自分にかけたいことばを書いてみて</string>
+    <string name="write_bubble">自分へのひとことを書いてみて</string>
     <string name="write_placeholder">例）いま開くと30分なくなるよ</string>
     <string name="write_hint">長い文ほど、書き写す時間も長くなります</string>
     <string name="write_apps">どのアプリで表示しますか</string>

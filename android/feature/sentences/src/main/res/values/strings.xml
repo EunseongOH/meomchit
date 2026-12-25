@@ -4,7 +4,7 @@
     <string name="mine">My lines</string>
     <string name="all_n">See all (%1$d) ›</string>
     <string name="mine_empty">Write something you’d want to tell yourself. It’ll show up when you pause.</string>
-    <string name="write">Write a line</string>
+    <string name="write">Write your own line</string>
     <string name="edit_title">Edit line</string>
     <string name="packs">Collections</string>
     <string name="packs_detail">The ones you turn on take turns. You can turn them off for a single app in its settings</string>
@@ -18,7 +18,7 @@
     <string name="deleted">Line deleted</string>
     <string name="undo">Undo</string>
     <string name="limit_note">You can have up to %1$d of your lines on</string>
-    <string name="write_bubble">What would you tell yourself?</string>
+    <string name="write_bubble">Leave yourself a note</string>
     <string name="write_placeholder">e.g. Opening this costs me 30 minutes</string>
     <string name="write_hint">The longer the line, the longer the pause</string>
     <string name="write_apps">Which apps should it show up for?</string>
