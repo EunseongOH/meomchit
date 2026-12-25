@@ -66,8 +66,11 @@ def push(listings, apply):
         return response.json() if response.content else {}
 
     edit = f"{base}/{call('POST', base, json={})['id']}"
-    current_default = call("GET", f"{edit}/details").get("defaultLanguage")
+    details = call("GET", f"{edit}/details")
+    current_default = details.get("defaultLanguage")
     print("기본 언어:", current_default)
+    # 로그가 공개라서 연락처 값은 남기지 않고 채워졌는지만 보여 줘요.
+    print("연락처 이메일:", "있음" if details.get("contactEmail") else "없음")
     # 덮어쓰기 전에 지금 내용을 로그에 남겨요. 되돌릴 때 써요.
     print("지금 Play에 있는 내용:")
     print(json.dumps(call("GET", f"{edit}/listings").get("listings", []), ensure_ascii=False, indent=2))
@@ -86,7 +89,7 @@ def push(listings, apply):
 
     # 글을 먼저 쓴 뒤에 바꿔요. 기본 언어로 쓸 소개글이 있어야 해요.
     if current_default != DEFAULT_LANGUAGE:
-        call("PATCH", f"{edit}/details", json={"defaultLanguage": DEFAULT_LANGUAGE})
+        call("PUT", f"{edit}/details", json={**details, "defaultLanguage": DEFAULT_LANGUAGE})
         print("바꿀 기본 언어:", DEFAULT_LANGUAGE)
 
     call("POST", f"{edit}:validate")
