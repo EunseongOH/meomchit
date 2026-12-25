@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -78,9 +79,10 @@ fun SentenceWriteScreen(id: String?, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         UiTopNav(onBack = onBack, title = stringResource(if (id == null) R.string.write else R.string.edit_title))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(Modifier.padding(horizontal = 16.dp)) {
                 Mascot(Mood.CALM, 64)
-                UiSideBubble(stringResource(R.string.write_bubble), Modifier.padding(top = 3.dp))
+                // 쉼이 그림 양옆의 빈 자리만큼 당겨서 꼬리가 얼굴 가까이에 있어요.
+                UiSideBubble(stringResource(R.string.write_bubble), Modifier.offset(x = (-4).dp).padding(top = 3.dp))
             }
             Gap(12)
             OutlinedTextField(
