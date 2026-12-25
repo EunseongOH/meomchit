@@ -24,6 +24,13 @@ object Typing {
         return i
     }
 
+    /** 여러 문장을 이어 쓸 때 지금 쓰는 문장의 순서(0부터). 다 썼으면 문장 수와 같아요. */
+    fun currentSentence(sentences: List<String>, typed: String): Int {
+        val matched = matchedPrefix(sentences.joinToString(" "), typed)
+        var end = 0
+        return sentences.count { s -> end += length(s); end <= matched }
+    }
+
     /** 비교에 쓰는 글자 수(띄어쓰기와 문장부호 빼고) */
     fun length(s: String) = normalize(s).length
 

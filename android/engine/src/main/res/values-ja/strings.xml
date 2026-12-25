@@ -9,6 +9,8 @@
     <string name="open_anyway">それでも開く</string>
     <string name="typing_title">この文をそのまま書き写してください</string>
     <string name="typing_done">書けました</string>
+    <string name="sentence_done">書き終えた文</string>
+    <string name="sentence_now">いま書いている文</string>
     <string name="meditation_title">少しだけ、呼吸に集中しましょう</string>
     <string name="seconds_left">%1$d秒</string>
     <string name="meditation_wait">終わったら開けます</string>

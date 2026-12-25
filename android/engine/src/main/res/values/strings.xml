@@ -9,6 +9,8 @@
     <string name="open_anyway">Open anyway</string>
     <string name="typing_title">Type this out to continue</string>
     <string name="typing_done">Done</string>
+    <string name="sentence_done">Line finished</string>
+    <string name="sentence_now">Current line</string>
     <string name="meditation_title">Just breathe for a moment</string>
     <string name="seconds_left">%1$ds</string>
     <string name="meditation_wait">You can open it when the timer ends</string>

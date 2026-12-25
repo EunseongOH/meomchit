@@ -70,6 +70,7 @@ import app.mumchit.core.design.UiIcon
 import app.mumchit.core.design.UiSwitch
 import app.mumchit.core.design.UiSwitchRow
 import app.mumchit.core.design.UiTopNav
+import app.mumchit.core.design.WordText
 import app.mumchit.core.model.entitlement.Feature
 import app.mumchit.core.model.entitlement.GateResult
 import app.mumchit.engine.BookSentence
@@ -187,7 +188,7 @@ private fun PreviewCard(mine: List<SentenceEntity>, packs: List<BookSentence>) {
             .padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 6.dp)) {
             Text(stringResource(R.string.preview_title), Modifier.padding(end = 72.dp), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MumchitColors.SkyCardText)
             Column(Modifier.fillMaxWidth().heightIn(min = 92.dp).padding(top = 16.dp), verticalArrangement = Arrangement.Center) {
-                Text(shown.orEmpty(), fontSize = 18.sp, lineHeight = 27.sp, fontWeight = FontWeight.Bold)
+                WordText(shown.orEmpty(), fontSize = 18.sp, lineHeight = 27.sp, fontWeight = FontWeight.Bold)
                 val from = if (shown == null) null else if (shown in own) stringResource(R.string.mine) else fromBook[shown]?.let { it.source ?: stringResource(SentencePackId.BASIC.nameRes) }
                 Text(from.orEmpty(), Modifier.padding(top = 6.dp), fontSize = 13.sp, color = MumchitColors.FgSecondary)
             }
@@ -296,7 +297,7 @@ fun MySentencesScreen(onBack: () -> Unit, onWrite: () -> Unit, onEdit: (String) 
                             Box(Modifier.width(12.dp))
                         }
                         Column(Modifier.weight(1f).then(if (editing) Modifier else Modifier.clickable { onEdit(s.id) }).padding(vertical = 12.dp)) {
-                            Text(s.text, fontSize = 16.sp, lineHeight = 23.sp, color = if (s.enabled) MumchitColors.Fg else MumchitColors.FgTertiary)
+                            WordText(s.text, fontSize = 16.sp, lineHeight = 23.sp, color = if (s.enabled) MumchitColors.Fg else MumchitColors.FgTertiary)
                             Text(if (s.enabled) appsLine(s, apps) else stringResource(R.string.off), fontSize = 13.sp, color = MumchitColors.FgTertiary)
                         }
                         if (!editing) IconButton(onClick = { menuFor = s }) {
@@ -408,8 +409,8 @@ fun PackDetailScreen(pack: SentencePackId, onBack: () -> Unit) {
                     }
                     items(list) { s ->
                         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                            Text(s.text, Modifier.padding(top = 14.dp), fontSize = 17.sp, lineHeight = 27.sp, fontWeight = FontWeight.Medium)
-                            s.meaning?.let { Text(it, Modifier.padding(top = 4.dp), fontSize = 14.sp, lineHeight = 21.sp, color = MumchitColors.FgSecondary) }
+                            WordText(s.text, Modifier.padding(top = 14.dp), fontSize = 17.sp, lineHeight = 27.sp, fontWeight = FontWeight.Medium)
+                            s.meaning?.let { WordText(it, Modifier.padding(top = 4.dp), fontSize = 14.sp, lineHeight = 21.sp, color = MumchitColors.FgSecondary) }
                             s.workLine?.let { Text(it, Modifier.padding(top = 4.dp), fontSize = 13.sp, color = MumchitColors.FgTertiary) }
                             Gap(14)
                             Box(Modifier.fillMaxWidth().height(1.dp).background(MumchitColors.Line))

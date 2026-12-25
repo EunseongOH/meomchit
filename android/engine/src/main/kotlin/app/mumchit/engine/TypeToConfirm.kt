@@ -23,6 +23,7 @@ import app.mumchit.core.design.Gap
 import app.mumchit.core.design.MumchitColors
 import app.mumchit.core.design.UiButton
 import app.mumchit.core.design.UiTopNav
+import app.mumchit.core.design.WordText
 
 /**
  * 문장을 똑같이 따라 써야 다음으로 가는 화면. 제한 끄기(LoosenConfirm), 엄격 모드 쉬기(StrictPause),
@@ -49,7 +50,7 @@ fun TypeToConfirm(
             Gap(6)
             Text(body, fontSize = 14.sp, color = MumchitColors.FgSecondary)
             Gap(20)
-            Text(target, fontSize = 18.sp, lineHeight = 27.sp, fontWeight = FontWeight.Bold)
+            WordText(target, fontSize = 18.sp, lineHeight = 27.sp, fontWeight = FontWeight.Bold)
             Gap(16)
             CopyTextField(target, typed, { typed = it }, label = inputLabel)
             Gap(6)

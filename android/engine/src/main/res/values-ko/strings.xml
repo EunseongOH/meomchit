@@ -9,6 +9,8 @@
     <string name="open_anyway">그래도 열기</string>
     <string name="typing_title">이 문장을 똑같이 따라 써요</string>
     <string name="typing_done">다 썼어요</string>
+    <string name="sentence_done">다 쓴 문장</string>
+    <string name="sentence_now">지금 쓰는 문장</string>
     <string name="meditation_title">1분만 숨을 골라요</string>
     <string name="seconds_left">%1$d초</string>
     <string name="meditation_wait">명상이 끝나면 열 수 있어요</string>
