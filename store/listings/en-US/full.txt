@@ -1,6 +1,12 @@
 Ever opened an app for a second and looked up 30 minutes later?
 
-Restnote gives you a short pause before the apps you open on autopilot. It doesn’t lock you out. You type out a line or breathe for one minute, then decide whether you still want to open the app. Use it on your own, or cut back together with friends, family, or your partner.
+Restnote helps you stop opening Instagram, YouTube, TikTok, and other apps on autopilot. Instead of going straight in, you type out a short line or breathe for one minute. That gives you a moment to decide whether you really want to be there.
+
+How it works
+1. Choose the apps you want to use less.
+2. When you open one, a pause screen comes up first. Type out a short line or breathe for one minute.
+3. Close the app, or pick 5, 15, or 30 minutes and go in.
+4. When time’s up, the pause screen comes back and asks if you’re done.
 
 Restnote is for you if
 - You keep opening social media, short videos, or games without meaning to
@@ -10,22 +16,22 @@ Restnote is for you if
 - You want a digital detox you can actually keep up
 - It’s easier for you to stick with a habit when someone’s in it with you
 
-[A pause before you open]
-Open an app you’ve limited and Shimi, your companion, shows up first. Type out a line, breathe for one minute, or let the two take turns. Then choose how long you want to stay. If something’s urgent, you can go straight in.
+[App limits you won’t want to turn off]
+Hard app blockers get frustrating, so people switch them off. Restnote gives you time to think and leaves the choice to you. If something’s urgent, you can skip the pause a limited number of times a day.
 
-[Cut back together]
-Pick the same app and see who opens it less.
-- Fewer short videos with friends during finals
-- Less streaming with your family
-- Less social media with your partner, with a coffee on the line
-Send a link to start a challenge. Your cheers appear on their pause screen, right when they’re about to open the app. During a challenge, the others have to agree before a limit can be lifted, so it’s easier to keep your word.
-By default, people you’re connected with only see how many times you opened the apps in your challenge. You can change what they see in Settings. You don’t need to sign in to use Restnote on your own.
-
-[App limits that fit your day]
+[Rules that fit your day]
 - Pause every time, or only after a few free opens a day
 - Set a schedule for study hours, bedtime, or any days you choose
 - Let pauses get a little longer the more you open an app
-- Turn on Strict mode to make your rules harder to undo
+- Turn on Strict mode, and you’ll have to type out a line before you can loosen your own rules
+
+[Cut back with friends, family, or your partner]
+Start a challenge: pick the same app and see who opens it less over a few days.
+- Fewer short videos with friends during finals
+- Less streaming with your family
+- Less social media with your partner, with a coffee on the line
+Just send a link to invite someone. The cheers you send show up right when they’re about to open the app. During a challenge, the others have to agree before a limit can be lifted, so it’s easier to keep your word.
+By default, people you’re connected with only see how many times you opened the apps in your challenge. You can change what they see in Settings. You don’t need to sign in to use Restnote on your own.
 
 [Lines worth typing]
 Write something you need to hear, or turn on a collection of lines from well-loved books.
