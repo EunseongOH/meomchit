@@ -16,7 +16,6 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import app.mumchit.core.account.Challenge
 import app.mumchit.core.account.Member
-import app.mumchit.core.data.AppLanguage
 import app.mumchit.core.data.AttemptEntity
 import app.mumchit.core.data.MumchitDatabase
 import app.mumchit.core.data.RestrictedAppEntity
@@ -51,10 +50,10 @@ class StoreShotsTest {
 
     private class Sample(val app: String, val line: String, val half: String, val me: String, val friend: String, val bet: String)
 
-    private val sample = when (AppLanguage.of(ctx)) {
-        AppLanguage.KOREAN -> Sample("영상 앱", "지금 이걸 열면 30분이 사라져", "지금 이걸 열면", "나", "민지", "커피 사기")
-        AppLanguage.JAPANESE -> Sample("動画アプリ", "今これを開いたら30分が消える", "今これを開いたら", "わたし", "さくら", "コーヒーをおごる")
-        else -> Sample("Video app", "Open this and 30 minutes are gone", "Open this and", "Me", "Emma", "Buy coffee")
+    private val sample = when (InstrumentationRegistry.getArguments().getString("language")) {
+        "ko" -> Sample("영상 앱", "지금 이걸 열면 30분이 사라져", "지금 이걸 열면", "나", "민지", "커피 사기")
+        "ja" -> Sample("動画アプリ", "今これを開いたら30分が消える", "今これを開いたら", "わたし", "さくら", "コーヒーをおごる")
+        else -> Sample("Videos", "Open this and 30 minutes are gone", "Open this and", "Me", "Emma", "Buy coffee")
     }
 
     private fun shot(name: String) {

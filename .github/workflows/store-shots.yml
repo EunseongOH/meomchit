@@ -43,7 +43,7 @@ jobs:
             adb shell am broadcast -a com.android.systemui.demo -e command battery -e level 100 -e plugged false
             adb shell am broadcast -a com.android.systemui.demo -e command network -e wifi show -e level 4 -e fully true
             adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false
-            for lang in ko en ja; do adb shell pm clear app.mumchit; adb shell cmd locale set-app-locales app.mumchit --locales $lang; adb shell am instrument -w -r -e class app.mumchit.StoreShotsTest app.mumchit.test/androidx.test.runner.AndroidJUnitRunner | tee -a instrument.txt; mkdir -p shots/$lang; for n in entry typing typing_half challenge; do adb pull /data/local/tmp/store_$n.png shots/$lang/$n.png; done; done
+            for lang in ko en ja; do adb shell pm clear app.mumchit; adb shell cmd locale set-app-locales app.mumchit --locales $lang; adb shell am instrument -w -r -e language $lang -e class app.mumchit.StoreShotsTest app.mumchit.test/androidx.test.runner.AndroidJUnitRunner | tee -a instrument.txt; mkdir -p shots/$lang; for n in entry typing typing_half challenge; do adb pull /data/local/tmp/store_$n.png shots/$lang/$n.png; done; done
             test $(grep -c "OK (" instrument.txt) -eq 3
       - if: always()
         uses: actions/upload-artifact@v4

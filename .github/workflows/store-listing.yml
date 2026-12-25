@@ -1,7 +1,7 @@
 name: store-listing
-# store/listings의 언어별 앱 이름과 소개글을 Play Console에 올려요.
+# store/listings의 언어별 앱 이름과 소개글, store/images의 영어와 일본어 이미지를 Play Console에 올려요.
 # PR에서는 Play에 저장하지 않고 검사만 해요. 저장은 손으로 실행하면서 apply를 켤 때만 해요.
-# 서비스 계정에 "스토어 등록정보 관리" 권한이 있어야 해요. docs/release.md를 봐요.
+# 서비스 계정에 필요한 권한은 docs/release.md를 봐요.
 on:
   workflow_dispatch:
     inputs:
@@ -15,6 +15,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency: store-listing
 
@@ -31,6 +32,18 @@ jobs:
         run: |
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install -q google-auth requests
+      # 앱을 올리는 중에 여기서 편집을 새로 열면 앱 쪽 편집이 만료돼요. release가 끝날 때까지 기다려요.
+      - name: 앱 올리기가 끝나길 기다리기
+        if: env.HAS_PLAY == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 40); do
+            running=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/release.yml/runs?per_page=10" --jq '[.workflow_runs[] | select(.status != "completed")] | length')
+            [ "$running" = 0 ] && exit 0
+            echo "앱을 올리는 중이라 기다려요"; sleep 30
+          done
+          echo "::error::20분을 기다려도 release가 끝나지 않았어요"; exit 1
       - name: Play Console에 올리기
         if: env.HAS_PLAY == 'true'
         env:
