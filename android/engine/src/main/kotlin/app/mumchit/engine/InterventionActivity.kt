@@ -59,6 +59,7 @@ import app.mumchit.core.design.UiButton
 import app.mumchit.core.design.UiIcon
 import app.mumchit.core.design.UiSelectCard
 import app.mumchit.core.design.UiTextLink
+import app.mumchit.core.design.WordText
 import app.mumchit.core.model.Josa
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -383,10 +384,10 @@ private fun TypingTask(sentences: List<BookSentence>, cheer: app.mumchit.core.da
 @Composable
 private fun SingleSentence(s: BookSentence) {
     // 기능 명세 4.3: 40자까지 22sp, 넘으면 18sp, 최대 7줄
-    Text(s.text, fontSize = if (s.text.length <= 40) 22.sp else 18.sp, fontWeight = FontWeight.Bold, maxLines = 7, textAlign = TextAlign.Center)
+    WordText(s.text, fontSize = if (s.text.length <= 40) 22.sp else 18.sp, fontWeight = FontWeight.Bold, maxLines = 7, textAlign = TextAlign.Center)
     s.meaning?.let {
         Gap(8)
-        Text(it, fontSize = 14.sp, color = MumchitColors.FgSecondary, textAlign = TextAlign.Center)
+        WordText(it, fontSize = 14.sp, color = MumchitColors.FgSecondary, textAlign = TextAlign.Center)
     }
     s.source?.let {
         Gap(8)
@@ -404,10 +405,10 @@ private fun SentenceSteps(sentences: List<BookSentence>, typed: String) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 StepMark(number = i + 1, done = i < current, now = i == current)
                 Column(Modifier.weight(1f)) {
-                    Text(s.text, fontSize = 18.sp, lineHeight = 25.sp, fontWeight = FontWeight.Bold,
+                    WordText(s.text, fontSize = 18.sp, lineHeight = 25.sp, fontWeight = FontWeight.Bold,
                         color = if (i == current) MumchitColors.Fg else MumchitColors.FgTertiary,
                         modifier = if (i == current) Modifier.semantics { stateDescription = nowLabel } else Modifier)
-                    s.meaning?.let { Text(it, fontSize = 14.sp, lineHeight = 20.sp, color = MumchitColors.FgSecondary) }
+                    s.meaning?.let { WordText(it, fontSize = 14.sp, lineHeight = 20.sp, color = MumchitColors.FgSecondary) }
                     s.source?.let { Text(it, fontSize = 13.sp, lineHeight = 18.sp, color = MumchitColors.FgTertiary) }
                 }
             }
