@@ -4,7 +4,7 @@
     <string name="mine">自分のことば</string>
     <string name="all_n">すべて見る（%1$d件） ›</string>
     <string name="mine_empty">自分にかけたいことばを書いておくと、ひと呼吸のときに出てきます。</string>
-    <string name="write">ことばを書く</string>
+    <string name="write">自分のことばを書く</string>
     <string name="edit_title">ことばを編集</string>
     <string name="packs">コレクション</string>
     <string name="packs_detail">オンにしたものが交互に出ます。アプリごとの設定で外すこともできます</string>
