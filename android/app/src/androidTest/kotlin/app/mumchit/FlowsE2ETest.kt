@@ -19,6 +19,7 @@ import app.mumchit.engine.EngineRuntime
 import app.mumchit.engine.InterventionActivity
 import app.mumchit.engine.Method
 import app.mumchit.engine.Outcome
+import app.mumchit.engine.SentenceBook
 import app.mumchit.engine.nameRes
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -290,16 +291,25 @@ class FlowsE2ETest {
             repeat(7) { EngineRuntime.get(ctx).record(TARGET, Outcome.GAVE_UP) }
         }
         Thread.sleep(2_000)
-        ctx.startActivity(InterventionActivity.intent(ctx, TARGET, attemptId = null, method = Method.TYPING, timeUp = false).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        tap(s(Eng.string.open_anyway), 20_000)
-        waitText(s(Eng.string.typing_title))
-        val first = find(By.selected(true), "지금 쓰는 문장").text
+        // 고른 문장이 길면 한 문장만 나올 때도 있어요. 여러 문장이 나올 때까지 다시 열어요.
+        val book = SentenceBook.get(ctx)
+        fun shownSentences() = device.findObjects(By.pkg(PKG)).mapNotNull { o -> runCatching { o.text }.getOrNull() }.filter { book.find(it) != null }
+        for (attempt in 1..6) {
+            ctx.startActivity(InterventionActivity.intent(ctx, TARGET, attemptId = null, method = Method.TYPING, timeUp = false).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            tap(s(Eng.string.open_anyway), 20_000)
+            waitText(s(Eng.string.typing_title))
+            if (shownSentences().size > 1) break
+            device.pressHome()
+            Thread.sleep(2_000)
+        }
+        val shown = shownSentences()
+        assertTrue("여러 문장이 나와야 해요: $shown", shown.size > 1)
         shot("typing_many")
+        assertTrue("아직 다 쓴 문장이 없어요", device.findObject(By.desc(s(Eng.string.sentence_done))) == null)
         // 붙여넣기는 막혀 있어서 한 글자씩 늘려요
-        for (n in 1..first.length) find(By.clazz("android.widget.EditText"), "따라 쓰는 칸").text = first.take(n)
+        for (n in 1..shown.first().length) find(By.clazz("android.widget.EditText"), "따라 쓰는 칸").text = shown.first().take(n)
         find(By.desc(s(Eng.string.sentence_done)), "다 쓴 문장 체크")
-        val second = find(By.selected(true), "다음 문장").text
-        assertTrue("다음 문장으로 넘어가야 해요: $first -> $second", second != first)
+        assertTrue("첫 문장만 다 썼어요", device.findObjects(By.desc(s(Eng.string.sentence_done))).size == 1)
         shot("typing_many_next")
         device.pressHome()
 

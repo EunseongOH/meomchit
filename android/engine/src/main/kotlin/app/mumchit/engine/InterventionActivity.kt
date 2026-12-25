@@ -43,7 +43,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import app.mumchit.core.data.SentencePackId
 import app.mumchit.core.design.ButtonVariant
@@ -397,6 +397,7 @@ private fun SingleSentence(s: BookSentence) {
 /** 이어 쓰는 여러 문장. 문장마다 출처를 붙여 나누고, 다 쓴 문장은 체크로, 지금 쓰는 문장은 진한 글자로 보여줘요. */
 @Composable
 private fun SentenceSteps(sentences: List<BookSentence>, typed: String) {
+    val nowLabel = stringResource(R.string.sentence_now)
     val current = remember(sentences, typed) { Typing.currentSentence(sentences.map { it.text }, typed) }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         sentences.forEachIndexed { i, s ->
@@ -405,7 +406,7 @@ private fun SentenceSteps(sentences: List<BookSentence>, typed: String) {
                 Column(Modifier.weight(1f)) {
                     Text(s.text, fontSize = 18.sp, lineHeight = 25.sp, fontWeight = FontWeight.Bold,
                         color = if (i == current) MumchitColors.Fg else MumchitColors.FgTertiary,
-                        modifier = Modifier.semantics { selected = i == current })
+                        modifier = if (i == current) Modifier.semantics { stateDescription = nowLabel } else Modifier)
                     s.meaning?.let { Text(it, fontSize = 14.sp, lineHeight = 20.sp, color = MumchitColors.FgSecondary) }
                     s.source?.let { Text(it, fontSize = 13.sp, lineHeight = 18.sp, color = MumchitColors.FgTertiary) }
                 }
