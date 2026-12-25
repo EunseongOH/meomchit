@@ -2,10 +2,8 @@ name: store-shots
 # Play 스토어 이미지에 쓸 실제 앱 화면을 에뮬레이터에서 언어별로 찍어요. 결과는 실행 화면의 store-shots에서 받아요.
 on:
   workflow_dispatch:
-  pull_request:
-    paths: ["store/shots/**", ".github/workflows/store-shots.yml"]
 permissions:
-  contents: write
+  contents: read
 jobs:
   shots:
     runs-on: ubuntu-latest
@@ -54,11 +52,3 @@ jobs:
             android/instrument.txt
             android/shots/
           retention-days: 7
-      # 임시: 찍은 화면을 이 PR 브랜치에 잠시 넣어요. 이미지를 만든 뒤 지워요.
-      - if: always() && github.event_name == 'pull_request'
-        run: |
-          cp -r android/shots /tmp/shots && git checkout -q -f -- . && git clean -qfd
-          git fetch -q origin "$GITHUB_HEAD_REF" && git checkout -q -B shots FETCH_HEAD
-          mkdir -p store/shots/screens && cp -r /tmp/shots/. store/shots/screens/
-          git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add store/shots/screens && git commit -qm "스토어 이미지용 화면 캡처" && git push -q origin HEAD:"$GITHUB_HEAD_REF"
