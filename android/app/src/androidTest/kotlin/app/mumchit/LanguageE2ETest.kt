@@ -57,6 +57,9 @@ class LanguageE2ETest {
 
     @Test
     fun changeLanguageOnFirstScreen() {
+        // 앞의 테스트가 언어를 정해 뒀을 수 있어요. 휴대폰 언어(영어)에서 시작해요.
+        AppLocale.choose(app, null)
+        Thread.sleep(1_000)
         app.startActivity(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         change("en", "日本語", "ja")
         assertEquals("ja", AppLocale.chosen(app))

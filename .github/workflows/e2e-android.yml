@@ -39,9 +39,9 @@ jobs:
             adb install -r app/build/outputs/apk/debug/app-debug.apk
             adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             adb shell am instrument -w -r -e notClass app.mumchit.LanguageE2ETest app.mumchit.test/androidx.test.runner.AndroidJUnitRunner | tee instrument.txt
+            for lang in ko ja; do adb shell pm clear app.mumchit; adb shell cmd locale set-app-locales app.mumchit --locales $lang; adb shell am instrument -w -r -e class app.mumchit.FlowsE2ETest app.mumchit.test/androidx.test.runner.AndroidJUnitRunner | tee -a instrument.txt; done
             adb shell pm clear app.mumchit
             adb shell am instrument -w -r -e class app.mumchit.LanguageE2ETest app.mumchit.test/androidx.test.runner.AndroidJUnitRunner | tee -a instrument.txt
-            for lang in ko ja; do adb shell pm clear app.mumchit; adb shell cmd locale set-app-locales app.mumchit --locales $lang; adb shell am instrument -w -r -e class app.mumchit.FlowsE2ETest app.mumchit.test/androidx.test.runner.AndroidJUnitRunner | tee -a instrument.txt; done
             adb exec-out screencap -p > last.png || true
             adb pull /data/local/tmp/screens . || true
             adb pull /data/local/tmp/pass_toast_left.png . || true
@@ -50,6 +50,7 @@ jobs:
             grep -q "FAILURES!!!\|INSTRUMENTATION_FAILED\|Process crashed" instrument.txt && exit 1 || test $(grep -c "OK (" instrument.txt) -eq 4
       # Android 12 이하에는 앱별 언어가 없어서 멈칫이 직접 바꿔요. 그 길도 한 번 가 봐요.
       - uses: reactivecircus/android-emulator-runner@v2
+        if: ${{ !cancelled() }}
         with:
           api-level: 30
           arch: x86_64
