@@ -117,7 +117,7 @@ fun ChallengeRoomScreen(id: String, myId: String, onDone: () -> Unit, onPlus: ()
             }
             if (friends.isNotEmpty()) {
                 Gap(24)
-                Text(stringResource(R.string.room_people), Modifier.padding(horizontal = 16.dp), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.my_people), Modifier.padding(horizontal = 16.dp), fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Gap(4)
                 friends.forEach { f ->
                     val m = others.firstOrNull { it.userId == f.id }

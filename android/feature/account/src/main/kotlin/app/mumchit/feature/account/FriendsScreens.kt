@@ -81,7 +81,7 @@ class FriendsHomeActions(
     val onGuardian: (GuardianTodo) -> Unit,
 )
 
-/** FriendInvite: 같이 탭 첫 화면. 초대, 같이 하는 사람, 도전을 한곳에서 봐요. */
+/** FriendInvite: 같이 탭 첫 화면. 초대, 함께하는 사람들, 도전을 한곳에서 봐요. */
 @Composable
 fun FriendsHomeScreen(actions: FriendsHomeActions, refreshKey: Int = 0, notice: String? = null) {
     val context = LocalContext.current
@@ -124,17 +124,21 @@ fun FriendsHomeScreen(actions: FriendsHomeActions, refreshKey: Int = 0, notice: 
             val list = friends
             if (!list.isNullOrEmpty() || loadFailed) {
                 Gap(24)
-                SectionTitle(stringResource(R.string.my_friends, list?.size ?: 0))
+                SectionTitle(stringResource(R.string.my_people))
             }
             when {
                 loadFailed && list == null -> Text(offline, fontSize = 14.sp, color = MumchitColors.FgSecondary, modifier = Modifier.padding(16.dp))
                 else -> list.orEmpty().forEach { f ->
-                    val live = challenges.firstOrNull { c ->
+                    val live = challenges.filter { c ->
                         (c.status == "active" || c.status == "waiting") && c.others(myId.orEmpty()).any { it.userId == f.id && !it.forfeited }
                     }
-                    PersonRow(f.nickname, live?.let { liveLine(it) } ?: stringResource(R.string.friend_idle), highlight = live != null) {
-                        UiButton(stringResource(if (live != null) R.string.challenge_view else R.string.challenge_do),
-                            { if (live != null) actions.onOpen(live) else actions.onCreate(f) },
+                    // 진행 중이어도 같은 사람과 다른 앱을 더 줄일 수 있어서 버튼은 늘 시작하기예요. 진행 상황은 아래 도전 목록에서 열어요.
+                    PersonRow(f.nickname, when (live.size) {
+                        0 -> null
+                        1 -> liveLine(live.first())
+                        else -> stringResource(R.string.live_line_many, live.size)
+                    }, highlight = true) {
+                        UiButton(stringResource(R.string.challenge_do), { actions.onCreate(f) },
                             Modifier.width(100.dp), variant = ButtonVariant.WEAK, large = false)
                         IconButton(onClick = { manage = f }) {
                             UiIcon(MIcon.More, MumchitColors.FgTertiary, contentDescription = stringResource(R.string.more_of, f.nickname))

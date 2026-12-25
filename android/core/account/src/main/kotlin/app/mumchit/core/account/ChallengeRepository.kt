@@ -41,7 +41,9 @@ data class Member(
 }
 
 data class UnlockRequest(
-    val id: String, val challengeId: String, val requester: String, val app: String, val kind: String, val duration: String,
+    val id: String,
+    /** 같은 앱을 줄이는 도전 모두에 한 번에 보낸 요청은 askId가 같아요. */
+    val askId: String, val challengeId: String, val requester: String, val app: String, val kind: String, val duration: String,
     val reason: String?, val status: String, val grantUntil: Instant?, val expiresAt: Instant, val votes: Map<String, Boolean>,
 )
 
@@ -100,7 +102,7 @@ class ChallengeRepository private constructor(private val context: Context) {
     )
     @Serializable private data class ProfileRow(val id: String, val nickname: String? = null)
     @Serializable private data class UnlockRow(
-        val id: String, @SerialName("challenge_id") val challengeId: String, val requester: String,
+        val id: String, @SerialName("ask_id") val askId: String, @SerialName("challenge_id") val challengeId: String, val requester: String,
         @SerialName("app_package") val app: String, val kind: String, val duration: String, val reason: String? = null,
         val status: String, @SerialName("grant_until") val grantUntil: String? = null, @SerialName("expires_at") val expiresAt: String,
     )
@@ -113,17 +115,19 @@ class ChallengeRepository private constructor(private val context: Context) {
         val votes = if (rows.isEmpty()) emptyList() else
             sb.from("unlock_votes").select { filter { isIn("request_id", rows.map { it.id }) } }.decodeList<VoteRow>()
         val list = rows.map { r ->
-            UnlockRequest(r.id, r.challengeId, r.requester, r.app, r.kind, r.duration, r.reason, r.status,
+            UnlockRequest(r.id, r.askId, r.challengeId, r.requester, r.app, r.kind, r.duration, r.reason, r.status,
                 r.grantUntil?.let(Instant::parse), Instant.parse(r.expiresAt),
                 votes.filter { it.requestId == r.id }.associate { it.voter to it.approve })
         }
         val me = myId()
         val now = Clock.System.now()
+        // 같은 앱을 여러 도전에서 줄이면 모두 동의한 뒤에야 grantUntil이 생겨요. 그 전에는 풀지 않아요.
         store.setUnlockGrants(list.filter { it.requester == me && it.status == "approved" && (it.grantUntil ?: now) > now }
             .associate { it.app to it.grantUntil!!.toEpochMilliseconds() })
         return list
     }
 
+    /** 서버가 이 앱을 줄이는 내 진행 중 도전 모두에 요청을 보내요. */
     suspend fun requestUnlock(challengeId: String, app: String, duration: String, reason: String?) {
         account.invoke("unlock-request", buildJsonObject {
             put("challenge_id", challengeId); put("app", app); put("kind", "unlock"); put("duration", duration)
