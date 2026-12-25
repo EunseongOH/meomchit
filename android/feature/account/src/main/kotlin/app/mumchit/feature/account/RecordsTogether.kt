@@ -137,6 +137,6 @@ private fun Empty(title: String, body: String?, onFriends: () -> Unit) {
         Text(title, fontSize = MumchitType.Title3, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         body?.let { Gap(6); Text(it, fontSize = MumchitType.Body2, color = MumchitColors.FgSecondary, textAlign = TextAlign.Center) }
         Gap(20)
-        UiButton(stringResource(R.string.together_go_friends), onFriends, large = false)
+        UiButton(stringResource(R.string.together_go_friends), onFriends)
     }
 }

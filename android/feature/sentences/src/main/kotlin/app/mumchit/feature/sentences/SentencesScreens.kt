@@ -305,7 +305,7 @@ fun MySentencesScreen(onBack: () -> Unit, onWrite: () -> Unit, onEdit: (String) 
                         }
                     }
                 }
-                if (!editing) Box(Modifier.padding(16.dp)) { UiButton(stringResource(R.string.write), onWrite, variant = ButtonVariant.WEAK, large = false) }
+                if (!editing) Box(Modifier.padding(16.dp)) { UiButton(stringResource(R.string.write), onWrite, variant = ButtonVariant.WEAK) }
             }
             if (editing) {
                 app.mumchit.core.design.BottomArea {

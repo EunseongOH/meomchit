@@ -65,6 +65,7 @@ import app.mumchit.core.design.UiSectionLabel
 import app.mumchit.core.design.UiSelectCard
 import app.mumchit.core.design.UiStepper
 import app.mumchit.core.design.UiTextLink
+import app.mumchit.core.design.UiStepNumber
 import app.mumchit.core.design.UiTopNav
 import app.mumchit.engine.InterventionActivity
 import app.mumchit.engine.Method
@@ -189,7 +190,7 @@ fun UsageGuideScreen(onBack: () -> Unit) {
             Gap(16)
             listOf(R.string.usage_step1, R.string.usage_step2, R.string.usage_step3).forEachIndexed { i, s ->
                 Row(Modifier.padding(vertical = 8.dp)) {
-                    Text("${i + 1}", fontWeight = FontWeight.Bold, color = MumchitColors.SkyText, modifier = Modifier.padding(end = 12.dp))
+                    UiStepNumber(i + 1)
                     Text(stringResource(s), fontSize = 14.sp)
                 }
             }

@@ -158,7 +158,7 @@ private fun GroupLockedSheet(name: String, onDismiss: () -> Unit, onPlus: () -> 
     MumchitSheet(onDismiss, footer = {
         // 만 14세 미만에게는 유료 안내를 보여주지 않아요.
         if (!under14) UiButton(stringResource(R.string.group_locked_plus), onPlus)
-        UiButton(stringResource(R.string.group_locked_two, Josa.gwaWa(name)), onDismiss, variant = if (under14) ButtonVariant.NEUTRAL else ButtonVariant.GHOST)
+        UiButton(stringResource(R.string.group_locked_two, Josa.gwaWa(name)), onDismiss, variant = if (under14) ButtonVariant.NEUTRAL else ButtonVariant.GHOST, large = under14)
     }) {
         Column(Modifier.padding(horizontal = 16.dp)) {
             Text(stringResource(if (under14) R.string.group_locked_title_child else R.string.group_locked_title), fontSize = 20.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold)
@@ -242,7 +242,7 @@ fun ChallengeGatherScreen(challenge: Challenge, myId: String, onBack: () -> Unit
                 }
             }
             Gap(12)
-            Box(Modifier.padding(horizontal = 16.dp)) { UiButton(stringResource(R.string.gather_more), onInvite, variant = ButtonVariant.WEAK, large = false) }
+            Box(Modifier.padding(horizontal = 16.dp)) { UiButton(stringResource(R.string.gather_more), onInvite, variant = ButtonVariant.WEAK) }
             c.bet?.let { Gap(8); UiListRow(stringResource(R.string.bet), value = it) }
             error?.let { Text(challengeError(it), Modifier.padding(16.dp), fontSize = 13.sp, color = MumchitColors.CriticalText) }
         }

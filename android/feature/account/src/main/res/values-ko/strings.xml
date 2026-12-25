@@ -342,7 +342,7 @@
     <string name="push_export_ready">내 정보 파일이 준비됐어요. 7일 안에 계정 정보에서 받아 주세요</string>
     <string name="push_trial_ending">내일 멈칫 플러스 무료 체험이 끝나요</string>
     <string name="sub_title">멈칫 플러스 관리</string>
-    <string name="sub_active">멈칫 플러스를 쓰고 있어요</string>
+    <string name="sub_active">멈칫 플러스를\n쓰고 있어요</string>
     <string name="sub_until">%1$s까지 이용할 수 있어요</string>
     <string name="sub_manage_play">Google Play에서 관리</string>
     <string name="sub_manage_play_detail">요금제 바꾸기와 해지는 Play 스토어에서 해요</string>

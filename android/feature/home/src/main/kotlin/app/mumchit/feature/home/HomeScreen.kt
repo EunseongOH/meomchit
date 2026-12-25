@@ -134,7 +134,7 @@ fun HomeScreen(
                     Gap(4)
                     Text(stringResource(R.string.stuck_body), fontSize = 13.sp, color = MumchitColors.FgSecondary)
                     Gap(12)
-                    UiButton(stringResource(R.string.stuck_action), { AccessibilitySettings.open(context) }, large = false)
+                    UiButton(stringResource(R.string.stuck_action), { AccessibilitySettings.open(context) })
                 }
                 Gap(12)
             }
@@ -159,7 +159,7 @@ fun HomeScreen(
                     Text(stringResource(R.string.perm_off_title), fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     Text(stringResource(R.string.perm_off_body), fontSize = 13.sp, color = MumchitColors.FgSecondary)
                     Gap(10)
-                    UiButton(stringResource(R.string.perm_off_action), onOpenAccessibility, large = false)
+                    UiButton(stringResource(R.string.perm_off_action), onOpenAccessibility)
                 }
                 Gap(12)
             }

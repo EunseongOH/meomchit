@@ -5,7 +5,9 @@ import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -36,6 +38,7 @@ import app.mumchit.core.design.MumchitColors
 import app.mumchit.core.design.SelectMode
 import app.mumchit.core.design.UiButton
 import app.mumchit.core.design.UiListRow
+import app.mumchit.core.design.UiPageHeading
 import app.mumchit.core.design.UiSelectCard
 import app.mumchit.core.design.UiTextLink
 import app.mumchit.core.design.UiTopNav
@@ -87,11 +90,7 @@ fun PaywallScreen(onBack: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         UiTopNav(onBack = onBack, title = stringResource(R.string.plus_name))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                        Column(Modifier.padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Mascot(Mood.CHEER2, 110)
-                Text(stringResource(R.string.plus_head), fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, lineHeight = 30.sp)
-            }
-            Gap(12)
+            PlusHeading(stringResource(R.string.plus_head), Mood.CHEER2)
             free.limitOf(Feature.RESTRICTED_APPS)?.let { UiListRow(stringResource(R.string.plus_apps), stringResource(R.string.plus_free_n, it)) }
             free.limitOf(Feature.SENTENCES)?.let { UiListRow(stringResource(R.string.plus_sentences), stringResource(R.string.plus_free_n, it)) }
             free.limitOf(Feature.HISTORY_DAYS)?.let { UiListRow(stringResource(R.string.plus_history), stringResource(R.string.plus_free_weeks, it / 7)) }
@@ -123,6 +122,7 @@ fun PaywallScreen(onBack: () -> Unit) {
                 val activity = context.activity() ?: return@UiButton
                 if (p != null) { error = null; billing.buy(activity, p) }
             }, enabled = p != null)
+            Gap(8)
             if (p?.freeTrial == true) Text(stringResource(R.string.plus_trial_note, p.product.trialDays), fontSize = 12.sp, color = MumchitColors.FgTertiary, textAlign = TextAlign.Center)
             Text(stringResource(R.string.plus_managed), fontSize = 12.sp, color = MumchitColors.FgTertiary, textAlign = TextAlign.Center)
             UiTextLink(stringResource(R.string.plus_manage), {
@@ -131,6 +131,16 @@ fun PaywallScreen(onBack: () -> Unit) {
             // 일본에서는 사기 전에 판매자와 판매 조건을 볼 수 있어야 해요(특정상거래법)
             if (AppLanguage.of(context) == AppLanguage.JAPANESE) UiTextLink(stringResource(app.mumchit.core.design.R.string.legal_commerce), { seller = true })
         }
+    }
+}
+
+/** 플러스 화면의 큰 제목. 글은 다른 화면처럼 왼쪽 선에 맞추고, 쉼이는 오른쪽 여백에 있어요. */
+@Composable
+private fun PlusHeading(title: String, mood: Mood, sub: String? = null) {
+    Row(Modifier.fillMaxWidth()) {
+        UiPageHeading(title, sub, Modifier.weight(1f))
+        // 그림 양옆에 16dp쯤 빈 자리가 있어서, 여백을 더하지 않아도 쉼이의 오른쪽 끝이 본문 선에 맞아요.
+        Mascot(mood, 104)
     }
 }
 
@@ -163,15 +173,7 @@ fun SubscriptionManageScreen(onBack: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         UiTopNav(onBack = onBack, title = stringResource(R.string.sub_title))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Mascot(Mood.CHEER, 110)
-                Gap(12)
-                Text(stringResource(R.string.sub_active), fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                date?.let {
-                    Gap(4)
-                    Text(stringResource(R.string.sub_until, it), fontSize = 14.sp, color = MumchitColors.FgSecondary)
-                }
-            }
+            PlusHeading(stringResource(R.string.sub_active), Mood.CHEER, date?.let { stringResource(R.string.sub_until, it) })
             UiListRow(stringResource(R.string.sub_manage_play), stringResource(R.string.sub_manage_play_detail), onClick = {
                 runCatching {
                     context.startActivity(Intent(Intent.ACTION_VIEW,
