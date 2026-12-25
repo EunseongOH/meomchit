@@ -4,7 +4,6 @@ import app.mumchit.core.design.MumchitSheet
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings as AndroidSettings
 import androidx.compose.foundation.background
@@ -28,6 +27,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import app.mumchit.core.data.AppLocale
 import app.mumchit.core.data.Settings
 import app.mumchit.core.data.SettingsStore
 import app.mumchit.core.design.ButtonVariant
@@ -35,6 +35,7 @@ import app.mumchit.core.design.Gap
 import app.mumchit.core.design.MumchitColors
 import app.mumchit.core.design.UiButton
 import app.mumchit.core.design.UiCallout
+import app.mumchit.core.design.UiLanguageSheet
 import app.mumchit.core.design.UiListRow
 import app.mumchit.core.design.UiOptionSheet
 import androidx.compose.ui.unit.sp
@@ -62,7 +63,7 @@ object SettingsOptions {
     val emergency = listOf(0, 1, 2, 3)
 }
 
-private enum class Sheet { DAY_START, EMERGENCY }
+private enum class Sheet { DAY_START, EMERGENCY, LANGUAGE }
 
 /** Settings. 계정, 친구, 멈칫 플러스, 백업 줄은 그 단계에서 더해요. */
 @Composable
@@ -165,10 +166,7 @@ fun SettingsScreen(
             if (loggedIn) UiListRow(stringResource(R.string.backup), onClick = onBackup)
             UiListRow(stringResource(R.string.battery_guide_row), onClick = onBattery)
             UiListRow(stringResource(R.string.reset), onClick = { confirmReset = true })
-            // Android 13부터는 앱마다 언어를 고를 수 있어요. 그 전에는 휴대폰 언어를 따라가요.
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) UiListRow(stringResource(R.string.language_row), value = stringResource(R.string.language_name), onClick = {
-                runCatching { context.startActivity(Intent(AndroidSettings.ACTION_APP_LOCALE_SETTINGS, Uri.fromParts("package", context.packageName, null))) }
-            })
+            UiListRow(stringResource(app.mumchit.core.design.R.string.language_row), value = AppLocale.nameOf(context), onClick = { sheet = Sheet.LANGUAGE })
             app.mumchit.core.design.UiSectionDivider()
             UiSectionLabel(stringResource(R.string.section_info))
             UiListRow(stringResource(R.string.terms_title), onClick = onTerms)
@@ -219,6 +217,7 @@ fun SettingsScreen(
             SettingsOptions.emergency.map { emergencyText(it) }, selected = SettingsOptions.emergency.indexOf(settings.emergencyPerDay),
             saveLabel = stringResource(R.string.save), onDismiss = { sheet = null },
         ) { i -> scope.launch { store.setEmergencyPerDay(SettingsOptions.emergency[i]) }; sheet = null }
+        Sheet.LANGUAGE -> UiLanguageSheet(AppLocale.chosen(context), AppLocale.names, onDismiss = { sheet = null }) { sheet = null; AppLocale.choose(context, it) }
         null -> Unit
     }
 }

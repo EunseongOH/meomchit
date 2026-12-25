@@ -38,20 +38,40 @@ jobs:
           script: |
             adb install -r app/build/outputs/apk/debug/app-debug.apk
             adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-            adb shell am instrument -w -r app.mumchit.test/androidx.test.runner.AndroidJUnitRunner | tee instrument.txt
+            adb shell am instrument -w -r -e notClass app.mumchit.LanguageE2ETest app.mumchit.test/androidx.test.runner.AndroidJUnitRunner | tee instrument.txt
+            adb shell pm clear app.mumchit
+            adb shell am instrument -w -r -e class app.mumchit.LanguageE2ETest app.mumchit.test/androidx.test.runner.AndroidJUnitRunner | tee -a instrument.txt
             for lang in ko ja; do adb shell pm clear app.mumchit; adb shell cmd locale set-app-locales app.mumchit --locales $lang; adb shell am instrument -w -r -e class app.mumchit.FlowsE2ETest app.mumchit.test/androidx.test.runner.AndroidJUnitRunner | tee -a instrument.txt; done
             adb exec-out screencap -p > last.png || true
             adb pull /data/local/tmp/screens . || true
             adb pull /data/local/tmp/pass_toast_left.png . || true
             adb pull /data/local/tmp/pass_toast_last.png . || true
             adb logcat -d > logcat.txt || true
-            grep -q "FAILURES!!!\|INSTRUMENTATION_FAILED\|Process crashed" instrument.txt && exit 1 || test $(grep -c "OK (" instrument.txt) -eq 3
+            grep -q "FAILURES!!!\|INSTRUMENTATION_FAILED\|Process crashed" instrument.txt && exit 1 || test $(grep -c "OK (" instrument.txt) -eq 4
+      # Android 12 이하에는 앱별 언어가 없어서 멈칫이 직접 바꿔요. 그 길도 한 번 가 봐요.
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          working-directory: android
+          script: |
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            adb shell am instrument -w -r -e class app.mumchit.LanguageE2ETest app.mumchit.test/androidx.test.runner.AndroidJUnitRunner | tee instrument-30.txt
+            mkdir -p screens-30 && adb pull /data/local/tmp/screens screens-30 || true
+            grep -q "OK (" instrument-30.txt
       - if: always()
         uses: actions/upload-artifact@v4
         with:
           name: e2e-android-result
           path: |
             android/instrument.txt
+            android/instrument-30.txt
+            android/screens-30/
             android/last.png
             android/pass_toast_*.png
             android/screens/

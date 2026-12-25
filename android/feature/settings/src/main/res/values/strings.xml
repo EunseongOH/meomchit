@@ -147,7 +147,4 @@
     <string name="marketing_title">News and offers</string>
     <string name="marketing_detail">Promotional notifications about new features and events. You’ll get challenge and cheer notifications either way.</string>
     <string name="marketing_failed">That didn’t save. Check your connection and try again.</string>
-    <string name="language_row">Language</string>
-    <!-- 지금 보고 있는 언어의 이름 -->
-    <string name="language_name">English</string>
 </resources>

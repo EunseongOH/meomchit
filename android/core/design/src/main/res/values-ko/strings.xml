@@ -5,4 +5,7 @@
     <!-- assets/legal 아래 폴더 이름 -->
     <string name="legal_commerce">판매자 정보</string>
     <string name="legal_language">ko</string>
+    <string name="language_row">언어</string>
+    <string name="language_follow">휴대폰 언어 따르기</string>
+    <string name="language_save">저장</string>
 </resources>

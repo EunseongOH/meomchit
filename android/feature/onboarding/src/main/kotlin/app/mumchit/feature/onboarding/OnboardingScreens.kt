@@ -18,6 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -36,6 +37,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import app.mumchit.core.data.AppLocale
 import app.mumchit.core.data.InstalledApp
 import app.mumchit.core.data.OnboardingDraft
 import app.mumchit.core.data.RestrictedAppEntity
@@ -43,6 +45,7 @@ import app.mumchit.core.model.Josa
 import app.mumchit.core.design.BottomArea
 import app.mumchit.core.design.ButtonVariant
 import app.mumchit.core.design.Gap
+import app.mumchit.core.design.MIcon
 import app.mumchit.core.design.Mascot
 import app.mumchit.core.design.Mood
 import app.mumchit.core.design.MumchitColors
@@ -53,6 +56,8 @@ import app.mumchit.core.design.UiAppInitial
 import app.mumchit.core.design.UiBubble
 import app.mumchit.core.design.UiButton
 import app.mumchit.core.design.UiCallout
+import app.mumchit.core.design.UiIcon
+import app.mumchit.core.design.UiLanguageSheet
 import app.mumchit.core.design.UiPageHeading
 import app.mumchit.core.design.UiPermissionRow
 import app.mumchit.core.design.UiSectionLabel
@@ -68,7 +73,15 @@ private val skyGradient = Brush.verticalGradient(listOf(MumchitColors.GradientTo
 
 @Composable
 fun SplashScreen(onStart: () -> Unit) {
+    val context = LocalContext.current
+    var picking by remember { mutableStateOf(false) }
+    if (picking) UiLanguageSheet(AppLocale.chosen(context), AppLocale.names, onDismiss = { picking = false }) { picking = false; AppLocale.choose(context, it) }
     Column(Modifier.fillMaxSize().background(skyGradient), horizontalAlignment = Alignment.CenterHorizontally) {
+        // 처음 켰는데 못 읽는 언어로 나온 사람은 설정까지 갈 수 없어요. 지구본과 언어 이름으로 여기서 바꿀 수 있게 해요.
+        TextButton({ picking = true }, Modifier.align(Alignment.End).padding(horizontal = 4.dp, vertical = 4.dp)) {
+            UiIcon(MIcon.Globe, MumchitColors.FgSecondary, size = 18.dp, contentDescription = stringResource(app.mumchit.core.design.R.string.language_row))
+            Text(AppLocale.nameOf(context), Modifier.padding(start = 6.dp), fontSize = 14.sp, color = MumchitColors.FgSecondary)
+        }
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Mascot(Mood.CALM, 160)

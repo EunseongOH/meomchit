@@ -46,6 +46,8 @@ android {
     }
     // 라이브러리가 가져오는 다른 언어의 문구는 빼요. 앱 문구와 다른 언어가 섞여 보이지 않아요.
     androidResources { localeFilters += listOf("en", "ko", "ja") }
+    // Play는 휴대폰 언어의 문구만 골라 설치해요. 앱에서 다른 언어를 고를 수 있게 세 언어를 모두 넣어요.
+    bundle { language { enableSplit = false } }
     buildFeatures { compose = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
