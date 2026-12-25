@@ -29,6 +29,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: brew install xcodegen && xcodegen
+      - name: 시뮬레이터 켜기
+        # 막 켜진 실행 환경에서는 시뮬레이터 목록이 비어 있을 때가 있어서, 기기가 나타나 다 켜질 때까지 기다려요.
+        run: |
+          for _ in $(seq 24); do
+            xcrun simctl list devices available | grep -qF "${{ matrix.device }} (" && break
+            sleep 5
+          done
+          xcrun simctl bootstatus "${{ matrix.device }}" -b
       - name: 테스트
         run: |
           set -o pipefail
