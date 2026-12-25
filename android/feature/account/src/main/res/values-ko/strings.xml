@@ -161,6 +161,9 @@
     <string name="cheer_once">한 사람에게 하루 1번 보낼 수 있어요</string>
     <string name="send">보내기</string>
     <string name="cheer_sent">%1$s님에게 응원을 보냈어요</string>
+    <string name="err_preset_only">일본어로 쓰는 사람과는 준비된 표현만 쓸 수 있어요. 목록에서 골라 주세요.</string>
+    <string name="err_preset_join">직접 쓴 내기가 있는 도전에는 일본어로 참여할 수 없어요.</string>
+    <string name="err_unlock_reason">일본어로 쓰는 사람과 같이 하고 있어서 이유는 보낼 수 없어요. 이유를 지우고 다시 요청해 주세요.</string>
     <string name="cheer_limit">오늘은 이미 응원을 보냈어요. 내일 다시 보낼 수 있어요.</string>
     <string name="invite_from">%1$s님이 같이 줄이자고 초대했어요</string>
     <string name="invite_from_body">연결되면 같은 앱을 정해서 함께 줄일 수 있어요</string>
@@ -171,11 +174,6 @@
     <string name="invite_expired">기간이 지난 초대예요</string>
     <string name="invite_canceled">취소된 초대예요</string>
     <string name="invite_unavailable">열 수 없는 초대예요</string>
-    <string-array name="cheer_presets">
-        <item>오늘도 같이 해보자</item>
-        <item>나도 지금 쉬는 중이야</item>
-        <item>잘하고 있어</item>
-    </string-array>
     <string name="sec_received">받은 요청</string>
     <string name="sec_live">진행 중</string>
     <string name="sec_ended">끝난 도전</string>
@@ -255,11 +253,6 @@
     <string name="range_after_accept">수락하면 정해져요 (%1$d일)</string>
     <string-array name="weekday_short">
         <item>월</item><item>화</item><item>수</item><item>목</item><item>금</item><item>토</item><item>일</item>
-    </string-array>
-    <string-array name="bet_presets">
-        <item>설거지하기</item>
-        <item>소원 들어주기</item>
-        <item>간식 사기</item>
     </string-array>
     <string name="unlock_title">제한 해제 요청</string>
     <string name="unlock_head">%1$s 제한을 잠시 풀까요?</string>

@@ -13,6 +13,7 @@ const PKG = "app.mumchit";
 /** 언어별 문구. 값을 넣는 함수는 이미 esc()를 거친 값을 받아요(미리보기 태그는 만들 때 한 번에 esc해요). */
 const TEXT = {
   ko: {
+    bets: ["설거지하기", "소원 들어주기", "간식 사기", "커피 사기", "저녁 차리기", "노래 한 곡 부르기"],
     brand: "멈칫", someone: "멈칫 사용자",
     crit: { fewer_opens: "덜 연 사람", goal_days: "목표 지킨 날이 많은 사람", most_reduced: "더 줄인 사람" },
     ogTitle: "멈칫에서 초대가 왔어요", ogDesc: "링크를 열면 받은 도전을 볼 수 있어요",
@@ -38,6 +39,7 @@ const TEXT = {
     ],
   },
   en: {
+    bets: ["Do the dishes", "Grant one wish", "Buy snacks", "Buy coffee", "Make dinner", "Sing a song"],
     brand: "Restnote", someone: "Someone on Restnote",
     crit: { fewer_opens: "Fewest opens", goal_days: "Most days on goal", most_reduced: "Biggest drop" },
     ogTitle: "You’re invited to Restnote", ogDesc: "Open the link to see your invite",
@@ -63,6 +65,7 @@ const TEXT = {
     ],
   },
   ja: {
+    bets: ["皿洗いをする", "お願いをひとつ聞く", "おやつをおごる", "コーヒーをおごる", "夕食を作る", "1曲歌う"],
     brand: "Restnote", someone: "Restnoteのお友だち",
     crit: { fewer_opens: "開いた回数が少ない人", goal_days: "目標を守った日が多い人", most_reduced: "いちばん減らせた人" },
     ogTitle: "Restnoteの招待が届きました", ogDesc: "リンクを開くと、届いた招待を確認できます",
@@ -88,6 +91,12 @@ const TEXT = {
     ],
   },
 };
+
+/** 준비된 내기는 번호(preset:bet.1)로 와요. 앱의 bet_presets와 순서가 같아야 해요(scripts/check_strings.py가 확인해요). */
+function betText(t, bet) {
+  const m = /^preset:bet\.(\d+)$/.exec(bet || "");
+  return m ? t.bets[m[1] - 1] || null : bet;
+}
 
 /** Accept-Language에서 가장 앞에 있는 언어. 한국어와 일본어가 아니면 영어예요. 값이 없으면 null이에요. */
 function browserLanguage(header) {
@@ -146,7 +155,7 @@ module.exports = async (req, res) => {
   let ogDesc = o.ogDesc;
   if (challenge) {
     ogTitle = o.ogChallenge(nameIn(o), p.app_label, p.days);
-    ogDesc = o.ogRule(o.crit[p.criterion] || o.crit.fewer_opens, p.bet);
+    ogDesc = o.ogRule(o.crit[p.criterion] || o.crit.fewer_opens, betText(o, p.bet));
   } else if (valid) {
     ogTitle = o.ogFriend(nameIn(o));
     ogDesc = o.ogFriendDesc;
@@ -167,7 +176,7 @@ module.exports = async (req, res) => {
       ${p.gathered > 1 ? `<div><dt>${t.gathered}</dt><dd>${t.people(esc(p.gathered))}</dd></div>` : ""}
       <div><dt>${t.period}</dt><dd>${t.days(esc(p.days))}</dd></div>
       <div><dt>${t.criterion}</dt><dd>${esc(t.crit[p.criterion] || t.crit.fewer_opens)}</dd></div>
-      ${p.bet ? `<div><dt>${t.bet}</dt><dd>${t.loser(esc(p.bet))}</dd></div>` : ""}
+      ${betText(t, p.bet) ? `<div><dt>${t.bet}</dt><dd>${t.loser(esc(betText(t, p.bet)))}</dd></div>` : ""}
     </dl>`;
     cta = t.join;
   } else if (valid) {

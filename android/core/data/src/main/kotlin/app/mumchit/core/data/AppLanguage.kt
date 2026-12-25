@@ -24,6 +24,8 @@ object AppLanguage {
 
     fun isKorean(context: Context) = of(context) == KOREAN
 
+    fun isJapanese(context: Context) = of(context) == JAPANESE
+
     /** 오후 4:20, 4:20 PM, 16:20. 휴대폰이 24시간제면 24시간제로 보여줘요. */
     fun time(context: Context, millis: Long): String = format(context, hourSkeleton(context), Date(millis))
 

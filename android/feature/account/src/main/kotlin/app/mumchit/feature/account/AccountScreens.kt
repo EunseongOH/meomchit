@@ -262,6 +262,7 @@ private fun RoundProvider(label: String, mark: BrandMark, enabled: Boolean, onCl
  */
 @Composable
 fun TermsAgreeScreen(onBack: () -> Unit, child: Boolean, onUnder14: () -> Unit, onAgree: (List<Consent>) -> Unit) {
+    val context = LocalContext.current
     var marketing by remember { mutableStateOf(false) }
     var viewing by remember { mutableStateOf<LegalDoc?>(null) }
     viewing?.let { LegalDocScreen(it) { viewing = null }; return }
@@ -317,7 +318,7 @@ fun TermsAgreeScreen(onBack: () -> Unit, child: Boolean, onUnder14: () -> Unit, 
                 val v = AccountRepository.TERMS_VERSION
                 // privacy_notice: 개인정보 안내를 보여 준 기록이에요(동의가 아니에요)
                 val must = listOf(Consent("terms", v, true), Consent("privacy_notice", v, true))
-                onAgree(if (child) must else must + Consent("age14", v, true) + Consent("marketing", v, marketing))
+                onAgree(if (child) must else must + Consent(if (AppLanguage.isJapanese(context)) "age16" else "age14", v, true) + Consent("marketing", v, marketing))
             })
         }
     }

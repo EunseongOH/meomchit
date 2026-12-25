@@ -362,7 +362,10 @@ internal fun ChallengeInviteScreen(
                 if (apps?.none { it.pkg == app.first } == true) {
                     UiCallout(null, stringResource(R.string.not_restricted, Josa.iGa(label), ChallengeRepository.DEFAULT_FREE_FOR_CHALLENGE))
                 }
-                error?.let { Text(challengeError(it), fontSize = 13.sp, color = MumchitColors.CriticalText) }
+                error?.let {
+                    val text = if ((it as? ApiException)?.code == "PRESET_ONLY") stringResource(R.string.err_preset_join) else challengeError(it)
+                    Text(text, fontSize = 13.sp, color = MumchitColors.CriticalText)
+                }
             }
         }
         Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {

@@ -100,6 +100,7 @@ class AccountRepository private constructor(private val context: Context) {
     private val inviteKey = stringPreferencesKey("pending_invite")
     private val fcmKey = stringPreferencesKey("fcm_token")
     private val visibilityKey = stringPreferencesKey("visibility")
+    private val sentLangKey = stringPreferencesKey("sent_lang")
     private val under14Key = booleanPreferencesKey("under14")
     private val guardianIdKey = stringPreferencesKey("guardian_id")
     private val guardianSecretKey = stringPreferencesKey("guardian_secret")
@@ -145,6 +146,14 @@ class AccountRepository private constructor(private val context: Context) {
             tz?.let { put("tz", it) }
         })
         if (visibility != null) context.accountStore.edit { it[visibilityKey] = visibility }
+    }
+
+    /** 앱 언어가 바뀌었으면 서버에도 알려요. 언어에 따라 주고받을 수 있는 표현이 달라요. */
+    suspend fun syncLanguage() {
+        val lang = AppLanguage.of(context)
+        if (!isLoggedIn || context.accountStore.data.first()[sentLangKey] == lang) return
+        call("settings-update", buildJsonObject { put("lang", lang) })
+        context.accountStore.edit { it[sentLangKey] = lang }
     }
 
     /** 혜택 소식(광고성 알림) 받기. 서버에 남긴 마지막 동의나 철회를 기기에도 둬요. */
@@ -300,7 +309,7 @@ class AccountRepository private constructor(private val context: Context) {
 
     /** 보호자에게 보낼 동의 링크를 만들어요. 메일 설정이 아직이면 ApiException(GUARDIAN_NOT_READY) */
     suspend fun createGuardianAsk(): GuardianAsk {
-        val res = call("guardian-request", buildJsonObject { put("action", "create") }, authorized = false)
+        val res = call("guardian-request", buildJsonObject { put("action", "create"); put("lang", AppLanguage.of(context)) }, authorized = false)
         val ask = GuardianAsk(res.string("id")!!, res.string("secret")!!, res.string("url")!!)
         context.accountStore.edit { it[guardianIdKey] = ask.id; it[guardianSecretKey] = ask.secret; it[guardianUrlKey] = ask.url }
         return ask
@@ -366,6 +375,7 @@ class AccountRepository private constructor(private val context: Context) {
             put("device_id", deviceId())
             context.accountStore.data.first()[fcmKey]?.let { put("fcm_token", it) }
             put("platform", "android")
+            put("lang", AppLanguage.of(context))
             put("app_version", appVersion())
         })
         val backup = (res["backup"] as? JsonObject)?.let { b ->
@@ -378,7 +388,7 @@ class AccountRepository private constructor(private val context: Context) {
         res.string("nickname")?.let { n -> context.accountStore.edit { it[nicknameKey] = n } }
         res["marketing"]?.jsonPrimitive?.contentOrNull?.toBooleanStrictOrNull()?.let { m -> context.accountStore.edit { it[marketingKey] = m } }
         res["under14"]?.jsonPrimitive?.contentOrNull?.toBooleanStrictOrNull()?.let { u -> context.accountStore.edit { it[under14Key] = u } }
-        context.accountStore.edit { it.remove(otherDeviceKey) }
+        context.accountStore.edit { it.remove(otherDeviceKey); it[sentLangKey] = AppLanguage.of(context) }
         return AfterLogin.Ready(backup)
     }
 
@@ -389,6 +399,7 @@ class AccountRepository private constructor(private val context: Context) {
             it.remove(nicknameKey)
             it.remove(marketingKey)
             it.remove(under14Key)
+            it.remove(sentLangKey)
         }
     }
 

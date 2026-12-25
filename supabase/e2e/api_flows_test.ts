@@ -161,6 +161,11 @@ Deno.test("서버 흐름 E2E", async (t) => {
   });
 
   await t.step("친구가 아니면 응원할 수 없고, 하루 한 번만 보내요", async () => {
+    // 한쪽이 일본어로 쓰면 준비된 응원만 보내요
+    ok(await fn("settings-update", b.token, { lang: "ja" }), "B 일본어");
+    fails(await fn("cheer-send", a.token, { to_user: b.id, text: "힘내요" }), 409, "PRESET_ONLY", "일본어 사용자에게 직접 쓴 글");
+    ok(await fn("cheer-send", b.token, { to_user: a.id, text: "preset:cheer.1" }), "준비된 응원");
+    ok(await fn("settings-update", b.token, { lang: "ko" }), "B 한국어");
     fails(await fn("cheer-send", c.token, { to_user: a.id, text: "힘내요" }), 403, "FRIEND_REQUIRED", "친구 아님");
     ok(await fn("cheer-send", a.token, { to_user: b.id, text: "같이 줄여 봐요" }), "응원");
     fails(await fn("cheer-send", a.token, { to_user: b.id, text: "또" }), 429, "CHEER_LIMIT", "하루 한 번");
@@ -228,6 +233,8 @@ Deno.test("서버 흐름 E2E", async (t) => {
     const mine = CONSENTS.slice(1);
     fails(await fn("profile-setup", child.token, { consents: mine }), 422, "CONSENT_REQUIRED", "나이 확인도 동의도 없음");
 
+    const japan = ok(await pub("guardian-request", { action: "create", lang: "ja" }), "일본어 부탁");
+    assertEquals(ok(await pub("guardian-answer", { code: String(japan.url).split("/").pop() }), "일본어 부탁 보기").lang, "ja");
     const asked = ok(await pub("guardian-request", { action: "create" }), "부탁 만들기");
     const key = { id: asked.id, secret: asked.secret };
     fails(await fn("profile-setup", child.token, { consents: mine, guardian: key }), 409, "GUARDIAN_REQUIRED", "답하기 전");

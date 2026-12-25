@@ -4,12 +4,16 @@
 import { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { strToU8, zipSync } from "npm:fflate@0.8.2";
 import { adminClient, ApiError } from "../_shared/http.ts";
+import { appLang } from "../_shared/lang.ts";
+import { presetText } from "../_shared/presets.ts";
 import { emptyFolder, PAGE } from "../_shared/storage.ts";
 
 async function buildExport(admin: SupabaseClient, id: string, userId: string) {
   const { data, error } = await admin.rpc("export_data", { p_user: userId });
   if (error) throw error;
-  const files: Record<string, Uint8Array> = { "account.json": strToU8(JSON.stringify(data, null, 2)) };
+  const { data: profile } = await admin.from("profiles").select("lang").eq("id", userId).maybeSingle();
+  const text = presetText(JSON.stringify(data, null, 2), appLang(profile?.lang) ?? "ko");
+  const files: Record<string, Uint8Array> = { "account.json": strToU8(text) };
 
   const { data: backup, error: backupError } = await admin.from("backups").select("object_path").eq("user_id", userId).maybeSingle();
   if (backupError) throw backupError;

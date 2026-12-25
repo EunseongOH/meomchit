@@ -1,11 +1,12 @@
 // 보호자 동의 함수들이 같이 써요: 링크, 입력 검사, 동의 메일 보내기.
 import { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { ApiError, sqlError } from "./http.ts";
-import { consentMail } from "./guardian_mails.ts";
+import { consentMail, consentMailJa } from "./guardian_mails.ts";
 import { mailReady, sendMail } from "./mail.ts";
 
 /** 보호자에게 보여준 안내문 버전. 동의 화면과 메일의 내용이 바뀌면 올려요. */
 export const GUARDIAN_VERSION = "2026-12-25";
+const GUARDIAN_VERSION_JA = "2026-12-25-ja";
 
 export const GUARDIAN_ERRORS: Record<string, number> = {
   GUARDIAN_REQUIRED: 409,
@@ -46,6 +47,9 @@ export async function answer(admin: SupabaseClient, id: string, by: string | nul
     return { status: "refused" };
   }
   requireReady();
+  const { data: asked, error: askedError } = await admin.from("guardian_requests").select("lang").eq("id", id).maybeSingle();
+  if (askedError) throw askedError;
+  const ja = asked?.lang === "ja";
   let email = String(body.email ?? "").trim().toLowerCase();
   if (body.resend === true) {
     const { data, error } = await admin.from("guardian_mails").select("guardian_email").eq("request_id", id).maybeSingle();
@@ -56,11 +60,11 @@ export async function answer(admin: SupabaseClient, id: string, by: string | nul
   if (email.length > 254 || !EMAIL.test(email)) throw new ApiError("BAD_REQUEST", 400, { field: "email" });
 
   const { data: mail, error } = await admin.rpc("guardian_mail_start", {
-    p_id: id, p_by: by, p_email: email, p_hash: await peppered(email), p_version: GUARDIAN_VERSION, p_token: newToken(),
+    p_id: id, p_by: by, p_email: email, p_hash: await peppered(email), p_version: ja ? GUARDIAN_VERSION_JA : GUARDIAN_VERSION, p_token: newToken(),
   });
   sqlError(error, GUARDIAN_ERRORS);
   try {
-    await sendMail(email, consentMail(guardianUrl(`m/${mail.token}`), mail.expires_at));
+    await sendMail(email, (ja ? consentMailJa : consentMail)(guardianUrl(`m/${mail.token}`), mail.expires_at));
   } catch (e) {
     await admin.rpc("guardian_mail_done", { p_id: id, p_ok: false });
     throw e;

@@ -59,6 +59,7 @@ private fun UnlockRequestScreen(challenges: List<Challenge>, myId: String, onBac
     var error by remember { mutableStateOf<String?>(null) }
     val pending = stringResource(R.string.err_request_pending)
     val cooldown = stringResource(R.string.err_request_cooldown)
+    val noReason = stringResource(R.string.err_unlock_reason)
     val offline = stringResource(R.string.offline)
     val label = me?.appLabel ?: me?.app.orEmpty()
     Column(Modifier.fillMaxSize()) {
@@ -85,7 +86,8 @@ private fun UnlockRequestScreen(challenges: List<Challenge>, myId: String, onBac
                 }
                 Gap(8)
                 DURATIONS.forEach { (key, res) -> UiSelectCard(stringResource(res), { duration = key }, on = duration == key, mode = SelectMode.RADIO) }
-                OutlinedTextField(reason, { if (it.length <= REASON_MAX) reason = it }, Modifier.fillMaxWidth(), singleLine = true,
+                // 일본판은 이유를 글로 보내지 않아요.
+                if (!AppLanguage.isJapanese(context)) OutlinedTextField(reason, { if (it.length <= REASON_MAX) reason = it }, Modifier.fillMaxWidth(), singleLine = true,
                     placeholder = { Text(stringResource(R.string.unlock_reason, REASON_MAX)) })
                 UiCallout(null, stringResource(R.string.unlock_counts))
                 error?.let { Text(it, fontSize = 13.sp, color = MumchitColors.CriticalText) }
@@ -99,7 +101,7 @@ private fun UnlockRequestScreen(challenges: List<Challenge>, myId: String, onBac
                     try {
                         repo.requestUnlock(challenges.first().id, app, duration, reason.trim().ifEmpty { null }); onSent()
                     } catch (e: ApiException) {
-                        error = when (e.code) { "REQUEST_PENDING" -> pending; "REQUEST_COOLDOWN" -> cooldown; else -> offline }
+                        error = when (e.code) { "REQUEST_PENDING" -> pending; "REQUEST_COOLDOWN" -> cooldown; "PRESET_ONLY" -> noReason; else -> offline }
                     } catch (_: Exception) {
                         error = offline
                     } finally {

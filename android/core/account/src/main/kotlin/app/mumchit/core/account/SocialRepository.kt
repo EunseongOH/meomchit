@@ -70,7 +70,7 @@ class SocialRepository private constructor(private val account: AccountRepositor
             valid = res["valid"]?.jsonPrimitive?.contentOrNull == "true",
             challengeId = res.str("challenge_id"),
             appLabel = res.str("app_label"), appPackage = res.str("app_package"),
-            days = res.str("days")?.toIntOrNull(), criterion = res.str("criterion"), bet = res.str("bet"),
+            days = res.str("days")?.toIntOrNull(), criterion = res.str("criterion"), bet = res.str("bet")?.let { Presets.BET.decode(context, it) },
             state = res.str("state") ?: "open", gathered = res.str("gathered")?.toIntOrNull(),
         )
     }
@@ -97,7 +97,7 @@ class SocialRepository private constructor(private val account: AccountRepositor
 
     /** 응원. 하루 1번을 넘기면 ApiException(CHEER_LIMIT) */
     suspend fun cheer(to: String, text: String) {
-        account.invoke("cheer-send", buildJsonObject { put("to_user", to); put("text", text) })
+        account.invoke("cheer-send", buildJsonObject { put("to_user", to); put("text", Presets.CHEER.encode(context, text)) })
     }
 
     suspend fun report(target: String, reason: String, cheerId: String? = null) {

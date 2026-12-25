@@ -161,6 +161,9 @@
     <string name="cheer_once">You can send each person one cheer a day</string>
     <string name="send">Send</string>
     <string name="cheer_sent">Cheer sent to %1$s</string>
+    <string name="err_preset_only">You can only use the ready-made options with people using Restnote in Japanese. Please pick one from the list.</string>
+    <string name="err_preset_join">This challenge uses a bet someone wrote themselves, so it isn’t available in Japanese.</string>
+    <string name="err_unlock_reason">You’re doing this with someone using Restnote in Japanese, so a reason can’t be sent. Clear it and ask again.</string>
     <string name="cheer_limit">You’ve already sent a cheer today. You can send another tomorrow.</string>
     <string name="invite_from">%1$s invited you to cut back together</string>
     <string name="invite_from_body">Once connected, you can pick the same app and open it less together</string>
@@ -171,11 +174,6 @@
     <string name="invite_expired">This invite has expired</string>
     <string name="invite_canceled">This invite was canceled</string>
     <string name="invite_unavailable">This invite can’t be opened</string>
-    <string-array name="cheer_presets">
-        <item>Let’s do this together today</item>
-        <item>I’m taking a break right now, too</item>
-        <item>You’re doing great</item>
-    </string-array>
     <string name="sec_received">Invites for you</string>
     <string name="sec_live">In progress</string>
     <string name="sec_ended">Finished</string>
@@ -261,11 +259,6 @@
         <item>Fri</item>
         <item>Sat</item>
         <item>Sun</item>
-    </string-array>
-    <string-array name="bet_presets">
-        <item>Do the dishes</item>
-        <item>Grant one wish</item>
-        <item>Buy snacks</item>
     </string-array>
     <string name="unlock_title">Ask to unlock</string>
     <string name="unlock_head">Unlock %1$s for a while?</string>

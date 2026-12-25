@@ -11,7 +11,7 @@ Deno.serve(publicHandler("guardian-request", async (admin, body, req) => {
     const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim();
     const secret = newToken();
     const { data, error } = await admin.rpc("guardian_ask", {
-      p_code: newToken(), p_secret_hash: await sha256(secret), p_ip_hash: await peppered(ip),
+      p_code: newToken(), p_secret_hash: await sha256(secret), p_ip_hash: await peppered(ip), p_lang: body.lang === "ja" ? "ja" : "ko",
     });
     sqlError(error, GUARDIAN_ERRORS);
     return { id: data.id, secret, url: guardianUrl(data.code), expires_at: data.expires_at };

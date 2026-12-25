@@ -20,7 +20,7 @@
     <string name="terms_optional_head">任意</string>
     <string name="terms_view">見る</string>
     <string name="terms_button_note">ボタンを押すと、必須の項目に同意したことになります。</string>
-    <string name="term_age">14歳以上です（18歳未満の方は、保護者の同意を得ています）</string>
+    <string name="term_age">16歳以上です（18歳未満の方は、保護者の同意を得ています）</string>
     <string name="term_service">利用規約</string>
     <string name="privacy_head">個人情報の取り扱い</string>
     <string name="privacy_what_k">受け取るもの</string>
@@ -161,6 +161,9 @@
     <string name="cheer_once">1人につき1日1回送れます</string>
     <string name="send">送る</string>
     <string name="cheer_sent">%1$sさんに応援を送りました</string>
+    <string name="err_preset_only">日本語版では、用意された中から選べます。</string>
+    <string name="err_preset_join">このチャレンジには参加できません。罰ゲームを一覧から選んだ招待を、もう一度送ってもらってください。</string>
+    <string name="err_unlock_reason">理由は送れません。もう一度お願いしてください。</string>
     <string name="cheer_limit">今日はもう応援を送りました。明日また送れます。</string>
     <string name="invite_from">%1$sさんから「いっしょに減らそう」と招待が届きました</string>
     <string name="invite_from_body">つながると、同じアプリを決めていっしょに減らせます</string>
@@ -171,11 +174,6 @@
     <string name="invite_expired">招待の期限が切れています</string>
     <string name="invite_canceled">取り消された招待です</string>
     <string name="invite_unavailable">開けない招待です</string>
-    <string-array name="cheer_presets">
-        <item>今日もいっしょにがんばろう</item>
-        <item>私もいま休んでるよ</item>
-        <item>いい感じだよ</item>
-    </string-array>
     <string name="sec_received">届いた招待</string>
     <string name="sec_live">進行中</string>
     <string name="sec_ended">終わったチャレンジ</string>
@@ -261,11 +259,6 @@
         <item>金</item>
         <item>土</item>
         <item>日</item>
-    </string-array>
-    <string-array name="bet_presets">
-        <item>皿洗いをする</item>
-        <item>お願いをひとつ聞く</item>
-        <item>おやつをおごる</item>
     </string-array>
     <string name="unlock_title">制限解除のお願い</string>
     <string name="unlock_head">%1$sの制限を少しの間解除しますか？</string>
@@ -471,20 +464,20 @@
     <string name="late_body">%1$sとつながっておくと、次のチャレンジをいっしょにできます</string>
     <string name="late_connect">%1$sさんとつながる</string>
     <string name="nim">%1$sさん</string>
-    <string name="under14_link">14歳未満です</string>
+    <string name="under14_link">16歳未満です</string>
     <string name="term_age_no">いいえ</string>
     <string name="terms_button_note_child">保護者が登録に同意しました。ボタンを押すと、利用規約に同意したことになります。</string>
     <string name="guardian_ask_row">同意のお願いが届きました</string>
-    <string name="guardian_ask_row_detail">招待した人は14歳未満です</string>
+    <string name="guardian_ask_row_detail">招待した人は16歳未満です</string>
     <string name="guardian_ask_title">保護者に同意をもらってください</string>
-    <string name="guardian_ask_sub">14歳未満の方の登録に必要です</string>
+    <string name="guardian_ask_sub">16歳未満の方の登録に必要です</string>
     <string name="guardian_ask_note">保護者は、アプリがなくてもリンクから同意できます。待っている間も、ひとりで使う機能はすべて使えます。</string>
     <string name="guardian_ask_kakao">カカオトークでお願いする</string>
     <string name="guardian_ask_inviter">%1$sさんにお願いする</string>
     <string name="guardian_ask_other">別の保護者にリンクを送る</string>
     <string name="guardian_alone">先にひとりで使う</string>
     <string name="guardian_kakao_title">お子さまから同意のお願いが届きました</string>
-    <string name="guardian_kakao_desc">Restnoteは、スマホを使いすぎない習慣づくりを助けるアプリです。14歳未満の方の登録には、保護者の同意が必要です。</string>
+    <string name="guardian_kakao_desc">Restnoteは、スマホを使いすぎない習慣づくりを助けるアプリです。16歳未満の方の登録には、保護者の同意が必要です。</string>
     <string name="guardian_kakao_button">Restnoteについて</string>
     <string name="guardian_share_text">Restnoteに登録するには、保護者の同意が必要です。リンクから、どんなアプリか確認して同意できます。</string>
     <string name="guardian_wait_title">保護者の返事を待っています</string>
@@ -506,7 +499,7 @@
     <string name="guardian_email_send">メールを受け取る</string>
     <string name="guardian_mail_title">メールを送りました</string>
     <string name="guardian_mail_sub">%1$sの受信箱を確認してください</string>
-    <string name="guardian_mail_how">「[멈칫] 자녀 가입에 동의해 주세요」というメールを開き、「동의하러 가기」（同意に進む）を押してください。見つからないときは、迷惑メールも確認してください。</string>
+    <string name="guardian_mail_how">「【Restnote】お子さまの登録に同意をお願いします」というメールを開き、「内容を確認して同意する」を押してください。見つからないときは、迷惑メールも確認してください。</string>
     <string name="guardian_mail_again">メールをもう一度受け取る</string>
     <string name="guardian_mail_sent_again">メールをもう一度送りました</string>
     <string name="guardian_mail_other">別のメールアドレスで受け取る</string>
@@ -528,10 +521,10 @@
     <string name="push_challenge_removed">%1$sさんが今回のチャレンジの招待を取り消しました</string>
     <string name="push_challenge_canceled">始まる前にチャレンジが取り消されました</string>
     <string name="push_guardian_asked">招待した人から、保護者の同意のお願いが届きました</string>
-    <string name="plus_child">Restnote Plusは14歳から購入できます。いま使っている機能はそのまま使えます。</string>
+    <string name="plus_child">Restnote Plusは16歳から購入できます。いま使っている機能はそのまま使えます。</string>
     <string name="delete_phrase">退会します</string>
     <string name="link_share">リンクを送る</string>
     <string name="invite_link">招待を送る</string>
-    <string name="under14_title">「いっしょに」は14歳から使えます</string>
+    <string name="under14_title">「いっしょに」は16歳から使えます</string>
     <string name="under14_body">18歳未満の方は、保護者の同意を得てから始めてください。ひとりで使う機能は、ログインしなくてもすべて使えます。</string>
 </resources>

@@ -69,5 +69,15 @@ for (lang, name), modules in sorted(seen.items()):
     if len({tuple(v) for v in modules.values()}) > 1:
         errors.append(f"{name}: {', '.join(modules)}의 {lang} 문구가 서로 달라요. 이름을 나눠 주세요")
 
+# 준비된 표현은 번호로 저장해서, 글을 따로 가진 웹과 서버도 순서까지 같아야 해요.
+REPO = ROOT.parent
+for file, kinds in {"web/api/invite.js": ["bet"], "supabase/functions/_shared/presets.ts": ["cheer", "bet"]}.items():
+    source = (REPO / file).read_text()
+    for lang in LANGS:
+        for kind in kinds:
+            items = seen[(lang, f"{kind}_presets")]["core/account"]
+            if "[" + ", ".join(f'"{i}"' for i in items) + "]" not in source:
+                errors.append(f"{file}: {lang} {kind}_presets가 앱과 달라요")
+
 print("\n".join(errors) or "문구가 모두 맞아요")
 sys.exit(1 if errors else 0)

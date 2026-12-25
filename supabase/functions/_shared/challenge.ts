@@ -17,6 +17,7 @@ export const CHALLENGE_ERRORS: Record<string, number> = {
   REQUEST_PENDING: 409,
   REQUEST_COOLDOWN: 429,
   REQUEST_CLOSED: 410,
+  PRESET_ONLY: 409,
 };
 
 /** 도전 기간과 기준. 기능 명세 8장. */

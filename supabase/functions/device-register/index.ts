@@ -1,5 +1,6 @@
 // 기기 등록. 이 기기를 기록 기기로 정하고, 이전 기록 기기에는 "다른 휴대폰에서 로그인" 푸시를 보내요. 개발 스펙 7.1.
 import { ApiError, handler, sqlError } from "../_shared/http.ts";
+import { appLang } from "../_shared/lang.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -15,6 +16,11 @@ Deno.serve(handler("device-register", async ({ userId, admin, body }) => {
   });
   sqlError(error, { PROFILE_REQUIRED: 409 });
 
+  const lang = appLang(body.lang);
+  if (lang) {
+    const { error: langError } = await admin.from("profiles").update({ lang }).eq("id", userId);
+    if (langError) throw langError;
+  }
   const { data: profile } = await admin.from("profiles").select("nickname, under14").eq("id", userId).maybeSingle();
   const { data: backup } = await admin.from("backups").select("created_at, days, apps").eq("user_id", userId).maybeSingle();
   const { data: entitlements } = await admin.rpc("entitlements_for", { p_user: userId });

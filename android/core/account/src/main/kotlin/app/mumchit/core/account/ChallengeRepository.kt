@@ -147,6 +147,7 @@ class ChallengeRepository private constructor(private val context: Context) {
 
     /** 최근 도전(끝난 것 포함 30일) */
     suspend fun list(): List<Challenge> {
+        runCatching { account.syncLanguage() }
         val sb = account.requireSupabase()
         val rows = sb.from("challenges").select().decodeList<ChallengeRow>()
         if (rows.isEmpty()) {
@@ -161,7 +162,7 @@ class ChallengeRepository private constructor(private val context: Context) {
         val unknown = context.getString(R.string.unknown_user)
         val result = rows.map { c ->
             Challenge(
-                id = c.id, kind = c.kind, creatorId = c.creator, days = c.days, criterion = c.criterion, bet = c.bet,
+                id = c.id, kind = c.kind, creatorId = c.creator, days = c.days, criterion = c.criterion, bet = c.bet?.let { Presets.BET.decode(context, it) },
                 status = c.status, viaLink = c.viaLink,
                 startsAt = c.startsAt?.let(Instant::parse), endsAt = c.endsAt?.let(Instant::parse), createdAt = Instant.parse(c.createdAt),
                 members = members.filter { it.challengeId == c.id }.map { m ->
@@ -204,8 +205,10 @@ class ChallengeRepository private constructor(private val context: Context) {
             val rows = account.requireSupabase().from("cheers").select {
                 filter { eq("to_user", me); gte("created_at", since) }
             }.decodeList<CheerRow>()
-            store.setCheers(rows.filter { it.fromUser in partners }.map { r ->
-                app.mumchit.core.data.CheerCache(r.id, r.fromUser, names[r.fromUser] ?: context.getString(R.string.unknown_user), r.text)
+            store.setCheers(rows.filter { it.fromUser in partners }.mapNotNull { r ->
+                Presets.CHEER.decode(context, r.text)?.let {
+                    app.mumchit.core.data.CheerCache(r.id, r.fromUser, names[r.fromUser] ?: context.getString(R.string.unknown_user), it)
+                }
             })
         }
         val reports = store.pendingCheerReports()
@@ -260,7 +263,7 @@ class ChallengeRepository private constructor(private val context: Context) {
             put("room", true)
             put("days", days); put("criterion", criterion); put("app", app); put("app_label", label)
             goal?.let { put("goal", it) }
-            bet?.let { put("bet", it) }
+            bet?.let { put("bet", Presets.BET.encode(context, it)) }
             baseline(app)?.let { put("baseline", it) }
         })
         return res["challenge_id"]?.jsonPrimitive?.contentOrNull.orEmpty()
