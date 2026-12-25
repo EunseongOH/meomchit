@@ -13,6 +13,7 @@ struct InterventionView: View {
     @State private var step = Step.entry
     @State private var typed = ""
     @State private var reason: String?
+    @Environment(\.layout) private var layout
 
     private var label: String { intervention.app.label }
 
@@ -21,13 +22,34 @@ struct InterventionView: View {
             ScrollView {
                 VStack(spacing: 0) { content }
                     .multilineTextAlignment(.center)
-                    .padding(24).frame(maxWidth: 480).frame(maxWidth: .infinity, minHeight: geo.size.height)
+                    .padding(24).frame(maxWidth: maxWidth).frame(maxWidth: .infinity, minHeight: geo.size.height)
             }
             .scrollBounceBehavior(.basedOnSize)
         }
-        .background { if [.entry, .success, .goBack].contains(step) { Palette.skyGradient.ignoresSafeArea() } else { Color.white.ignoresSafeArea() } }
+        .background { if showsMascot { Palette.skyGradient.ignoresSafeArea() } else { Color.white.ignoresSafeArea() } }
         .animation(.easeOut(duration: 0.2), value: step)
         .accessibilityAddTraits(.isModal)
+    }
+
+    private var showsMascot: Bool { [.entry, .success, .goBack].contains(step) }
+    private var maxWidth: CGFloat { layout.isCompact ? 480 : layout.sideBySide && showsMascot ? 960 : 560 }
+
+    /// 쉼이와 할 일. 가로로 넓은 화면에서는 나란히 놓아서 스크롤 없이 한눈에 보여요.
+    @ViewBuilder private func stage(_ mood: Mascot.Mood, bubble: String? = nil, @ViewBuilder rest: () -> some View) -> some View {
+        if layout.sideBySide {
+            HStack(spacing: 48) {
+                VStack(spacing: 14) {
+                    if let bubble { UiBubble(bubble) }
+                    Mascot(mood, 160)
+                }
+                .frame(maxWidth: .infinity)
+                VStack(spacing: 0) { rest() }.frame(maxWidth: .infinity)
+            }
+        } else {
+            if let bubble { UiBubble(bubble) }
+            Mascot(mood, 160).padding(.top, bubble == nil ? 0 : 14).padding(.bottom, 16)
+            rest()
+        }
     }
 
     @ViewBuilder private var content: some View {
@@ -46,26 +68,27 @@ struct InterventionView: View {
     @ViewBuilder private var entry: some View {
         let today = intervention.today
         let timeUp = intervention.timeUp
-        UiBubble(timeUp ? "약속한 시간이 다 됐어" : (today?.attempts ?? 0) > 1 ? "잠깐! 오늘 벌써 \(today!.attempts)번째야" : "잠깐!")
-        Mascot(.stop, 160).padding(.vertical, 14)
-        Text(timeUp ? "여기까지 할까?" : "\(Josa.eulReul(label)) 열려고 해요").font(.pretendard(24, .bold)).accessibilityAddTraits(.isHeader)
-        Text("잠시 숨 고르고, 정말 지금 열어야 하는지 생각해 봐요.").foregroundStyle(Palette.fgSecondary).padding(.top, 8)
-        if let today, !timeUp {
-            Text("오늘 참음 \(today.gaveUp)번, 열림 \(today.opened)번").font(.pretendard(14)).foregroundStyle(Palette.fgSecondary).padding(.top, 16)
-        }
-        UiButton(timeUp ? "여기까지 할게요" : "그만둘래요", variant: .brand, action: giveUp).padding(.top, 28)
-        UiTextLink(timeUp ? "조금 더 쓰기" : "그래도 열기") { step = .task }
-        if let today, today.emergencyPerDay > 0, !timeUp {
-            if today.emergencyLeft > 0 {
-                UiTextLink("급한 일이면 바로 열기 (오늘 \(today.emergencyLeft)번 남음)") { step = .emergency }
-            } else {
-                Text("오늘 급한 일 \(today.emergencyPerDay)번을 다 썼어요").font(.pretendard(13)).foregroundStyle(Palette.fgTertiary)
+        let bubble = timeUp ? "약속한 시간이 다 됐어" : (today?.attempts ?? 0) > 1 ? "잠깐! 오늘 벌써 \(today!.attempts)번째야" : "잠깐!"
+        stage(.stop, bubble: bubble) {
+            Text(timeUp ? "여기까지 할까?" : "\(Josa.eulReul(label)) 열려고 해요").typo(24, .bold).accessibilityAddTraits(.isHeader)
+            Text("잠시 숨 고르고, 정말 지금 열어야 하는지 생각해 봐요.").foregroundStyle(Palette.fgSecondary).padding(.top, 8)
+            if let today, !timeUp {
+                Text("오늘 참음 \(today.gaveUp)번, 열림 \(today.opened)번").typo(14).foregroundStyle(Palette.fgSecondary).padding(.top, 16)
+            }
+            UiButton(timeUp ? "여기까지 할게요" : "그만둘래요", variant: .brand, action: giveUp).padding(.top, 28)
+            UiTextLink(timeUp ? "조금 더 쓰기" : "그래도 열기") { step = .task }
+            if let today, today.emergencyPerDay > 0, !timeUp {
+                if today.emergencyLeft > 0 {
+                    UiTextLink("급한 일이면 바로 열기 (오늘 \(today.emergencyLeft)번 남음)") { step = .emergency }
+                } else {
+                    Text("오늘 급한 일 \(today.emergencyPerDay)번을 다 썼어요").typo(13).foregroundStyle(Palette.fgTertiary)
+                }
             }
         }
     }
 
     @ViewBuilder private var emergency: some View {
-        Text("급한 일로 바로 열까요?").font(.pretendard(24, .bold))
+        Text("급한 일로 바로 열까요?").typo(24, .bold)
         Text("문장 없이 바로 열려요. 오늘은 이번까지 \(intervention.today?.emergencyLeft ?? 0)번 쓸 수 있어요.")
             .foregroundStyle(Palette.fgSecondary).padding(.top, 8).padding(.bottom, 20)
         VStack(spacing: 8) {
@@ -73,7 +96,7 @@ struct InterventionView: View {
                 UiSelectCard(text, on: reason == key) { reason = reason == key ? nil : key }
             }
         }
-        Text("고른 이유는 기록에만 남아요.").font(.pretendard(12)).foregroundStyle(Palette.fgTertiary).padding(.vertical, 14)
+        Text("고른 이유는 기록에만 남아요.").typo(12).foregroundStyle(Palette.fgTertiary).padding(.vertical, 14)
         UiButton("바로 열기") { engine.emergency(reason: reason); reopen() }
         UiTextLink("멈칫 화면으로 돌아가기") { step = .entry }
     }
@@ -84,15 +107,15 @@ struct InterventionView: View {
         let task = intervention.task
         switch intervention.method {
         case .typing:
-            Text("이 문장을 똑같이 따라 써요").font(.pretendard(14)).foregroundStyle(Palette.fgSecondary)
+            Text("이 문장을 똑같이 따라 써요").typo(14).foregroundStyle(Palette.fgSecondary)
             // 기능 명세 4.3: 40자까지 22, 넘으면 18
-            Text(task.sentence).font(.pretendard(task.sentence.count <= 40 ? 22 : 18, .bold)).lineSpacing(6).padding(.top, 12)
+            Text(task.sentence).typo(task.sentence.count <= 40 ? 22 : 18, .bold).lineSpacing(6).padding(.top, 12)
                 .accessibilityIdentifier("typing-target")
             if !task.meanings.isEmpty {
-                Text(task.meanings.joined(separator: " ")).font(.pretendard(14)).foregroundStyle(Palette.fgSecondary).padding(.top, 8)
+                Text(task.meanings.joined(separator: " ")).typo(14).foregroundStyle(Palette.fgSecondary).padding(.top, 8)
             }
             if !task.sources.isEmpty {
-                Text(task.sources.joined(separator: "\n")).font(.pretendard(13)).foregroundStyle(Palette.fgTertiary).padding(.top, 8)
+                Text(task.sources.joined(separator: "\n")).typo(13).foregroundStyle(Palette.fgTertiary).padding(.top, 8)
             }
             CopyField(target: task.sentence, text: $typed).padding(.vertical, 20)
             UiButton("다 썼어요", action: afterTask).disabled(!Typing.isDone(task.sentence, typed))
@@ -108,7 +131,7 @@ struct InterventionView: View {
     }
 
     @ViewBuilder private var timeSelect: some View {
-        Text("얼마나 쓸까요?").font(.pretendard(24, .bold)).padding(.bottom, 24)
+        Text("얼마나 쓸까요?").typo(24, .bold).padding(.bottom, 24)
         VStack(spacing: 8) {
             ForEach(Self.passChoices, id: \.self) { m in UiSelectCard("\(m)분", mode: .none) { pass(m) } }
         }
@@ -118,23 +141,25 @@ struct InterventionView: View {
     // MARK: Success
 
     @ViewBuilder private var success: some View {
-        Mascot(.cheer, 160)
-        Text("잘 참았어!").font(.pretendard(26, .bold)).padding(.top, 16)
-        Text("\(label) 대신 나랑 쉬어줘서 고마워").foregroundStyle(Palette.fgSecondary).padding(.top, 8)
-        if let today = intervention.today {
-            Text("오늘 \(today.gaveUp + 1)번 참았어요").font(.pretendard(14, .bold)).foregroundStyle(Palette.skyText).padding(.top, 16)
+        stage(.cheer) {
+            Text("잘 참았어!").typo(26, .bold)
+            Text("\(label) 대신 나랑 쉬어줘서 고마워").foregroundStyle(Palette.fgSecondary).padding(.top, 8)
+            if let today = intervention.today {
+                Text("오늘 \(today.gaveUp + 1)번 참았어요").typo(14, .bold).foregroundStyle(Palette.skyText).padding(.top, 16)
+            }
+            // iOS는 앱이 홈 화면으로 보내 줄 수 없어요.
+            Text("이제 홈 화면으로 나가도 돼요").typo(13).foregroundStyle(Palette.fgTertiary).padding(.top, 24)
+            UiButton("닫기", variant: .weak) { engine.leave() }.padding(.top, 12)
         }
-        // iOS는 앱이 홈 화면으로 보내 줄 수 없어요.
-        Text("이제 홈 화면으로 나가도 돼요").font(.pretendard(13)).foregroundStyle(Palette.fgTertiary).padding(.top, 24)
-        UiButton("닫기", variant: .weak) { engine.leave() }.padding(.top, 12)
     }
 
     /// 앱을 대신 열어 줄 수 없을 때
     @ViewBuilder private var goBack: some View {
-        Mascot(.calm, 160)
-        Text("이제 \(Josa.eulReul(label)) 열어도 돼요").font(.pretendard(24, .bold)).padding(.top, 16)
-        Text("홈 화면이나 앱 전환 화면에서 \(Josa.eulReul(label)) 다시 열어 주세요.").foregroundStyle(Palette.fgSecondary).padding(.top, 8)
-        UiButton("닫기", variant: .weak) { engine.leave() }.padding(.top, 24)
+        stage(.calm) {
+            Text("이제 \(Josa.eulReul(label)) 열어도 돼요").typo(24, .bold)
+            Text("홈 화면이나 앱 전환 화면에서 \(Josa.eulReul(label)) 다시 열어 주세요.").foregroundStyle(Palette.fgSecondary).padding(.top, 8)
+            UiButton("닫기", variant: .weak) { engine.leave() }.padding(.top, 24)
+        }
     }
 
     // MARK: 동작
@@ -171,8 +196,8 @@ private struct Meditation: View {
             VStack(spacing: 0) {
                 Mascot(.breathe, 160)
                     .phaseAnimator([false, true]) { view, big in view.scaleEffect(big && !reduceMotion ? 1.08 : 1) } animation: { _ in .easeInOut(duration: 4) }
-                Text("잠시 숨을 골라요").font(.pretendard(24, .bold)).padding(.top, 20)
-                Text("\(left)초").font(.pretendard(40)).monospacedDigit().foregroundStyle(Palette.skyText).padding(.vertical, 14)
+                Text("잠시 숨을 골라요").typo(24, .bold).padding(.top, 20)
+                Text("\(left)초").typo(40).monospacedDigit().foregroundStyle(Palette.skyText).padding(.vertical, 14)
                 UiButton(left == 0 ? "열기" : "명상이 끝나면 열 수 있어요", action: onDone).disabled(left > 0)
             }
         }

@@ -2,8 +2,9 @@ import SwiftUI
 
 /// 기록. 최근 7일(오늘 포함)의 요일별 시도와 앱별 합계예요.
 struct RecordsScreen: View {
-    private static let barMax: CGFloat = 96
     @Environment(Engine.self) private var engine
+    @Environment(\.layout) private var layout
+    private var barMax: CGFloat { layout.isCompact ? 96 : layout.twoPane ? 200 : 160 }
 
     var body: some View {
         let days = HomeModel.recentDays(7, now: engine.refreshedAt, dayStartMin: engine.settings.dayStartMin)
@@ -14,49 +15,52 @@ struct RecordsScreen: View {
 
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                Text("기록").font(.pretendard(24, .bold)).accessibilityAddTraits(.isHeader)
-                Text("최근 7일").font(.pretendard(14)).foregroundStyle(Palette.fgSecondary)
-                Text("\(totals.gaveUp)번 참았어요").font(.pretendard(28, .bold)).foregroundStyle(Palette.skyText).padding(.top, 16)
-                Text("시도 \(totals.attempts)번 중").font(.pretendard(14)).foregroundStyle(Palette.fgSecondary)
-                HStack(alignment: .bottom, spacing: 0) {
-                    ForEach(days.indices, id: \.self) { i in
-                        bar(byDay[i], most: most, date: days[i].date, isToday: i == days.count - 1)
-                    }
-                }
-                .padding(.top, 20)
-                HStack(spacing: 6) {
-                    legend(Palette.sky, "참음")
-                    legend(Palette.disabled, "열림").padding(.leading, 8)
-                }
-                .padding(.top, 10)
-                Text("앱별").font(.pretendard(18, .bold)).padding(.top, 28).padding(.bottom, 4).accessibilityAddTraits(.isHeader)
-                ForEach(engine.apps) { app in
-                    let t = HomeModel.totals(attempts.filter { $0.app == app.id })
-                    NavigationLink { AppHistoryScreen(id: app.id) } label: {
-                        HStack(spacing: 12) {
-                            UiAppIcon(id: app.id, label: app.label)
-                            UiListRow(title: app.label, detail: "\(t.attempts)번 중 \(t.gaveUp)번 참았어요")
+                Text("기록").typo(24, .bold).accessibilityAddTraits(.isHeader)
+                Text("최근 7일").typo(14).foregroundStyle(Palette.fgSecondary)
+                TwoPane {
+                    Text("\(totals.gaveUp)번 참았어요").typo(28, .bold).foregroundStyle(Palette.skyText).padding(.top, 16)
+                    Text("시도 \(totals.attempts)번 중").typo(14).foregroundStyle(Palette.fgSecondary)
+                    HStack(alignment: .bottom, spacing: 0) {
+                        ForEach(days.indices, id: \.self) { i in
+                            bar(byDay[i], most: most, date: days[i].date, isToday: i == days.count - 1)
                         }
                     }
-                    .buttonStyle(.plain)
+                    .padding(.top, 20)
+                    HStack(spacing: 6) {
+                        legend(Palette.sky, "참음")
+                        legend(Palette.disabled, "열림").padding(.leading, 8)
+                    }
+                    .padding(.top, 10)
+                } trailing: {
+                    Text("앱별").typo(18, .bold).padding(.top, layout.twoPane ? 16 : 28).padding(.bottom, 4).accessibilityAddTraits(.isHeader)
+                    ForEach(engine.apps) { app in
+                        let t = HomeModel.totals(attempts.filter { $0.app == app.id })
+                        NavigationLink { AppHistoryScreen(id: app.id) } label: {
+                            HStack(spacing: 12) {
+                                UiAppIcon(id: app.id, label: app.label)
+                                UiListRow(title: app.label, detail: "\(t.attempts)번 중 \(t.gaveUp)번 참았어요")
+                            }
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
             }
-            .padding(16).readable()
+            .padding(.vertical, 16).pageMargin().readable(.wide)
         }
         .background(.white)
     }
 
     private func bar(_ t: HomeModel.Totals, most: Int, date: Date, isToday: Bool) -> some View {
-        let height = t.attempts == 0 ? 4 : Self.barMax * CGFloat(t.attempts) / CGFloat(most)
+        let height = t.attempts == 0 ? 4 : barMax * CGFloat(t.attempts) / CGFloat(most)
         let day = date.formatted(.dateTime.weekday(.narrow).locale(Locale(identifier: "ko_KR")))
         return VStack(spacing: 4) {
-            Text("\(t.attempts)").font(.pretendard(11)).foregroundStyle(isToday && t.attempts > 0 ? Palette.fg : Palette.fgTertiary)
+            Text("\(t.attempts)").typo(11).foregroundStyle(isToday && t.attempts > 0 ? Palette.fg : Palette.fgTertiary)
             ZStack(alignment: .bottom) {
                 Palette.disabled
                 Palette.sky.frame(height: t.attempts == 0 ? 0 : height * CGFloat(t.gaveUp) / CGFloat(t.attempts))
             }
-            .frame(width: 20, height: height).clipShape(.rect(cornerRadius: 6))
-            Text(day).font(.pretendard(12, isToday ? .bold : .regular)).foregroundStyle(isToday ? Palette.fg : Palette.fgSecondary).padding(.top, 4)
+            .frame(width: layout.isCompact ? 20 : 32, height: height).clipShape(.rect(cornerRadius: 6))
+            Text(day).typo(12, isToday ? .bold : .regular).foregroundStyle(isToday ? Palette.fg : Palette.fgSecondary).padding(.top, 4)
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)
@@ -66,7 +70,7 @@ struct RecordsScreen: View {
     private func legend(_ color: Color, _ text: String) -> some View {
         HStack(spacing: 6) {
             color.frame(width: 10, height: 10).clipShape(.rect(cornerRadius: 3))
-            Text(text).font(.pretendard(12)).foregroundStyle(Palette.fgSecondary)
+            Text(text).typo(12).foregroundStyle(Palette.fgSecondary)
         }
     }
 }
@@ -86,7 +90,7 @@ struct AppHistoryScreen: View {
 
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
-                Text(limit.map { "최근 \($0)일 기록" } ?? "전체 기록").font(.pretendard(14)).foregroundStyle(Palette.fgSecondary)
+                Text(limit.map { "최근 \($0)일 기록" } ?? "전체 기록").typo(14).foregroundStyle(Palette.fgSecondary)
                 HStack {
                     stat("시도", totals.attempts); stat("참음", totals.gaveUp); stat("연 횟수", totals.opened)
                 }
@@ -98,9 +102,9 @@ struct AppHistoryScreen: View {
                     let list = shown[day]!.sorted { $0.startedAt > $1.startedAt }
                     let t = HomeModel.totals(list)
                     HStack {
-                        Text(Self.dayLabel(day)).font(.pretendard(16, .bold))
+                        Text(Self.dayLabel(day)).typo(16, .bold)
                         Spacer()
-                        Text("연 횟수 \(t.opened)번, 참음 \(t.gaveUp)번").font(.pretendard(13)).foregroundStyle(Palette.fgTertiary)
+                        Text("연 횟수 \(t.opened)번, 참음 \(t.gaveUp)번").typo(13).foregroundStyle(Palette.fgTertiary)
                     }
                     .padding(.top, 18).padding(.bottom, 6)
                     ForEach(list) { a in
@@ -109,14 +113,14 @@ struct AppHistoryScreen: View {
                             Spacer()
                             Text(Self.label(a.outcome)).foregroundStyle(a.outcome == .gaveUp ? Palette.skyText : Palette.fg)
                         }
-                        .font(.pretendard(14)).padding(.vertical, 6)
+                        .typo(14).padding(.vertical, 6)
                     }
                 }
                 if all.contains(where: { $0.dayKey < oldest }) {
                     UiCallout(title: "더 지난 기록은 잠겨 있어요", text: "지우지 않고 보관하고 있어요.", icon: "lock").padding(.top, 20)
                 }
             }
-            .padding(16).readable()
+            .padding(.vertical, 16).pageMargin().readable()
         }
         .background(.white)
         .navigationTitle(engine.app(id)?.label ?? "").navigationBarTitleDisplayMode(.inline)
@@ -124,8 +128,8 @@ struct AppHistoryScreen: View {
 
     private func stat(_ label: String, _ n: Int) -> some View {
         VStack(spacing: 2) {
-            Text(label).font(.pretendard(13)).foregroundStyle(Palette.fgTertiary)
-            Text("\(n)번").font(.pretendard(20, .bold))
+            Text(label).typo(13).foregroundStyle(Palette.fgTertiary)
+            Text("\(n)번").typo(20, .bold)
         }
         .frame(maxWidth: .infinity)
     }

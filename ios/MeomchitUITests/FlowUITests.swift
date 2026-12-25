@@ -5,6 +5,9 @@ final class FlowUITests: XCTestCase {
     private let app = XCUIApplication()
 
     override func setUp() { continueAfterFailure = false }
+    override func tearDown() { XCUIDevice.shared.orientation = .portrait }
+
+    private func onlyPad() throws { try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "아이패드에서만 확인해요") }
 
     private func shot(_ name: String) {
         let a = XCTAttachment(screenshot: app.screenshot())
@@ -99,5 +102,39 @@ final class FlowUITests: XCTestCase {
         tap("문장 쓰기"); see("어떤 앱 앞에서"); shot("37-SentenceWrite")
         tap("취소"); select("한국 고전"); see("윤동주"); shot("38-PackDetail")
         tap("설정"); see("엄격 모드"); shot("39-Settings")
+    }
+
+    func test아이패드가로() throws {
+        try onlyPad()
+        XCUIDevice.shared.orientation = .landscapeLeft
+        launch("-uitest-seed", "-uitest-open", "youtube")
+        see("유튜브를 열려고 해요"); shot("50-Land-Entry")
+        tap("그래도 열기"); see("Rest first"); shot("51-Land-Typing")
+        tap("그만둘래요"); see("잘 참았어!"); shot("52-Land-Success")
+        tap("닫기"); see("제한 중인 앱"); shot("53-Land-Main")
+        select("인스타그램"); see("언제 멈칫할까요"); shot("54-Land-AppRule")
+        app.navigationBars.buttons.firstMatch.tap()
+        tap("기록"); see("최근 7일"); shot("55-Land-Records")
+        tap("문장"); see("멈칫 화면에 이렇게 나와요"); shot("56-Land-Sentences")
+        tap("설정"); see("엄격 모드"); shot("57-Land-Settings")
+    }
+
+    func test아이패드가로처음설정() throws {
+        try onlyPad()
+        XCUIDevice.shared.orientation = .landscapeLeft
+        launch()
+        tap("시작하기"); see("안녕, 나는 쉼이야"); shot("60-Land-Intro")
+        tap("건너뛰기"); see("되찾고 싶나요"); shot("61-Land-Goal")
+        tap("다음"); see("쉼이를 불러요"); shot("62-Land-IOSHowItWorks")
+        tap("다음"); see("멈칫할까요"); select("인스타그램"); shot("63-Land-IOSAppPick")
+        tap("1개 선택 완료"); see("하나씩 연결해요"); shot("64-Land-IOSAppSetup")
+    }
+
+    /// 다른 앱과 나란히 쓰는 좁은 창. 아이폰과 같은 배치가 나와야 해요.
+    func test아이패드좁은창() throws {
+        try onlyPad()
+        launch("-uitest-seed", "-uitest-width", "400")
+        see("제한 중인 앱"); shot("70-Narrow-Main")
+        tap("기록"); see("최근 7일"); shot("71-Narrow-Records")
     }
 }

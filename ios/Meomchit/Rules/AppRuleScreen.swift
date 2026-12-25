@@ -12,11 +12,12 @@ struct AppRuleScreen: View {
     @State private var loosening = false
     @State private var removing: RestrictedApp?
     @State private var guide: RestrictedApp?
+    @Environment(\.layout) private var layout
 
     var body: some View {
         Group {
             if let d = draft {
-                PageBody { rules(d) } footer: { UiButton("저장") { save(d) } }
+                PageBody(measure: .wide) { rules(d) } footer: { UiButton("저장") { save(d) } }
             } else { Color.white }
         }
         .navigationTitle(draft?.label ?? "").navigationBarTitleDisplayMode(.inline)
@@ -40,12 +41,15 @@ struct AppRuleScreen: View {
         HStack(spacing: 12) {
             UiAppIcon(id: id, label: d.label, size: 48)
             VStack(alignment: .leading) {
-                Text(d.label).font(.pretendard(20, .bold))
-                Text("오늘 \(t.attempts)번 열려고 했고 \(t.gaveUp)번 참았어요").font(.pretendard(14)).foregroundStyle(Palette.fgSecondary)
+                Text(d.label).typo(20, .bold)
+                Text("오늘 \(t.attempts)번 열려고 했고 \(t.gaveUp)번 참았어요").typo(14).foregroundStyle(Palette.fgSecondary)
             }
         }
         .padding(.vertical, 12)
+        TwoPane { whenRules(d) } trailing: { howRules(d) }
+    }
 
+    @ViewBuilder private func whenRules(_ d: RestrictedApp) -> some View {
         UiSectionLabel("언제 멈칫할까요")
         VStack(spacing: 8) {
             UiSelectCard("열 때마다", detail: "바로 멈칫 화면이 떠요", on: d.rule == .every) { draft?.rule = .every }
@@ -55,11 +59,13 @@ struct AppRuleScreen: View {
                 UiSwitchRow(title: "열 때 남은 횟수 알려주기", detail: "그냥 열 때 멈칫 알림이 떠요", on: bind(\.notifyFree, d))
             }
         }
-        UiSectionDivider()
+        if !layout.twoPane { UiSectionDivider() }
+    }
 
+    @ViewBuilder private func howRules(_ d: RestrictedApp) -> some View {
         let typing = d.method != .meditation, meditation = d.method != .typing
         UiSectionLabel("멈칫 화면에서 할 일")
-        Text("바꾸면 이 앱만 달라져요. 둘 다 켜면 번갈아 나와요").font(.pretendard(13)).foregroundStyle(Palette.fgTertiary).padding(.bottom, 8)
+        Text("바꾸면 이 앱만 달라져요. 둘 다 켜면 번갈아 나와요").typo(13).foregroundStyle(Palette.fgTertiary).padding(.bottom, 8)
         VStack(spacing: 8) {
             // 둘 중 하나는 꼭 켜져 있어요.
             UiSelectCard("문장 따라 쓰기", on: typing, mode: .check) { if meditation { draft?.method = typing ? .meditation : .both } }
@@ -130,8 +136,8 @@ private struct PacksOffSheet: View {
 
     var body: some View {
         SheetBody {
-            Text("나오는 문장").font(.pretendard(20, .bold))
-            Text(on.isEmpty ? "문장 탭에서 켜둔 문장 모음이 없어요" : "문장 탭에서 켜둔 모음이에요. 끄면 이 앱에서만 나오지 않아요").font(.pretendard(14)).foregroundStyle(Palette.fgSecondary)
+            Text("나오는 문장").typo(20, .bold)
+            Text(on.isEmpty ? "문장 탭에서 켜둔 문장 모음이 없어요" : "문장 탭에서 켜둔 모음이에요. 끄면 이 앱에서만 나오지 않아요").typo(14).foregroundStyle(Palette.fgSecondary)
             ForEach(SentencePackId.allCases.filter(on.contains)) { id in
                 UiSwitchRow(title: id.name, on: Binding { !off.contains(id) } set: { _ in
                     let next = SentencePackId.toggledOff(on: on, off: off, id: id, hasMine: hasMine)
@@ -139,7 +145,7 @@ private struct PacksOffSheet: View {
                     if let next { off = next }
                 })
             }
-            if keepOne { Text("이 앱에 나올 문장이 하나는 있어야 해요").font(.pretendard(13)).foregroundStyle(Palette.fgSecondary) }
+            if keepOne { Text("이 앱에 나올 문장이 하나는 있어야 해요").typo(13).foregroundStyle(Palette.fgSecondary) }
         } footer: { UiButton("저장") { onSave(off); dismiss() } }
     }
 }
@@ -174,11 +180,11 @@ struct TimeWindowsScreen: View {
                     if app.windows.isEmpty { UiCallout(text: "시간대가 없으면 하루 종일 멈칫해요") }
                     UiButton("시간대 추가", variant: .weak, large: false) { editing = TimeWindow(days: TimeWindow.weekdays, startMin: 22 * 60, endMin: 7 * 60) }
                         .disabled(!engine.gate.allows(.timeWindows, current: app.windows.count))
-                    Text("겹치면 하나로 합쳐서 적용해요").font(.pretendard(13)).foregroundStyle(Palette.fgTertiary)
+                    Text("겹치면 하나로 합쳐서 적용해요").typo(13).foregroundStyle(Palette.fgTertiary)
                 }
-                Text("앞 화면에서 저장을 눌러야 적용돼요").font(.pretendard(13)).foregroundStyle(Palette.fgTertiary)
+                Text("앞 화면에서 저장을 눌러야 적용돼요").typo(13).foregroundStyle(Palette.fgTertiary)
             }
-            .padding(16).readable()
+            .padding(.vertical, 16).pageMargin().readable()
         }
         .background(.white)
         .navigationTitle("적용 시간대").navigationBarTitleDisplayMode(.inline)
@@ -199,13 +205,13 @@ private struct TimeWindowSheet: View {
 
     var body: some View {
         SheetBody {
-            Text(isNew ? "시간대 추가" : "시간대 고치기").font(.pretendard(20, .bold))
+            Text(isNew ? "시간대 추가" : "시간대 고치기").typo(20, .bold)
             UiSectionLabel("요일")
             HStack(spacing: 6) {
                 ForEach(0..<7, id: \.self) { i in
                     let on = window.days & (1 << i) != 0
                     Button { window.days ^= 1 << i } label: {
-                        Text(RuleOptions.dayNames[i]).font(.pretendard(14, .bold)).foregroundStyle(on ? .white : Palette.fgSecondary)
+                        Text(RuleOptions.dayNames[i]).typo(14, .bold).foregroundStyle(on ? .white : Palette.fgSecondary)
                             .frame(maxWidth: .infinity, minHeight: 44).background(on ? Palette.control : Palette.gray100, in: .rect(cornerRadius: 10))
                     }
                     .buttonStyle(.plain).accessibilityLabel("\(RuleOptions.dayNames[i])요일").accessibilityAddTraits(on ? .isSelected : [])
@@ -214,7 +220,7 @@ private struct TimeWindowSheet: View {
             DatePicker("시작", selection: time(\.startMin), displayedComponents: .hourAndMinute)
             DatePicker("끝", selection: time(\.endMin), displayedComponents: .hourAndMinute)
             Text(window.startMin == window.endMin ? "시작과 끝이 같으면 하루 종일이에요" : window.endMin < window.startMin ? "다음 날 \(RuleOptions.clock(window.endMin))까지" : " ")
-                .font(.pretendard(13)).foregroundStyle(Palette.fgTertiary)
+                .typo(13).foregroundStyle(Palette.fgTertiary)
         } footer: {
             UiButton(isNew ? "추가하기" : "저장") { onSave(window); dismiss() }.disabled(window.days == 0)
             if !isNew { UiButton("지우기", variant: .ghost, large: false) { onDelete(); dismiss() } }

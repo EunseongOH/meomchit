@@ -24,6 +24,20 @@ iOS는 다른 앱이 열린 것을 알 수 없고 그 위에 화면을 띄울 �
 
 글꼴, 쉼이 그림, `classics.txt`, `entitlements_default.json`은 `android/`의 파일을 그대로 함께 써요.
 
+## 화면 크기
+
+기기 종류가 아니라 **창 너비**로 배치를 정해요([ScreenLayout.swift](Meomchit/Design/ScreenLayout.swift)). 아이패드에서 창을 좁히면 아이폰 배치가 나와요.
+
+| 창 너비 | 예 | 배치 |
+|---|---|---|
+| 600 미만 | 아이폰, 좁은 창 | 기본. 글자 크기는 캔버스 그대로 |
+| 600 이상 840 미만 | 아이패드 세로 | 한 줄, 글자와 버튼을 한 단계 크게, 내용 너비 최대 720 |
+| 840 이상 | 아이패드 가로 | 두 묶음을 나란히, 내용 너비 최대 1040 |
+
+화면을 만들 때는 아이폰 기준 크기를 `.typo(16, .bold)`처럼 적고, 너비는 `.pageMargin().readable()`로 묶어요. 두 묶음으로 나눌 화면은 `TwoPane`을 써요.
+
+너비 기준은 [머티리얼의 창 크기](https://developer.android.com/develop/adaptive-apps/guides/use-window-size-classes), 최대 너비와 글자 단계는 [SEED](https://seed-design.io/foundations/layout), 기기가 아니라 공간으로 정하는 원칙은 [애플 가이드](https://developer.apple.com/design/human-interface-guidelines/layout)를 따랐어요.
+
 ## 빌드
 
 맥에서:

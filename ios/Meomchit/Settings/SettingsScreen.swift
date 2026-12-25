@@ -17,7 +17,7 @@ struct SettingsScreen: View {
         let connected = engine.apps.count { $0.isConnected }
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                Text("설정").font(.pretendard(24, .bold)).padding(.bottom, 8).accessibilityAddTraits(.isHeader)
+                Text("설정").typo(24, .bold).padding(.bottom, 8).accessibilityAddTraits(.isHeader)
                 UiSectionLabel("제한")
                 UiSwitchRow(title: "엄격 모드", detail: "규칙을 풀거나 쉴 때도 문장을 따라 써요", on: Binding { s.strictMode } set: { on in
                     if on { engine.update { $0.settings.strictMode = true } } else { strictOff = true }
@@ -39,7 +39,7 @@ struct SettingsScreen: View {
                 UiListRow(title: "버전 정보", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String, chevron: false)
                 row("기록 초기화", value: nil) { resetting = true }
             }
-            .padding(16).readable()
+            .padding(.vertical, 16).pageMargin().readable()
         }
         .background(.white)
         .task(id: phase) { notification = await Notifier.shared.status() }

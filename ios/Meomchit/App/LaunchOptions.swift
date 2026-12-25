@@ -15,6 +15,16 @@ enum LaunchOptions {
         return Store()
     }
 
+    /// 아이패드에서 좁은 창으로 쓸 때의 화면을 확인해요. 예: `-uitest-width 500`
+    static var windowWidth: CGFloat? {
+        #if DEBUG
+        let width = UserDefaults.standard.double(forKey: "uitest-width")
+        return width > 0 ? width : nil
+        #else
+        return nil
+        #endif
+    }
+
     #if DEBUG
     /// 단축어가 앱을 부른 것과 같은 길로 판정을 시작해요. 예: `-uitest-open youtube`
     @MainActor static func runTestTrigger() {

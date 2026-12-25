@@ -16,6 +16,7 @@ struct MeomchitApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
+                .frame(maxWidth: LaunchOptions.windowWidth ?? .infinity)
                 .environment(engine)
                 .preferredColorScheme(.light)
                 .tint(Palette.control)
@@ -33,15 +34,24 @@ struct MeomchitApp: App {
 
 struct RootView: View {
     @Environment(Engine.self) private var engine
+    @State private var window = CGSize.zero
 
     var body: some View {
+        ZStack {
+            // 키보드가 올라와도 바뀌지 않는 창 전체 크기를 재요.
+            Color.white.onGeometryChange(for: CGSize.self) { $0.size } action: { window = $0 }.ignoresSafeArea()
+            if window.width > 0 { screens.environment(\.layout, ScreenLayout(window: window)) }
+        }
+    }
+
+    private var screens: some View {
         ZStack {
             if engine.settings.onboardingDone { MainTabs() } else { OnboardingFlow() }
             if let intervention = engine.intervention {
                 InterventionView(intervention: intervention).id(intervention.id).background(.white)
             }
         }
-        .font(.pretendard(16))
+        .typo(16)
         .foregroundStyle(Palette.fg)
         .background(.white)
     }

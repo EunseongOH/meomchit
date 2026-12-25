@@ -87,4 +87,21 @@ final class CoreTests: XCTestCase {
         XCTAssertTrue(RuleDiff.isLooser(app, next))
         XCTAssertFalse(RuleDiff.isLooser(next, app))
     }
+
+    func test창너비에따른배치() {
+        let phone = ScreenLayout(window: CGSize(width: 402, height: 874))
+        let padPortrait = ScreenLayout(window: CGSize(width: 820, height: 1180))
+        let padLandscape = ScreenLayout(window: CGSize(width: 1180, height: 820))
+        let padNarrow = ScreenLayout(window: CGSize(width: 590, height: 820))
+
+        XCTAssertEqual(phone.size, .compact)
+        XCTAssertEqual(padNarrow.size, .compact)
+        XCTAssertEqual(padPortrait.size, .medium)
+        XCTAssertEqual(padLandscape.size, .expanded)
+        XCTAssertFalse(padPortrait.twoPane)
+        XCTAssertTrue(padLandscape.twoPane)
+        XCTAssertFalse(padLandscape.sheet.twoPane)
+        XCTAssertEqual(phone.fontSize(16), 16)
+        XCTAssertEqual(padPortrait.fontSize(16), 18)
+    }
 }

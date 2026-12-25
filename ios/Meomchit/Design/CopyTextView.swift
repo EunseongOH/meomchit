@@ -4,13 +4,14 @@ import UIKit
 /// 문장을 따라 쓰는 칸. 붙여넣기, 끌어 놓기, 자동 완성은 받지 않아요.
 struct CopyTextView: UIViewRepresentable {
     @Binding var text: String
+    var fontSize: CGFloat
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
     func makeUIView(context: Context) -> UITextView {
         let view = NoPasteTextView()
         view.delegate = context.coordinator
-        view.font = UIFontMetrics(forTextStyle: .body).scaledFont(for: UIFont(name: "Pretendard-Regular", size: 18) ?? .systemFont(ofSize: 18))
+        setFont(view, context.coordinator)
         view.adjustsFontForContentSizeCategory = true
         view.autocorrectionType = .no
         view.spellCheckingType = .no
@@ -31,8 +32,16 @@ struct CopyTextView: UIViewRepresentable {
 
     func updateUIView(_ view: UITextView, context: Context) {
         context.coordinator.parent = self
+        setFont(view, context.coordinator)
         // 한글을 조합하는 중에 글자를 다시 넣으면 조합이 깨져요. 다를 때만 넣어요.
         if view.text != text && view.markedTextRange == nil { view.text = text }
+    }
+
+    /// 창 너비가 바뀔 때만 글꼴을 다시 넣어요.
+    private func setFont(_ view: UITextView, _ coordinator: Coordinator) {
+        guard coordinator.fontSize != fontSize else { return }
+        coordinator.fontSize = fontSize
+        view.font = UIFontMetrics(forTextStyle: .body).scaledFont(for: UIFont(name: "Pretendard-Regular", size: fontSize) ?? .systemFont(ofSize: fontSize))
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: UITextView, context: Context) -> CGSize? {
@@ -42,6 +51,7 @@ struct CopyTextView: UIViewRepresentable {
 
     final class Coordinator: NSObject, UITextViewDelegate {
         var parent: CopyTextView
+        var fontSize: CGFloat = 0
         init(_ parent: CopyTextView) { self.parent = parent }
 
         func textView(_ view: UITextView, shouldChangeTextIn range: NSRange, replacementText: String) -> Bool {
@@ -64,11 +74,12 @@ struct CopyTextView: UIViewRepresentable {
 struct CopyField: View {
     var target: String
     @Binding var text: String
+    @Environment(\.layout) private var layout
 
     var body: some View {
         let mistake = Typing.hasMistake(target, text)
         VStack(spacing: 6) {
-            CopyTextView(text: $text)
+            CopyTextView(text: $text, fontSize: layout.fontSize(18))
                 .background(.white, in: .rect(cornerRadius: 12))
                 .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(mistake ? Palette.critical : Palette.control, lineWidth: 1.5) }
             HStack {
@@ -77,7 +88,7 @@ struct CopyField: View {
                 Spacer()
                 Text("\(Typing.matchedPrefix(target, text)) / \(Typing.length(target))").monospacedDigit().foregroundStyle(Palette.fgSecondary)
             }
-            .font(.pretendard(13))
+            .typo(13)
         }
     }
 }
@@ -95,9 +106,8 @@ struct TypeToConfirm: View {
 
     var body: some View {
         NavigationStack {
-            PageBody {
-                UiPageHeading(title: title, sub: message)
-                Text(target).font(.pretendard(18, .bold)).lineSpacing(6).padding(.vertical, 16)
+            PageBody(heading: UiPageHeading(title: title, sub: message)) {
+                Text(target).typo(18, .bold).lineSpacing(6).padding(.vertical, 16)
                 CopyField(target: target, text: $typed)
             } footer: {
                 UiButton(confirmLabel, variant: critical ? .critical : .neutral) { dismiss(); onConfirm() }.disabled(!Typing.isDone(target, typed))

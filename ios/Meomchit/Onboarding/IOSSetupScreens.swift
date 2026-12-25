@@ -8,6 +8,7 @@ struct IOSAppPickScreen: View {
     @State private var query = ""
     @State private var removing: RestrictedApp?
     @FocusState private var searching: Bool
+    @Environment(\.layout) private var layout
 
     private var limit: Int? { engine.gate.limit(.restrictedApps) }
     private var canAdd: Bool { engine.gate.allows(.restrictedApps, current: engine.apps.count) }
@@ -19,15 +20,16 @@ struct IOSAppPickScreen: View {
     }
 
     var body: some View {
-        PageBody {
-            UiPageHeading(title: "어떤 앱을 열 때\n멈칫할까요?", sub: limit.map { "지금은 \($0)개까지 고를 수 있어요" })
+        PageBody(heading: UiPageHeading(title: "어떤 앱을 열 때\n멈칫할까요?", sub: limit.map { "지금은 \($0)개까지 고를 수 있어요" })) {
             HStack {
                 Image(systemName: "magnifyingglass").foregroundStyle(Palette.fgTertiary)
                 TextField("앱 이름으로 검색", text: $query).focused($searching).autocorrectionDisabled().submitLabel(.done)
             }
             .padding(.horizontal, 14).frame(minHeight: 48).background(Palette.gray100, in: .rect(cornerRadius: 12)).padding(.vertical, 12)
-            VStack(spacing: 6) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: layout.isCompact ? 1 : 2), spacing: layout.isCompact ? 6 : 8) {
                 ForEach(shown) { app in row(app) }
+            }
+            VStack(spacing: 6) {
                 if !name.isEmpty && !shown.contains(where: { $0.label == name }) {
                     UiSelectCard("'\(name)' 추가하기", detail: "목록에 없는 앱도 이름을 적어 넣을 수 있어요", mode: .none) { add(.custom(name)); query = "" }.disabled(!canAdd)
                 }
@@ -63,28 +65,28 @@ struct IOSAppSetupScreen: View {
     var onNext: () -> Void
     @Environment(Engine.self) private var engine
     @State private var guide: RestrictedApp?
+    @Environment(\.layout) private var layout
 
     var body: some View {
         let apps = engine.apps
         let connected = apps.count { $0.isConnected }
-        PageBody {
-            UiPageHeading(title: "앱마다 단축어를\n하나씩 연결해요", sub: "단축어를 만든 뒤 그 앱을 한 번 열었다가 돌아오면 연결됨으로 바뀌어요.")
+        PageBody(heading: UiPageHeading(title: "앱마다 단축어를\n하나씩 연결해요", sub: "단축어를 만든 뒤 그 앱을 한 번 열었다가 돌아오면 연결됨으로 바뀌어요.")) {
             HStack {
-                Text("연결한 앱").font(.pretendard(14, .bold))
+                Text("연결한 앱").typo(14, .bold)
                 Spacer()
-                Text("\(connected) / \(apps.count)").font(.pretendard(14, .bold)).foregroundStyle(Palette.skyText)
+                Text("\(connected) / \(apps.count)").typo(14, .bold).foregroundStyle(Palette.skyText)
             }
             .padding(.top, 16)
             ProgressView(value: Double(connected), total: Double(max(apps.count, 1))).tint(Palette.sky).padding(.vertical, 8)
             ForEach(apps) { app in
                 HStack(spacing: 12) {
                     UiAppIcon(id: app.id, label: app.label)
-                    Text(app.label).font(.pretendard(16, .medium))
+                    Text(app.label).typo(16, .medium)
                     Spacer()
                     if app.isConnected {
-                        Label("연결됨", systemImage: "checkmark").font(.pretendard(13, .bold)).foregroundStyle(Palette.skyText)
+                        Label("연결됨", systemImage: "checkmark").typo(13, .bold).foregroundStyle(Palette.skyText)
                     } else {
-                        UiButton("연결하기", large: false) { guide = app }.frame(width: 100).accessibilityLabel("\(app.label) 연결하기")
+                        UiButton("연결하기", large: false) { guide = app }.frame(width: layout.isCompact ? 100 : 120).accessibilityLabel("\(app.label) 연결하기")
                     }
                 }
                 .frame(minHeight: 64)
@@ -107,6 +109,7 @@ struct IOSManualGuideScreen: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.dismiss) private var dismiss
     @Environment(Engine.self) private var engine
+    @Environment(\.layout) private var layout
 
     private struct Step { var text: LocalizedStringKey; var note: String? }
 
@@ -136,15 +139,14 @@ struct IOSManualGuideScreen: View {
 
     var body: some View {
         NavigationStack {
-            PageBody {
-                UiPageHeading(title: "\(app.label) 연결하기", sub: "한 번만 하면 돼요. 1분쯤 걸려요")
+            PageBody(heading: UiPageHeading(title: "\(app.label) 연결하기", sub: "한 번만 하면 돼요. 1분쯤 걸려요")) {
                 ForEach(Array(steps.enumerated()), id: \.offset) { i, step in
                     HStack(alignment: .top, spacing: 12) {
-                        Text("\(i + 1)").font(.pretendard(13, .bold)).foregroundStyle(Palette.skyCardText)
+                        Text("\(i + 1)").typo(13, .bold).foregroundStyle(Palette.skyCardText)
                             .frame(width: 24, height: 24).background(Palette.skyCard, in: .circle)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(step.text).font(.pretendard(15)).lineSpacing(4)
-                            if let note = step.note { Text(note).font(.pretendard(13)).foregroundStyle(Palette.skyText) }
+                            Text(step.text).typo(15).lineSpacing(4)
+                            if let note = step.note { Text(note).typo(13).foregroundStyle(Palette.skyText) }
                         }
                     }
                     .padding(.vertical, 10)
@@ -154,6 +156,7 @@ struct IOSManualGuideScreen: View {
             }
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("닫기") { dismiss() } } }
         }
+        .environment(\.layout, layout.sheet)
         .foregroundStyle(Palette.fg)
         // 돌아왔을 때 연결돼 있으면 스스로 닫혀요.
         .onChange(of: engine.app(app.id)?.isConnected) { _, on in if on == true { dismiss() } }
