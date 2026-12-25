@@ -2,7 +2,7 @@
 import { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { ApiError, sqlError } from "./http.ts";
 import { consentMail } from "./guardian_mails.ts";
-import { mailDomain, mailReady, sendMail } from "./mail.ts";
+import { mailReady, sendMail } from "./mail.ts";
 
 /** 보호자에게 보여준 안내문 버전. 동의 화면과 메일의 내용이 바뀌면 올려요. */
 export const GUARDIAN_VERSION = "2026-12-25";
@@ -27,19 +27,16 @@ export const sha256 = async (s: string) => hex(await crypto.subtle.digest("SHA-2
 /** 이메일과 접속 주소는 횟수만 세면 돼서, 되돌릴 수 없는 값으로 바꿔 둬요. */
 export const peppered = (s: string) => sha256(`${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}:${s}`);
 
-/** 메일을 주고받을 수 없으면 동의도 끝낼 수 없어서, 부탁부터 받지 않아요. */
+/** 메일을 보낼 수 없으면 동의도 끝낼 수 없어서, 부탁부터 받지 않아요. */
 export function requireReady() {
   if (!mailReady()) throw new ApiError("GUARDIAN_NOT_READY", 503);
 }
 
-/** 보호자가 답장하는 주소. 메일마다 달라서 누구의 답장인지 이 주소로 알아요. */
-export const replyAddress = (token: string) => `agree-${token}@${mailDomain()}`;
-export const replyToken = (to: string) => to.toLowerCase().match(/\bagree-([0-9a-f]{32})@/)?.[1];
-
 const EMAIL = /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/i;
 
 /**
- * 보호자의 답. 동의하지 않으면 바로 저장하고, 동의하려면 동의 내용을 메일로 보내요. 동의는 답장이 와야 끝나요(guardian-inbound).
+ * 보호자의 답. 동의하지 않으면 바로 저장하고, 동의하려면 동의 내용을 메일로 보내요.
+ * 동의는 그 메일의 버튼으로 끝나요(guardian-manage).
  * resend면 방금 보낸 곳으로 다시 보내요.
  */
 export async function answer(admin: SupabaseClient, id: string, by: string | null, body: Record<string, unknown>) {
@@ -65,9 +62,8 @@ export async function answer(admin: SupabaseClient, id: string, by: string | nul
     p_id: id, p_by: by, p_name: name, p_email: email, p_hash: await peppered(email), p_version: GUARDIAN_VERSION, p_token: newToken(),
   });
   sqlError(error, GUARDIAN_ERRORS);
-  const reply = replyAddress(mail.reply_token);
   try {
-    await sendMail(email, consentMail(name, reply, mail.expires_at), { replyTo: reply, key: `ask-${newToken()}` });
+    await sendMail(email, consentMail(name, guardianUrl(`m/${mail.token}`), mail.expires_at));
   } catch (e) {
     await admin.rpc("guardian_mail_done", { p_id: id, p_ok: false });
     throw e;

@@ -1,4 +1,4 @@
-// 보호자가 링크(/g/{code})에서 답하기: 동의 메일 받기, 다시 받기, 동의하지 않기, 답장이 왔는지 확인하기.
+// 보호자가 링크(/g/{code})에서 답하기: 동의 메일 받기, 다시 받기, 동의하지 않기, 답했는지 확인하기.
 // 보호자는 앱도 로그인도 필요 없어서 링크의 긴 코드로 확인해요.
 import { ApiError, publicHandler } from "../_shared/http.ts";
 import { answer } from "../_shared/guardian.ts";

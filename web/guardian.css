@@ -69,13 +69,13 @@ dialog p.error { color:var(--critical); }
 
 /* 작은 휴대폰에서도 동의 내용과 버튼이 한 화면에 보이게 여백을 줄여요. */
 @media (max-height:720px) {
-  #consent h1 { margin-top:0; font-size:22px; line-height:29px; }
-  #consent .sub { margin-top:4px; font-size:14px; line-height:21px; }
-  #consent .back { margin-bottom:0; }
-  #consent main { padding:14px 20px 4px; }
-  #consent .info { margin-top:12px; padding:12px 14px 6px; }
-  #consent .info div { padding:2px 0 6px; line-height:20px; }
-  #consent .hint { margin:8px 0 0; }
-  #consent .link { min-height:40px; }
-  #consent footer { padding-top:4px; padding-bottom:calc(4px + env(safe-area-inset-bottom)); }
+  :is(#consent, #decide) h1 { margin-top:0; font-size:22px; line-height:29px; }
+  :is(#consent, #decide) .sub { margin-top:4px; font-size:14px; line-height:21px; }
+  :is(#consent, #decide) .back { margin-bottom:0; }
+  :is(#consent, #decide) main { padding:14px 20px 4px; }
+  :is(#consent, #decide) .info { margin-top:12px; padding:12px 14px 6px; }
+  :is(#consent, #decide) .info div { padding:2px 0 6px; line-height:20px; }
+  :is(#consent, #decide) .hint { margin:8px 0 0; }
+  :is(#consent, #decide) .link { min-height:40px; }
+  :is(#consent, #decide) footer { padding-top:4px; padding-bottom:calc(4px + env(safe-area-inset-bottom)); }
 }

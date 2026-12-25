@@ -210,7 +210,7 @@ private enum class ConsentStep { CONSENT, EMAIL, MAIL, DONE, NO }
 
 /**
  * GuardianConsent, GuardianEmail, GuardianMail, GuardianDone: 초대한 사람이 앱에서 보호자로 동의하기.
- * 동의는 받은 메일에 답장해야 끝나서, GuardianMail에서 답장이 왔는지 확인해요.
+ * 동의는 받은 메일의 버튼으로 끝나서, GuardianMail에서 동의했는지 확인해요.
  * 이미 멈칫을 쓰는 사람이라 서비스 소개 없이 바로 동의 내용을 보여줘요.
  */
 @Composable

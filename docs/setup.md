@@ -10,7 +10,7 @@
 2. 저장소의 마이그레이션 올리기: 컴퓨터에서 `supabase link --project-ref <ref>` 후 `supabase db push`.
 3. Database > Extensions에서 **pg_cron**, **pg_net**을 켜요. 켠 뒤 `supabase db push`를 한 번 더 하면 예약 작업이 등록돼요.
 4. Edge Function 올리기: `supabase functions deploy` (모든 함수).
-   - 로그인 없이 부르는 함수는 JWT 확인을 꺼요: `auth-naver`, `invite-preview`, `push-dispatch`, `storage-jobs`, `billing-rtdn`, `guardian-request`, `guardian-answer`, `guardian-manage`, `guardian-inbound`
+   - 로그인 없이 부르는 함수는 JWT 확인을 꺼요: `auth-naver`, `invite-preview`, `push-dispatch`, `storage-jobs`, `billing-rtdn`, `guardian-request`, `guardian-answer`, `guardian-manage`
      (`supabase functions deploy <이름> --no-verify-jwt`).
 5. Authentication > Sign In / Providers
    - **Kakao**: 켜고 REST API 키와 Client Secret을 넣어요. "Allow users without an email"을 켜요.
@@ -27,21 +27,18 @@
 | `PLAY_SERVICE_ACCOUNT` | Play Developer API 권한이 있는 서비스 계정 JSON 전체 |
 | `RTDN_SECRET` | 아무 긴 임의 문자열 |
 | `INVITE_BASE_URL` | `https://meomchit.sortify.kr/i/` |
-| `RESEND_API_KEY` | Resend에서 만든 API 키(권한은 Full access. 답장 본문도 읽어야 해요) |
-| `RESEND_WEBHOOK_SECRET` | Resend 웹훅의 Signing Secret(`whsec_`로 시작) |
-| `GUARDIAN_MAIL_DOMAIN` | 메일을 주고받는 도메인. 예: `mail.meomchit.sortify.kr` |
+| `RESEND_API_KEY` | Resend에서 만든 API 키(권한은 Sending access면 돼요) |
+| `GUARDIAN_MAIL_DOMAIN` | 메일을 보내는 도메인. 예: `mail.meomchit.sortify.kr` |
 
 ### 보호자 동의 메일 (Resend)
 
-만 14세 미만이 가입할 때 보호자에게 동의 내용을 메일로 보내고, "동의해요"라는 답장을 받아요. 위의 세 값 중 하나라도 없으면 보호자 동의를 받지 않고, 앱은 아직 준비 중이라고 알려요.
-무료 요금제는 보내고 받는 메일을 합쳐 하루 100통, 한 달 3,000통이에요. 동의 한 번에 보통 3통(동의 메일, 답장, 완료 메일)을 써요.
+만 14세 미만이 가입할 때 보호자에게 동의 내용을 메일로 보내고, 보호자가 그 메일의 버튼으로 동의해요. 위의 두 값 중 하나라도 없으면 보호자 동의를 받지 않고, 앱은 아직 준비 중이라고 알려요.
+무료 요금제는 하루 100통, 한 달 3,000통이에요. 동의 한 번에 메일 한 통을 써요.
 
-1. resend.com에서 무료로 가입하고, Domains에서 `mail.meomchit.sortify.kr`을 추가해요. 지금 쓰는 메일에 영향이 없게 꼭 따로 쓰는 하위 도메인으로 해요.
-2. 화면에 나온 DNS 레코드를 `sortify.kr`을 관리하는 곳에 그대로 넣어요.
-3. 같은 도메인 화면에서 받기(Receiving)를 켜고, 나온 MX 레코드도 넣어요. 보내기와 받기가 모두 Verified가 되면 돼요.
-4. Webhooks에서 `https://<ref>.supabase.co/functions/v1/guardian-inbound` 주소로 `email.received` 이벤트만 골라 추가해요.
-5. API 키와 웹훅의 Signing Secret, 도메인을 Supabase 비밀 값에 넣어요.
-6. 부탁 링크를 내 메일로 시험해요. 네이버와 Gmail에서 한 번씩 답장해서 "동의가 끝났어요"가 나오는지 확인해요.
+1. resend.com에서 무료로 가입하고, Domains에서 `mail.meomchit.sortify.kr`을 추가해요.
+2. 화면에 나온 DNS 레코드를 `sortify.kr`을 관리하는 곳에 그대로 넣고, Verified가 될 때까지 기다려요.
+3. API 키와 도메인을 Supabase 비밀 값에 넣어요.
+4. 부탁 링크를 내 메일로 시험해요. 네이버와 Gmail에서 한 번씩 메일이 스팸함에 가지 않는지, 버튼으로 동의가 끝나는지 확인해요.
 
 ## 2. 로그인 키
 

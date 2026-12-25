@@ -1,7 +1,7 @@
 // 보호자 동의 페이지.
-// /g/{code}: 자녀가 보낸 링크. 멈칫이 어떤 앱인지 먼저 알려 주고, 동의 내용, 이름과 이메일, 답장 기다리기, 완료 순서로 이어져요.
-// 동의는 보호자가 메일에 답장해야 끝나서, 기다리는 동안 답장이 왔는지 확인해요.
-// /g/m/{token}: 완료 메일에 있는 링크. 동의한 내용을 다시 보거나 취소해요.
+// /g/{code}: 자녀가 보낸 링크. 멈칫이 어떤 앱인지 먼저 알려 주고, 동의 내용, 이름과 이메일, 메일 확인 기다리기, 완료 순서로 이어져요.
+// 동의는 메일의 버튼으로 끝나서, 기다리는 동안 동의했는지 확인해요.
+// /g/m/{token}: 동의 메일의 버튼. 여기서 동의하고, 나중에 동의한 내용을 다시 보거나 취소해요.
 // 누르는 동작(POST)도 이 함수가 받아서 서버(Edge Function)에 전해요. 주소가 곧 열쇠라서 어디에도 저장하거나 남기지 않아요.
 
 const crypto = require("crypto");
@@ -55,12 +55,31 @@ const seeSheet = `<dialog id="see" aria-labelledby="see-t">
   <button class="btn" data-close>확인했어요</button>
 </dialog>`;
 
+// 동의한 뒤와 동의하지 않은 뒤. 부탁 링크와 메일의 버튼이 같이 써요.
+const ends = `<section class="step center" id="done" hidden>
+  <main><img class="face" src="/img/shimi-cheer.webp" alt="" width="160" height="160"><h1>동의가 끝났어요</h1>
+    <p class="sub">이제 자녀가 멈칫에 가입할 수 있어요. 동의한 내용은 받은 메일의 버튼에서 다시 보거나 취소할 수 있어요.</p></main>
+  <footer><button class="btn" id="tell">자녀에게 알려주기</button><a class="ghost" href="/">멈칫 더 알아보기</a></footer>
+</section>
+<section class="step center" id="refused" hidden>
+  <main><img class="face" src="/img/shimi-calm.webp" alt="" width="160" height="160"><h1>동의하지 않는다고 전했어요</h1>
+    <p class="sub">자녀는 지금처럼 가입 없이 혼자 쓸 수 있어요. 마음이 바뀌면 자녀에게 다시 부탁해 달라고 해 주세요.</p></main>
+  <footer><a class="ghost" href="/">멈칫 더 알아보기</a></footer>
+</section>`;
+
+const refuseSheet = `<dialog id="refuse" aria-labelledby="refuse-t">
+  <h2 id="refuse-t">동의하지 않을까요?</h2>
+  <p>자녀는 가입 없이 혼자 쓸 수 있어요. 마음이 바뀌면 자녀가 다시 부탁할 수 있어요.</p>
+  <p class="error" role="alert"></p>
+  <button class="btn" id="refuse-ok">동의하지 않을게요</button><button class="ghost" data-close>다시 볼게요</button>
+</dialog>`;
+
 const message = (title, body, mood = "calm", button = `<a class="btn" href="/">멈칫 알아보기</a>`) => `<section class="step center">
   <main><img class="face" src="/img/shimi-${mood}.webp" alt="" width="160" height="160"><h1>${title}</h1><p class="sub">${body}</p></main>
   <footer>${button}</footer>
 </section>`;
 
-/** hint가 있으면 이미 동의 메일을 보냈어요. 답장을 기다리는 화면부터 보여줘요. */
+/** hint가 있으면 이미 동의 메일을 보냈어요. 메일 확인을 기다리는 화면부터 보여줘요. */
 function askPage(hint) {
   return `<section class="step" id="intro"${hint ? " hidden" : ""}>
   <main>
@@ -100,7 +119,7 @@ function askPage(hint) {
   <main>
     <button class="back" data-go="consent" aria-label="뒤로"></button>
     <h1>동의 내용을 이메일로 보내드릴게요</h1>
-    <p class="sub">받은 메일에 “동의해요”라고 답장하면 끝나요</p>
+    <p class="sub">받은 메일에서 버튼을 누르면 동의가 끝나요</p>
     <form id="form" novalidate>
       <label class="field"><span>보호자 이름</span><input id="name" autocomplete="name" maxlength="20" required></label>
       <label class="field"><span>보호자 이메일</span><input id="mail" type="email" inputmode="email" autocomplete="email" autocapitalize="none" maxlength="254" placeholder="name@example.com" required></label>
@@ -113,36 +132,39 @@ function askPage(hint) {
 <section class="step" id="wait"${hint ? "" : " hidden"}>
   <main>
     <div class="brand">멈칫</div>
-    <h1>메일에 답장하면 동의가 끝나요</h1>
+    <h1>메일에서 동의해 주세요</h1>
     <p class="sub"><b id="to">${esc(hint)}</b>에 동의 내용을 보냈어요</p>
     <ol class="how">
-      <li><b>메일함에서 멈칫이 보낸 메일을 열어요</b><span>제목은 “[멈칫] 자녀 가입을 확인해 주세요”예요. 안 보이면 스팸함도 확인해 주세요.</span></li>
-      <li><b>“동의해요”라고 답장해요</b><span>동의하지 않으려면 “동의하지 않아요”라고 답장해 주세요.</span></li>
+      <li><b>메일함에서 멈칫이 보낸 메일을 열어요</b><span>제목은 “[멈칫] 자녀 가입에 동의해 주세요”예요. 안 보이면 스팸함도 확인해 주세요.</span></li>
+      <li><b>“확인하고 동의하기”를 눌러요</b><span>내용을 확인하고 동의하면 자녀가 바로 가입할 수 있어요.</span></li>
     </ol>
-    <p class="hint">답장이 도착하면 자녀가 바로 가입할 수 있어요. 이 화면은 닫아도 괜찮아요.</p>
+    <p class="hint">이 화면은 닫아도 괜찮아요.</p>
     <p class="note" role="status"></p>
     <p class="error" role="alert"></p>
   </main>
   <footer><a class="btn" id="inbox" target="_blank" rel="noopener" hidden></a><button class="ghost" id="again">메일 다시 받기</button><button class="ghost" data-go="email">다른 이메일로 받기</button></footer>
 </section>
-<section class="step center" id="done" hidden>
-  <main><img class="face" src="/img/shimi-cheer.webp" alt="" width="160" height="160"><h1>동의가 끝났어요</h1>
-    <p class="sub">이제 자녀가 멈칫에 가입할 수 있어요. 동의한 내용은 메일로 보내드렸어요.</p></main>
-  <footer><button class="btn" id="tell">자녀에게 알려주기</button><a class="ghost" href="/">멈칫 더 알아보기</a></footer>
-</section>
-<section class="step center" id="refused" hidden>
-  <main><img class="face" src="/img/shimi-calm.webp" alt="" width="160" height="160"><h1>동의하지 않는다고 전했어요</h1>
-    <p class="sub">자녀는 지금처럼 가입 없이 혼자 쓸 수 있어요. 마음이 바뀌면 자녀에게 다시 부탁해 달라고 해 주세요.</p></main>
-  <footer><a class="ghost" href="/">멈칫 더 알아보기</a></footer>
-</section>
+${ends}
 ${seeSheet}
-<dialog id="refuse" aria-labelledby="refuse-t">
-  <h2 id="refuse-t">동의하지 않을까요?</h2>
-  <p>자녀는 가입 없이 혼자 쓸 수 있어요. 마음이 바뀌면 자녀가 다시 부탁할 수 있어요.</p>
-  <p class="error" role="alert"></p>
-  <button class="btn" id="refuse-ok">동의하지 않을게요</button><button class="ghost" data-close>다시 볼게요</button>
-</dialog>`;
+${refuseSheet}`;
 }
+
+/** 메일의 버튼을 누르면 나오는 화면. 메일 앱이 링크를 미리 열어 볼 수 있어서, 동의는 이 화면에서 눌러야 끝나요. */
+const decidePage = () => `<section class="step" id="decide">
+  <main>
+    <div class="brand">멈칫</div>
+    <h1>자녀의 멈칫 가입에 동의할까요?</h1>
+    <p class="sub">보호자(법정대리인)로서 자녀의 가입과 아래 정보 이용에 동의하는 거예요</p>
+    ${infoBox}
+    <p class="hint">동의하지 않아도 자녀는 가입 없이 혼자 쓸 수 있어요.</p>
+    ${links}
+    <p class="error" role="alert"></p>
+  </main>
+  <footer><button class="btn" id="agree">동의할게요</button><button class="ghost" data-open="refuse">동의하지 않을게요</button></footer>
+</section>
+${ends}
+${seeSheet}
+${refuseSheet}`;
 
 function managePage(d) {
   const day = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", year: "numeric", month: "long", day: "numeric" }).format(new Date(d.agreed_at));
@@ -176,12 +198,12 @@ ${seeSheet}
 }
 
 const HELP = {
-  agreed: ["이미 동의했어요", "자녀가 앱에서 바로 가입할 수 있어요. 동의한 내용은 메일로 보내드린 링크에서 볼 수 있어요.", "cheer"],
+  agreed: ["이미 동의했어요", "자녀가 앱에서 바로 가입할 수 있어요. 동의한 내용은 받은 메일의 버튼에서 볼 수 있어요.", "cheer"],
   refused: ["이미 답한 부탁이에요", "마음이 바뀌었다면 자녀에게 새 링크를 보내 달라고 해 주세요."],
   canceled: ["동의를 취소한 부탁이에요", "다시 동의하려면 자녀에게 새 링크를 보내 달라고 해 주세요."],
   expired: ["기간이 지난 링크예요", "자녀에게 새 링크를 보내 달라고 해 주세요."],
   closed: ["열 수 없는 링크예요", "주소가 잘렸거나 이미 지워진 링크예요. 자녀에게 새 링크를 보내 달라고 해 주세요."],
-  managed: ["더 볼 내용이 없어요", "이미 동의를 취소했거나 자녀가 탈퇴해서 기록을 지웠어요."],
+  managed: ["더 볼 내용이 없어요", "이미 답했거나 답할 수 있는 기간이 지났어요. 다시 동의하려면 자녀에게 새 링크를 보내 달라고 해 주세요."],
   busy: ["지금은 열 수 없어요", "잠시 뒤에 이 링크를 다시 열어 주세요."],
 };
 
@@ -249,7 +271,7 @@ const SCRIPT = `(() => {
       if (ok() && !button.classList.contains("busy")) send(button, { agree: true, name: name.value.trim(), email: mail.value.trim() }, () => { $("#to").textContent = mail.value.trim(); $("#wait .note").textContent = ""; box(); go("wait"); watch(); });
     });
     $("#again").addEventListener("click", (e) => { $("#wait .note").textContent = ""; send(e.target, { agree: true, resend: true }, () => { $("#wait .note").textContent = "메일을 다시 보냈어요"; }); });
-    // 답장이 왔는지 확인해요. 화면이 보일 때만 확인하고 점점 뜸해져요.
+    // 메일에서 동의했는지 확인해요. 화면이 보일 때만 확인하고 점점 뜸해져요.
     let timer, gap;
     const look = async () => {
       if (finished || document.hidden || $("#wait").hidden) return;
@@ -264,13 +286,18 @@ const SCRIPT = `(() => {
     const watch = () => { clearTimeout(timer); gap = 4000; timer = setTimeout(look, gap); };
     document.addEventListener("visibilitychange", () => { if (!document.hidden) { clearTimeout(timer); gap = 4000; look(); } });
     if (first === "wait") watch();
-    $("#refuse-ok").addEventListener("click", (e) => send(e.target, { agree: false }, finish("refused")));
-    $("#tell").addEventListener("click", async (e) => {
-      const text = "멈칫 가입에 동의했어. 앱을 열면 바로 가입할 수 있어.";
-      if (navigator.share) return navigator.share({ text }).catch(() => {});
-      try { await navigator.clipboard.writeText(text); e.target.textContent = "보낼 말을 복사했어요"; } catch {}
-    });
   }
+  // 부탁 링크에서는 부탁을 거절하고, 메일의 버튼에서는 받은 메일에 답해요.
+  const agree = $("#agree");
+  if (agree) agree.addEventListener("click", () => send(agree, { action: "agree" }, finish("done")));
+  const refuse = $("#refuse-ok");
+  if (refuse) refuse.addEventListener("click", () => send(refuse, agree ? { action: "refuse" } : { agree: false }, finish("refused")));
+  const tell = $("#tell");
+  if (tell) tell.addEventListener("click", async (e) => {
+    const text = "멈칫 가입에 동의했어. 앱을 열면 바로 가입할 수 있어.";
+    if (navigator.share) return navigator.share({ text }).catch(() => {});
+    try { await navigator.clipboard.writeText(text); e.target.textContent = "보낼 말을 복사했어요"; } catch {}
+  });
   const cancel = $("#cancel-ok");
   if (cancel) cancel.addEventListener("click", () => send(cancel, { action: "cancel" }, finish("canceled")));
 })();`;
@@ -326,7 +353,7 @@ module.exports = async (req, res) => {
     const b = req.body && typeof req.body === "object" ? req.body : {};
     if (!valid) return res.status(410).json({ ok: false, code: "GUARDIAN_CLOSED" });
     let r;
-    if (manage) r = b.action === "cancel" ? await call("guardian-manage", { token: key, action: "cancel" }) : { ok: false, code: "BAD_REQUEST" };
+    if (manage) r = ["agree", "refuse", "cancel"].includes(b.action) ? await call("guardian-manage", { token: key, action: b.action }) : { ok: false, code: "BAD_REQUEST" };
     else if (b.action === "status") r = await call("guardian-answer", { code: key });
     else if (typeof b.agree !== "boolean") r = { ok: false, code: "BAD_REQUEST" };
     else r = await call("guardian-answer", { code: key, agree: b.agree, resend: b.resend === true, name: String(b.name || ""), email: String(b.email || "") });
@@ -337,6 +364,7 @@ module.exports = async (req, res) => {
   if (!valid) return help("closed");
   const r = await call(manage ? "guardian-manage" : "guardian-answer", manage ? { token: key } : { code: key });
   if (!r.ok) return help(r.code !== "GUARDIAN_CLOSED" ? "busy" : manage ? "managed" : "closed");
+  if (manage && r.data.status === "pending") return page("보호자 동의 | 멈칫", decidePage(), 200, res);
   if (manage) return r.data.status === "agreed" ? page("보호자 동의 내용 | 멈칫", managePage(r.data), 200, res) : help("managed");
   if (r.data.status !== "pending") return help(HELP[r.data.status] ? r.data.status : "closed");
   return page("보호자 동의 | 멈칫", askPage(r.data.mail_hint), 200, res);

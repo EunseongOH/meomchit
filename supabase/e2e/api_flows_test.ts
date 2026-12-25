@@ -62,18 +62,6 @@ async function storageJob(job: string, secret?: string): Promise<Res> {
   return await http("/functions/v1/storage-jobs", { method: "POST", body: JSON.stringify({ job }), headers: { "x-cron-secret": secret } });
 }
 
-/** 보호자의 답장이 도착한 것처럼 웹훅을 불러요. 비밀 값은 supabase.yml의 테스트 값과 같아요. */
-async function mailReply(token: string, text: string, secret = "whsec_dGVzdA==") {
-  const raw = JSON.stringify({ type: "email.received", data: { email_id: crypto.randomUUID(), to: [`agree-${token}@mail.example.com`], text } });
-  const id = crypto.randomUUID(), at = String(Math.floor(Date.now() / 1000));
-  const bytes = Uint8Array.from(atob(secret.slice(6)), (c) => c.charCodeAt(0));
-  const key = await crypto.subtle.importKey("raw", bytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const sig = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${id}.${at}.${raw}`)));
-  return await http("/functions/v1/guardian-inbound", {
-    method: "POST", body: raw, headers: { "svix-id": id, "svix-timestamp": at, "svix-signature": `v1,${btoa(String.fromCharCode(...sig))}` },
-  });
-}
-
 /** 서명 URL은 컨테이너 안 주소로 와서 바깥 주소로 바꿔요. */
 const outside = (signed: string) => URL_ + signed.slice(new URL(signed).origin.length);
 
@@ -252,12 +240,10 @@ Deno.test("서버 흐름 E2E", async (t) => {
     assertEquals(ok(await pub("guardian-answer", { code }), "부탁 보기").status, "pending");
     assertEquals(ok(await pub("guardian-answer", { code, ...answer }), "동의 메일").mail_hint, "m***@example.com");
     ok(await pub("guardian-answer", { code, agree: true, resend: true }), "다시 보내기");
-    const [mail] = (await http(`/rest/v1/guardian_mails?select=reply_token&request_id=eq.${asked.id}`, { key: SERVICE })).body;
-    fails(await mailReply(mail.reply_token, "동의해요", "whsec_AAAA"), 401, "UNAUTHENTICATED", "서명 틀림");
-    ok(await mailReply(mail.reply_token, "누구세요"), "뜻을 알 수 없는 답장");
+    const [mail] = (await http(`/rest/v1/guardian_mails?select=token&request_id=eq.${asked.id}`, { key: SERVICE })).body;
+    assertEquals(ok(await pub("guardian-manage", { token: mail.token }), "메일의 버튼").status, "pending");
     assertEquals(ok(await pub("guardian-answer", { code }), "아직 답을 기다려요").status, "pending");
-    ok(await mailReply(mail.reply_token, "동의해요"), "동의 답장");
-    ok(await mailReply(mail.reply_token, "동의해요"), "같은 답장이 또 와도 괜찮아요");
+    assertEquals(ok(await pub("guardian-manage", { token: mail.token, action: "agree" }), "동의").status, "agreed");
     assertEquals(ok(await pub("guardian-answer", { code }), "페이지에서 확인").status, "agreed");
     assertEquals(ok(await pub("guardian-request", { action: "status", ...key }), "답 확인").status, "agreed");
 
@@ -266,8 +252,7 @@ Deno.test("서버 흐름 E2E", async (t) => {
     assertEquals([reg.under14, reg.marketing], [true, false], "광고 동의는 받지 않아요");
     fails(await fn("settings-update", child.token, { marketing: true }), 400, "BAD_REQUEST", "나중에도 켤 수 없어요");
 
-    const saved = await http(`/rest/v1/guardian_consents?select=manage_token&request_id=eq.${asked.id}`, { key: SERVICE });
-    const token = saved.body[0].manage_token;
+    const token = mail.token;
     const view = ok(await pub("guardian-manage", { token }), "동의 내용 보기");
     assertEquals([view.name, view.email, view.joined], ["김**", "m***@example.com", true]);
     assertEquals(ok(await pub("guardian-manage", { token, action: "cancel" }), "취소").status, "canceled");
