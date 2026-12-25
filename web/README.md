@@ -3,7 +3,7 @@
 초대 링크 페이지(`/i/{code}`)와 App Links 확인 파일이에요. 개발 스펙 8.5.
 
 - `index.html`: 첫 화면(서비스 소개와 약관 링크). 구글 동의 화면과 Play의 홈페이지 주소예요.
-- `api/invite.js`: 초대 링크 페이지(`/i/{code}`). 서버에서 `invite-preview`를 읽어 초대장 화면과 링크 미리보기 태그(og:*)를 같이 그려요. 카드 이미지는 앱이 올린 `invite-cards/{code}.jpg`(없으면 `og.png`). "참여하기"는 안드로이드에서 앱이 있으면 앱, 없으면 Play 스토어(초대 코드 포함)를 열어요. 모양은 `invite.css`.
+- `api/invite.js`: 초대 링크 페이지(`/i/{code}`). 서버에서 `invite-preview`를 읽어 도전장 화면과 링크 미리보기 태그(og:*)를 같이 그려요. 카드 이미지는 앱이 올린 `invite-cards/{code}.jpg`(없으면 `og.png`). "참여하기"는 안드로이드에서 앱이 있으면 앱, 없으면 Play 스토어(초대 코드 포함)를 열어요. 모양은 `invite.css`.
 - `api/guardian.js`: 보호자 동의 페이지. `/g/{code}`는 자녀가 보낸 링크(소개, 이메일, 메일 확인 기다리기, 완료), `/g/m/{token}`은 동의 메일의 버튼(동의하기, 동의 내용 보기, 취소)예요. 누르는 동작도 이 함수가 받아 서버에 전해요. 미리보기 이미지는 `og-guardian.png`, 모양은 `guardian.css`.
 - `404.html`: 예전 초대 링크 페이지(지금은 일반 404로만 쓰여요). Vercel에서는 `vercel.json`이 `/i/{code}`를 이 파일로 보여줘요. 주소에서 코드를 읽어 `invite-preview`로 닉네임, 앱 이름, 기간, 내기만 가져와요.
 - `config.js`: Supabase 주소와 publishable 키(공개 값).

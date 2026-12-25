@@ -10,7 +10,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="멈칫">
 <meta property="og:title" content="멈칫에서 초대가 왔어요">
-<meta property="og:description" content="링크를 열면 받은 초대를 볼 수 있어요">
+<meta property="og:description" content="링크를 열면 받은 도전을 볼 수 있어요">
 <meta property="og:image" content="https://meomchit.sortify.kr/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -39,7 +39,7 @@
   <p class="sub" id="line"></p>
   <dl id="facts" hidden></dl>
   <div class="spacer"></div>
-  <a class="btn primary" id="open" href="#">앱에서 초대 받기</a>
+  <a class="btn primary" id="open" href="#">앱에서 도전 받기</a>
   <a class="btn secondary" id="install" href="#">멈칫 설치하기</a>
   <p class="note">앱이 안 열리면 오른쪽 위 메뉴에서 다른 브라우저로 열어주세요</p>
 </main>
@@ -78,7 +78,7 @@
       if (!p || !p.valid) return fail('열 수 없는 초대예요');
       var name = p.inviter_nickname || '멈칫 사용자';
       if (p.kind === 'challenge') {
-        $('title').textContent = name + '님이 ' + p.app_label + ' ' + p.days + '일 같이 줄이자고 해요';
+        $('title').textContent = name + '님이 ' + p.days + '일 도전을 보냈어요';
         $('line').textContent = p.app_label + ' 덜 열기' + (p.bet ? ', 진 사람이 ' + p.bet : '');
         $('facts').hidden = false;
         fact('기간', p.days + '일, 받은 다음 날부터');

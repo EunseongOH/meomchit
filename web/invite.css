@@ -1,4 +1,4 @@
-/* 초대 링크 페이지(초대장). 앱과 같은 색과 글꼴, 미리보기 카드와 같은 어두운 카드. */
+/* 초대 링크 페이지(도전장). 앱과 같은 색과 글꼴, 미리보기 카드와 같은 어두운 카드. */
 :root { --fg:#1a1c20; --fg2:#555d6d; --fg3:#6b717c; --line:#e9ebee; --bg2:#f7f8f9; --cta:#2a3038; --sky:#007aa3; }
 * { box-sizing:border-box; }
 html { -webkit-text-size-adjust:100%; }
