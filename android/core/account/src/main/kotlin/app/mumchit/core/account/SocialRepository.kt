@@ -28,7 +28,7 @@ data class Invite(val code: String, val url: String)
  * 친구 기능. 읽기는 Postgrest(RLS), 쓰기는 Edge Function이에요(개발 스펙 6장, 7장).
  * 서버가 안 돼도 멈칫 기능에는 영향이 없어요.
  */
-class SocialRepository private constructor(private val account: AccountRepository) {
+class SocialRepository private constructor(private val context: Context, private val account: AccountRepository) {
 
     @Serializable private data class FriendshipRow(@SerialName("user_a") val a: String, @SerialName("user_b") val b: String)
     @Serializable private data class ProfileRow(val id: String, val nickname: String? = null)
@@ -111,7 +111,7 @@ class SocialRepository private constructor(private val account: AccountRepositor
     companion object {
         @Volatile private var instance: SocialRepository? = null
         fun get(context: Context): SocialRepository =
-            instance ?: synchronized(this) { instance ?: SocialRepository(AccountRepository.get(context)).also { instance = it } }
+            instance ?: synchronized(this) { instance ?: SocialRepository(context.applicationContext, AccountRepository.get(context)).also { instance = it } }
 
         /** 초대 링크에서 코드 꺼내기: https://도메인/i/{code} */
         /** Play 설치 리퍼러 "invite=CODE"에서 코드 꺼내기(개발 스펙 8.5) */
