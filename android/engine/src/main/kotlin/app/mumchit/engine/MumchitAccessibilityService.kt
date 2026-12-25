@@ -19,6 +19,10 @@ import kotlinx.coroutines.withContext
  */
 class MumchitAccessibilityService : AccessibilityService() {
 
+    private val localized by lazy { app.mumchit.core.data.AppLocale.LocalizedResources(baseContext) }
+
+    override fun getResources(): android.content.res.Resources = super.getResources().let { if (baseContext == null) it else localized.get(it) }
+
     private lateinit var runtime: EngineRuntime
     private val main = Handler(Looper.getMainLooper())
 

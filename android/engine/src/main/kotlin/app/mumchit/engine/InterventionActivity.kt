@@ -2,6 +2,7 @@ package app.mumchit.engine
 
 import android.content.Context
 import android.content.Intent
+import app.mumchit.core.data.AppLocale
 import android.os.Bundle
 import android.os.SystemClock
 import androidx.activity.ComponentActivity
@@ -65,6 +66,11 @@ class InterventionActivity : ComponentActivity() {
     /** 온보딩의 미리 해보기. 기록하지 않고, 홈으로 보내지 않아요. */
     private var preview = false
     private val startedAt = SystemClock.elapsedRealtime()
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase)
+        AppLocale.configFor(newBase)?.let(::applyOverrideConfiguration)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

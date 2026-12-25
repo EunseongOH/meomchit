@@ -147,7 +147,4 @@
     <string name="marketing_title">혜택 소식 받기</string>
     <string name="marketing_detail">새 기능과 이벤트 같은 광고성 알림이에요. 도전과 응원 알림은 이와 상관없이 받아요.</string>
     <string name="marketing_failed">바꾸지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.</string>
-    <string name="language_row">언어</string>
-    <!-- 지금 보고 있는 언어의 이름 -->
-    <string name="language_name">한국어</string>
 </resources>

@@ -147,7 +147,4 @@
     <string name="marketing_title">お知らせとお得な情報</string>
     <string name="marketing_detail">新機能やイベントなどの宣伝の通知です。チャレンジや応援の通知は、この設定に関係なく届きます。</string>
     <string name="marketing_failed">変更できませんでした。接続を確認して、もう一度お試しください。</string>
-    <string name="language_row">言語</string>
-    <!-- 지금 보고 있는 언어의 이름 -->
-    <string name="language_name">日本語</string>
 </resources>
