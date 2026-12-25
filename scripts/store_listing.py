@@ -13,6 +13,9 @@ import sys
 from pathlib import Path
 
 PACKAGE = "app.mumchit"
+# 소개글이 없는 언어를 쓰는 사람에게 보이는 언어예요. 한국어와 일본어는 각자 글이 있어서 그대로 보여요.
+DEFAULT_LANGUAGE = "en-US"
+IMAGE_TYPES = ("icon", "featureGraphic", "phoneScreenshots")
 ROOT = Path(__file__).resolve().parent.parent / "store" / "listings"
 # 파일 이름: (Play API 필드, 최대 글자 수)
 FIELDS = {
@@ -63,7 +66,8 @@ def push(listings, apply):
         return response.json() if response.content else {}
 
     edit = f"{base}/{call('POST', base, json={})['id']}"
-    print("기본 언어:", call("GET", f"{edit}/details").get("defaultLanguage"))
+    current_default = call("GET", f"{edit}/details").get("defaultLanguage")
+    print("기본 언어:", current_default)
     # 덮어쓰기 전에 지금 내용을 로그에 남겨요. 되돌릴 때 써요.
     print("지금 Play에 있는 내용:")
     print(json.dumps(call("GET", f"{edit}/listings").get("listings", []), ensure_ascii=False, indent=2))
@@ -75,6 +79,15 @@ def push(listings, apply):
         if exists.status_code not in (200, 404):
             sys.exit(f"Play가 거절했어요 ({exists.status_code}): {exists.text}")
         call("PATCH" if exists.ok else "PUT", url, json=listing)
+
+    for language in listings:
+        counts = [len(call("GET", f"{edit}/listings/{language}/{kind}").get("images", [])) for kind in IMAGE_TYPES]
+        print(f"{language} 이미지:", ", ".join(f"{kind} {count}" for kind, count in zip(IMAGE_TYPES, counts)))
+
+    # 글을 먼저 쓴 뒤에 바꿔요. 기본 언어로 쓸 소개글이 있어야 해요.
+    if current_default != DEFAULT_LANGUAGE:
+        call("PATCH", f"{edit}/details", json={"defaultLanguage": DEFAULT_LANGUAGE})
+        print("바꿀 기본 언어:", DEFAULT_LANGUAGE)
 
     call("POST", f"{edit}:validate")
     if not apply:
