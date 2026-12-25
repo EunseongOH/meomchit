@@ -46,24 +46,21 @@ export async function answer(admin: SupabaseClient, id: string, by: string | nul
     return { status: "refused" };
   }
   requireReady();
-  let name = String(body.name ?? "").trim();
   let email = String(body.email ?? "").trim().toLowerCase();
   if (body.resend === true) {
-    const { data, error } = await admin.from("guardian_mails").select("guardian_name, guardian_email").eq("request_id", id).maybeSingle();
+    const { data, error } = await admin.from("guardian_mails").select("guardian_email").eq("request_id", id).maybeSingle();
     if (error) throw error;
     if (!data) throw new ApiError("GUARDIAN_CLOSED", 410);
-    name = data.guardian_name;
     email = data.guardian_email;
   }
-  if (!/^[가-힣a-zA-Z ]{2,20}$/.test(name)) throw new ApiError("BAD_REQUEST", 400, { field: "name" });
   if (email.length > 254 || !EMAIL.test(email)) throw new ApiError("BAD_REQUEST", 400, { field: "email" });
 
   const { data: mail, error } = await admin.rpc("guardian_mail_start", {
-    p_id: id, p_by: by, p_name: name, p_email: email, p_hash: await peppered(email), p_version: GUARDIAN_VERSION, p_token: newToken(),
+    p_id: id, p_by: by, p_email: email, p_hash: await peppered(email), p_version: GUARDIAN_VERSION, p_token: newToken(),
   });
   sqlError(error, GUARDIAN_ERRORS);
   try {
-    await sendMail(email, consentMail(name, guardianUrl(`m/${mail.token}`), mail.expires_at));
+    await sendMail(email, consentMail(guardianUrl(`m/${mail.token}`), mail.expires_at));
   } catch (e) {
     await admin.rpc("guardian_mail_done", { p_id: id, p_ok: false });
     throw e;

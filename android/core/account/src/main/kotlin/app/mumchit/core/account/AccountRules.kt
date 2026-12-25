@@ -19,10 +19,8 @@ object AccountRules {
         else -> null
     }
 
-    /** 보호자 정보(guardian-answer와 같은 규칙). 주소가 진짜인지는 메일의 버튼으로 확인해서, 모양만 봐요. */
-    private val GUARDIAN_NAME = Regex("^[가-힣a-zA-Z ]{2,20}$")
+    /** 보호자 이메일. 주소가 진짜인지는 메일의 버튼으로 확인해서, 모양만 봐요. */
     private val EMAIL = Regex("^[^\\s@]+@[^\\s@]+\\.[a-zA-Z]{2,}$")
-    fun isGuardianName(s: String) = GUARDIAN_NAME.matches(s.trim())
     fun isEmail(s: String) = EMAIL.matches(s.trim())
 
     /** 탈퇴 확인 문구(account-delete와 같아요). 띄어쓰기는 보지 않아요. */

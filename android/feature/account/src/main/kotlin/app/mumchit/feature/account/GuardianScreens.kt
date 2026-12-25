@@ -2,16 +2,12 @@ package app.mumchit.feature.account
 
 import android.content.Context
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedTextField
@@ -26,7 +22,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -45,15 +40,10 @@ import app.mumchit.core.account.ApiException
 import app.mumchit.core.account.GuardianAsk
 import app.mumchit.core.design.ButtonVariant
 import app.mumchit.core.design.Gap
-import app.mumchit.core.design.LegalDoc
-import app.mumchit.core.design.LegalDocScreen
-import app.mumchit.core.design.MIcon
 import app.mumchit.core.design.Mascot
 import app.mumchit.core.design.Mood
 import app.mumchit.core.design.MumchitColors
-import app.mumchit.core.design.MumchitSheet
 import app.mumchit.core.design.UiButton
-import app.mumchit.core.design.UiIcon
 import app.mumchit.core.design.UiPageHeading
 import app.mumchit.core.design.UiTopNav
 import kotlinx.coroutines.delay
@@ -206,32 +196,24 @@ private fun GuardianReadyScreen(onBack: () -> Unit, onLogin: (AfterLogin) -> Uni
     }
 }
 
-private enum class ConsentStep { CONSENT, EMAIL, MAIL, DONE, NO }
+private enum class ConsentStep { EMAIL, MAIL, DONE, NO }
 
 /**
- * GuardianConsent, GuardianEmail, GuardianMail, GuardianDone: 초대한 사람이 앱에서 보호자로 동의하기.
+ * GuardianConsent, GuardianMail, GuardianDone: 초대한 사람이 앱에서 보호자로 동의하기.
  * 동의는 받은 메일의 버튼으로 끝나서, GuardianMail에서 동의했는지 확인해요.
- * 이미 멈칫을 쓰는 사람이라 서비스 소개 없이 바로 동의 내용을 보여줘요.
+ * 이미 멈칫을 쓰는 사람이라 서비스 소개 없이 이메일부터 받아요. 동의 내용은 메일과 메일의 버튼에서 보여줘요.
  */
 @Composable
 fun GuardianConsentScreen(requestId: String, mailHint: String?, onDone: () -> Unit) {
     val context = LocalContext.current
     val repo = remember { AccountRepository.get(context) }
     val scope = rememberCoroutineScope()
-    var step by remember { mutableStateOf(if (mailHint == null) ConsentStep.CONSENT else ConsentStep.MAIL) }
+    var step by remember { mutableStateOf(if (mailHint == null) ConsentStep.EMAIL else ConsentStep.MAIL) }
     var sentTo by remember { mutableStateOf(mailHint.orEmpty()) }
     var sentAgain by remember { mutableStateOf(false) }
-    var sheet by remember { mutableStateOf(false) }
-    var policy by remember { mutableStateOf(false) }
-    var name by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<Throwable?>(null) }
-    if (policy) {
-        LegalDocScreen(LegalDoc.Privacy) { policy = false }
-        return
-    }
-
     fun send(onOk: () -> Unit, call: suspend () -> Unit) {
         busy = true; error = null
         scope.launch {
@@ -239,7 +221,6 @@ fun GuardianConsentScreen(requestId: String, mailHint: String?, onDone: () -> Un
             busy = false
         }
     }
-    BackHandler(step == ConsentStep.EMAIL) { error = null; step = ConsentStep.CONSENT }
     val owner = LocalLifecycleOwner.current
     LaunchedEffect(step) {
         if (step != ConsentStep.MAIL) return@LaunchedEffect
@@ -261,40 +242,12 @@ fun GuardianConsentScreen(requestId: String, mailHint: String?, onDone: () -> Un
 
     Column(Modifier.fillMaxSize()) {
         when (step) {
-            ConsentStep.CONSENT -> {
+            ConsentStep.EMAIL -> {
+                val ok = AccountRules.isEmail(email)
                 UiTopNav(onBack = onDone)
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                     UiPageHeading(stringResource(R.string.guardian_consent_title), stringResource(R.string.guardian_consent_sub))
-                    Gap(12)
-                    Column(Modifier.padding(horizontal = 16.dp)) {
-                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MumchitColors.Gray50).padding(16.dp)) {
-                            Text(stringResource(R.string.guardian_info_head), fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                            Gap(10)
-                            PrivacyLine(stringResource(R.string.guardian_info_what_k), stringResource(R.string.guardian_info_what_v))
-                            PrivacyLine(stringResource(R.string.privacy_why_k), stringResource(R.string.guardian_info_why_v))
-                            PrivacyLine(stringResource(R.string.privacy_keep_k), stringResource(R.string.guardian_info_keep_v))
-                        }
-                        Gap(10)
-                        Text(stringResource(R.string.guardian_info_alone), fontSize = 13.sp, lineHeight = 19.sp, color = MumchitColors.FgSecondary)
-                        Gap(4)
-                        LinkRow(stringResource(R.string.guardian_see_q)) { sheet = true }
-                        LinkRow(stringResource(R.string.privacy_more)) { policy = true }
-                    }
-                }
-                Column(Modifier.padding(16.dp)) {
-                    error?.let { Text(guardianError(it), Modifier.padding(bottom = 8.dp), fontSize = 13.sp, color = MumchitColors.CriticalText) }
-                    UiButton(stringResource(R.string.guardian_agree_next), { error = null; step = ConsentStep.EMAIL }, enabled = !busy)
-                    UiButton(stringResource(R.string.guardian_not_me), { send(onDone) { repo.refuseGuardian(requestId) } }, variant = ButtonVariant.GHOST, large = false, enabled = !busy)
-                }
-            }
-            ConsentStep.EMAIL -> {
-                val ok = AccountRules.isGuardianName(name) && AccountRules.isEmail(email)
-                UiTopNav(onBack = { error = null; step = ConsentStep.CONSENT })
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                    UiPageHeading(stringResource(R.string.guardian_email_title), stringResource(R.string.guardian_email_sub))
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        OutlinedTextField(name, { if (it.length <= 20) name = it }, Modifier.fillMaxWidth(), singleLine = true,
-                            label = { Text(stringResource(R.string.guardian_name)) })
                         OutlinedTextField(email, { if (it.length <= 254) email = it }, Modifier.fillMaxWidth(), singleLine = true,
                             label = { Text(stringResource(R.string.guardian_email)) }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
                         Text(stringResource(R.string.guardian_email_note), fontSize = 13.sp, lineHeight = 19.sp, color = MumchitColors.FgTertiary)
@@ -303,8 +256,9 @@ fun GuardianConsentScreen(requestId: String, mailHint: String?, onDone: () -> Un
                 }
                 Column(Modifier.padding(16.dp)) {
                     UiButton(stringResource(R.string.guardian_email_send), {
-                        send({ sentTo = email.trim(); sentAgain = false; step = ConsentStep.MAIL }) { repo.mailGuardian(requestId, name.trim(), email.trim()) }
+                        send({ sentTo = email.trim(); sentAgain = false; step = ConsentStep.MAIL }) { repo.mailGuardian(requestId, email.trim()) }
                     }, enabled = ok && !busy, loading = busy)
+                    UiButton(stringResource(R.string.guardian_not_me), { send(onDone) { repo.refuseGuardian(requestId) } }, variant = ButtonVariant.GHOST, large = false, enabled = !busy)
                 }
             }
             ConsentStep.MAIL -> {
@@ -313,7 +267,6 @@ fun GuardianConsentScreen(requestId: String, mailHint: String?, onDone: () -> Un
                     UiPageHeading(stringResource(R.string.guardian_mail_title), stringResource(R.string.guardian_mail_sub, sentTo))
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text(stringResource(R.string.guardian_mail_how), fontSize = 15.sp, lineHeight = 23.sp)
-                        Text(stringResource(R.string.guardian_mail_note), fontSize = 13.sp, lineHeight = 19.sp, color = MumchitColors.FgSecondary)
                         if (sentAgain) Text(stringResource(R.string.guardian_mail_sent_again), fontSize = 13.sp, color = MumchitColors.SkyText)
                         error?.let { Text(guardianError(it), fontSize = 13.sp, color = MumchitColors.CriticalText) }
                     }
@@ -334,25 +287,6 @@ fun GuardianConsentScreen(requestId: String, mailHint: String?, onDone: () -> Un
                 Column(Modifier.padding(16.dp)) { UiButton(stringResource(R.string.ok), onDone) }
             }
         }
-    }
-    if (sheet) MumchitSheet({ sheet = false }, footer = { UiButton(stringResource(R.string.guardian_see_ok), { sheet = false }) }) {
-        Column(Modifier.padding(horizontal = 16.dp)) {
-            Text(stringResource(R.string.guardian_see_title), fontSize = 20.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold)
-            Gap(8)
-            Text(stringResource(R.string.guardian_see_sub), fontSize = 14.sp, lineHeight = 22.sp, color = MumchitColors.FgSecondary)
-            Gap(16)
-            PrivacyLine(stringResource(R.string.guardian_see_yes_k), stringResource(R.string.guardian_see_yes_v), 80)
-            PrivacyLine(stringResource(R.string.guardian_see_no_k), stringResource(R.string.guardian_see_no_v), 80)
-            PrivacyLine(stringResource(R.string.guardian_see_never_k), stringResource(R.string.guardian_see_never_v), 80)
-        }
-    }
-}
-
-@Composable
-private fun LinkRow(label: String, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = MumchitColors.SkyText)
-        UiIcon(MIcon.ChevronRight, MumchitColors.SkyText, size = 16.dp)
     }
 }
 

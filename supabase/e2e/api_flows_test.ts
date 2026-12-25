@@ -233,7 +233,7 @@ Deno.test("서버 흐름 E2E", async (t) => {
     assertEquals(got.map((r) => r.id), [asked.id], "초대한 사람에게 부탁이 보여요");
     assertEquals((await rest("guardian_requests?select=id", b.token)).length, 0, "다른 사람에게는 안 보여요");
 
-    const answer = { agree: true, name: "김영희", email: "Mom@Example.com" };
+    const answer = { agree: true, email: "Mom@Example.com" };
     fails(await fn("guardian-respond", b.token, { id: asked.id, ...answer }), 410, "GUARDIAN_CLOSED", "부탁받지 않은 사람");
     const code = asked.url.split("/").pop();
     fails(await pub("guardian-answer", { code, ...answer, email: "mom@example" }), 400, "BAD_REQUEST", "이메일 아님");
@@ -254,7 +254,7 @@ Deno.test("서버 흐름 E2E", async (t) => {
 
     const token = mail.token;
     const view = ok(await pub("guardian-manage", { token }), "동의 내용 보기");
-    assertEquals([view.name, view.email, view.joined], ["김**", "m***@example.com", true]);
+    assertEquals([view.email, view.joined], ["m***@example.com", true]);
     assertEquals(ok(await pub("guardian-manage", { token, action: "cancel" }), "취소").status, "canceled");
     assertEquals((await http(`/auth/v1/admin/users/${child.id}`, { key: SERVICE })).status, 404, "계정이 없어져요");
     fails(await pub("guardian-manage", { token }), 410, "GUARDIAN_CLOSED", "보호자 정보도 없어져요");

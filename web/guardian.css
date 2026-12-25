@@ -15,8 +15,8 @@ button { font:inherit; color:inherit; background:none; border:0; padding:0; curs
 .brand { font-weight:700; font-size:18px; letter-spacing:-.3px; }
 .back { display:block; width:44px; height:44px; margin:-10px 0 4px -12px; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill='none' stroke='%231a1c20' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m12 19-7-7 7-7M19 12H5'/%3E%3C/svg%3E") center no-repeat; }
 .face { width:160px; height:auto; }
-.face.small { width:88px; margin-top:16px; }
-h1 { margin:12px 0 0; font-size:24px; line-height:32px; letter-spacing:-.5px; font-weight:700; }
+.face.small { display:block; width:112px; margin:24px 0 0 -8px; }
+h1 { margin:12px 0 0; font-size:26px; line-height:35px; letter-spacing:-.5px; font-weight:700; }
 .sub { margin:8px 0 0; font-size:15px; line-height:23px; color:var(--fg2); }
 h2 { margin:28px 0 4px; font-size:17px; line-height:25px; letter-spacing:-.3px; }
 
@@ -25,12 +25,23 @@ h2 { margin:28px 0 4px; font-size:17px; line-height:25px; letter-spacing:-.3px; 
 .how li::before { content:counter(n); position:absolute; left:0; top:11px; width:26px; height:26px; border-radius:50%; background:#effbff; color:var(--sky); font-size:13px; font-weight:700; display:flex; align-items:center; justify-content:center; }
 .how b { display:block; font-size:16px; line-height:24px; font-weight:600; }
 .how span { display:block; margin-top:2px; font-size:14px; line-height:22px; color:var(--fg2); }
-.safe { list-style:none; margin:0; padding:0; }
-.safe li { padding:8px 0 8px 38px; font-size:15px; line-height:23px; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23007aa3' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") 3px 9px no-repeat; }
+.safe { list-style:none; margin:28px 0 12px; padding:0; }
+.safe li { padding:8px 0 8px 32px; font-size:16px; line-height:24px; font-weight:500; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23007aa3' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") 0 10px no-repeat; }
 
-.info, .facts, .see { margin:16px 0 0; padding:14px 16px 8px; border-radius:16px; background:var(--bg2); }
-.info h2 { margin:0 0 8px; font-size:15px; line-height:22px; }
-.info div, .facts div, .see div { display:flex; gap:12px; padding:4px 0 8px; font-size:14px; line-height:21px; }
+.info { margin:24px 0 0; }
+.info div { padding:0 0 16px; }
+.info dt { width:auto; font-size:13px; line-height:20px; }
+.info dd { margin-top:2px; font-size:16px; line-height:24px; font-weight:600; }
+.never { margin:0 0 8px; padding:12px 14px; border-radius:12px; background:#effbff; color:var(--sky); font-size:14px; line-height:21px; font-weight:600; }
+.as { margin:0 0 8px; text-align:center; font-size:13px; line-height:20px; color:var(--fg2); }
+.mail { display:flex; align-items:center; gap:12px; width:100%; max-width:320px; margin:28px 0 0; padding:14px 16px; border-radius:16px; background:var(--bg2); text-align:left; }
+.mail img { flex:none; padding:4px; border-radius:50%; background:#fff; }
+.mail b { display:block; font-size:15px; line-height:22px; }
+.mail span { display:block; font-size:14px; line-height:20px; color:var(--fg2); }
+.chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+.chips button { min-height:40px; padding:0 14px; border-radius:20px; background:var(--bg2); font-size:14px; font-weight:600; }
+.facts, .see { margin:16px 0 0; padding:14px 16px 8px; border-radius:16px; background:var(--bg2); }
+.facts div, .see div { display:flex; gap:12px; padding:4px 0 8px; font-size:14px; line-height:21px; }
 dt { flex:none; width:72px; color:var(--fg3); }
 .see dt { width:84px; }
 dd { margin:0; flex:1; }
@@ -69,13 +80,17 @@ dialog p.error { color:var(--critical); }
 
 /* 작은 휴대폰에서도 동의 내용과 버튼이 한 화면에 보이게 여백을 줄여요. */
 @media (max-height:720px) {
-  :is(#consent, #decide) h1 { margin-top:0; font-size:22px; line-height:29px; }
-  :is(#consent, #decide) .sub { margin-top:4px; font-size:14px; line-height:21px; }
-  :is(#consent, #decide) .back { margin-bottom:0; }
-  :is(#consent, #decide) main { padding:14px 20px 4px; }
-  :is(#consent, #decide) .info { margin-top:12px; padding:12px 14px 6px; }
-  :is(#consent, #decide) .info div { padding:2px 0 6px; line-height:20px; }
-  :is(#consent, #decide) .hint { margin:8px 0 0; }
-  :is(#consent, #decide) .link { min-height:40px; }
-  :is(#consent, #decide) footer { padding-top:4px; padding-bottom:calc(4px + env(safe-area-inset-bottom)); }
+  .step main { padding-top:16px; }
+  .face.small { width:88px; margin-top:12px; }
+  #intro .safe { margin:18px 0 6px; }
+  #decide h1 { margin-top:8px; font-size:23px; line-height:30px; }
+  #decide .info { margin-top:14px; }
+  #decide .info div { padding-bottom:12px; }
+  #decide .info dt { font-size:12px; line-height:17px; }
+  #decide .info dd { margin-top:0; font-size:15px; line-height:21px; }
+  #decide .never { margin:2px 0 4px; padding:8px 12px; font-size:13px; }
+  #decide .link { min-height:36px; font-size:13px; }
+  #decide main { padding-bottom:0; }
+  #decide .as { margin-bottom:4px; }
+  #decide footer { padding-top:4px; padding-bottom:calc(4px + env(safe-area-inset-bottom)); }
 }

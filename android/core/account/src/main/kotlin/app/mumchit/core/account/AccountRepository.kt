@@ -338,8 +338,8 @@ class AccountRepository private constructor(private val context: Context) {
         call("guardian-respond", buildJsonObject { put("id", id); put("agree", false) })
     }
 
-    suspend fun mailGuardian(id: String, name: String, email: String) {
-        call("guardian-respond", buildJsonObject { put("id", id); put("agree", true); put("name", name); put("email", email) })
+    suspend fun mailGuardian(id: String, email: String) {
+        call("guardian-respond", buildJsonObject { put("id", id); put("agree", true); put("email", email) })
     }
 
     suspend fun mailGuardianAgain(id: String) {

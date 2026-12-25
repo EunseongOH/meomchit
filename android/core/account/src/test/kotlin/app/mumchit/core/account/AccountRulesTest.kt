@@ -19,9 +19,7 @@ class AccountRulesTest {
         assertFalse(AccountRules.deleteConfirmed("탈퇴할게요"))
     }
 
-    @Test fun `보호자 이름과 이메일`() {
-        assertTrue(AccountRules.isGuardianName("김민지"))
-        assertFalse(AccountRules.isGuardianName("김"))
+    @Test fun `보호자 이메일`() {
         assertTrue(AccountRules.isEmail("mom@naver.com"))
         assertTrue(AccountRules.isEmail(" Mom.Kim@mail.example.co.kr "))
         assertFalse(AccountRules.isEmail("mom@naver"))
