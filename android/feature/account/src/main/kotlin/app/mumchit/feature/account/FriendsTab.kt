@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -52,9 +53,11 @@ private sealed interface Step {
 /**
  * 같이 탭. 로그인 전이면 FriendStart부터 약관, 닉네임까지 이어서 보여줘요.
  * 만 14세 미만은 로그인하기 전에 보호자 동의(GuardianFlow)를 먼저 받아요.
+ *
+ * onInside: 탭의 첫 화면에서 한 단계 들어가면 true, 돌아오면 false. 들어간 화면에서는 하단 탭을 숨겨요.
  */
 @Composable
-fun FriendsTab(onPlus: () -> Unit, onHome: () -> Unit) {
+fun FriendsTab(onPlus: () -> Unit, onHome: () -> Unit, onInside: (Boolean) -> Unit) {
     val context = LocalContext.current
     val repo = remember { AccountRepository.get(context) }
     val status by repo.sessionStatus.collectAsState()
@@ -104,6 +107,7 @@ fun FriendsTab(onPlus: () -> Unit, onHome: () -> Unit) {
         val myId = remember(status) { ChallengeRepository.get(context).myId() }.orEmpty()
         val s = sub
         val home: () -> Unit = { sub = null; refresh++ }
+        if (code != null || s != null) Inside(onInside)
         BackHandler(code == null && s != null) { sub = (s as? Sub.Room)?.from?.let { Sub.Open(it) }; refresh++ }
         when {
             code != null -> InviteReceivedScreen(code, autoAccept = code == seenInvite,
@@ -154,6 +158,10 @@ fun FriendsTab(onPlus: () -> Unit, onHome: () -> Unit) {
     // 아직 정하지 않았으면(null) 이 휴대폰에서 보호자에게 부탁한 기록이 있을 때만 이어서 보여줘요.
     var guardianOpen by rememberSaveable { mutableStateOf<Boolean?>(null) }
     val asChild = guardianOpen ?: (guardian != null)
+    // 로그인만 하고 가입을 마치지 않았으면 Start로 가도 약관으로 다시 와요. 그래서 약관에서 뒤로 가면 홈으로 나가요.
+    val leaveTerms: () -> Unit = { step = Step.Start; if (loggedIn) onHome() }
+    if (loggedIn || asChild || step != Step.Start) Inside(onInside)
+    BackHandler(step == Step.Terms || step is Step.Nickname) { if (step is Step.Nickname) step = Step.Terms else leaveTerms() }
     when (val s = step) {
         Step.Start -> if (loggedIn && nickname == null) {
             // 로그인은 했는데 프로필을 아직 만들지 않았어요(앱을 닫았다 연 경우).
@@ -174,7 +182,7 @@ fun FriendsTab(onPlus: () -> Unit, onHome: () -> Unit) {
             }
         }
         is Step.Offer -> BackupOfferScreen(s.info) { step = Step.Start }
-        Step.Terms -> TermsAgreeScreen(onBack = { step = Step.Start }, child = asChild && guardian != null, onUnder14 = {
+        Step.Terms -> TermsAgreeScreen(onBack = leaveTerms, child = asChild && guardian != null, onUnder14 = {
             // 나이를 확인하기 전에 받은 로그인 정보는 바로 지우고, 보호자 동의부터 받아요.
             scope.launch {
                 runCatching { repo.cancelSignup() }.onFailure { repo.signOut() }
@@ -199,6 +207,15 @@ fun FriendsTab(onPlus: () -> Unit, onHome: () -> Unit) {
                 failed
             }
         }
+    }
+}
+
+/** 이 자리가 그려지는 동안은 한 단계 들어간 화면이라고 알려요. */
+@Composable
+private fun Inside(onInside: (Boolean) -> Unit) {
+    DisposableEffect(Unit) {
+        onInside(true)
+        onDispose { onInside(false) }
     }
 }
 

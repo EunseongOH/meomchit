@@ -170,7 +170,7 @@ Deno.test("서버 흐름 E2E", async (t) => {
     assertEquals(others.length, 0, "남의 응원은 안 보여요");
   });
 
-  let challengeId = "";
+  let challengeId = "", sameAppId = "";
   await t.step("1:1 도전 보내고 받기, 도전 중에는 보여주지 않기를 막아요", async () => {
     challengeId = ok(await fn("challenge-create", a.token, {
       kind: "duel", members: [b.id], days: 7, criterion: "fewer_opens", app: "com.instagram.android", app_label: "Instagram",
@@ -180,9 +180,13 @@ Deno.test("서버 흐름 E2E", async (t) => {
     }), "받기");
     assertEquals(resp.status, "waiting");
     fails(await fn("settings-update", a.token, { visibility: "hidden" }), 409, "CHALLENGE_ACTIVE", "도전 중 숨기기");
-    fails(await fn("challenge-create", a.token, {
-      kind: "duel", members: [b.id], days: 7, criterion: "fewer_opens", app: "com.instagram.android",
-    }), 409, "APP_IN_OTHER_CHALLENGE", "같은 앱 다른 도전");
+    // 같은 앱을 다른 도전에서도 줄일 수 있어요. 횟수는 도전마다 같은 값으로 보여요.
+    sameAppId = ok(await fn("challenge-create", b.token, {
+      kind: "duel", members: [a.id], days: 7, criterion: "fewer_opens", app: "com.instagram.android", app_label: "Instagram",
+    }), "같은 앱 다른 도전").challenge_id;
+    ok(await fn("challenge-respond", a.token, {
+      challenge_id: sameAppId, accept: true, app: "com.instagram.android", app_label: "Instagram",
+    }), "같은 앱으로 또 받기");
   });
 
   await t.step("그룹 도전은 무료 요금제에서 막혀요(Gate)", async () => {
@@ -280,6 +284,9 @@ Deno.test("서버 흐름 E2E", async (t) => {
       409, "NOT_RECORD_DEVICE", "기록 기기가 아닌 휴대폰");
     ok(await fn("day-count", a.token, { challenge_id: challengeId, day_key: dayKey, opens: 3, device_id: devA }), "A 횟수");
     ok(await fn("day-count", b.token, { challenge_id: challengeId, day_key: dayKey, opens: 5, device_id: devB }), "B 횟수");
+    ok(await fn("day-count", a.token, { challenge_id: sameAppId, day_key: dayKey, opens: 3, device_id: devA }), "다른 도전에도 A 횟수");
+    const both = await rest(`challenge_days?select=opens&user_id=eq.${a.id}&day_key=eq.${dayKey}`, b.token);
+    assertEquals(both.map((d) => d.opens), [3, 3], "두 도전에서 같은 횟수가 보여요");
     const out = await fn("day-count", a.token, { challenge_id: challengeId, day_key: "2020-01-01", opens: 1, device_id: devA });
     assertEquals(out.body?.error?.code, "DAY_OUT_OF_RANGE", JSON.stringify(out.body));
     const days = await rest(`challenge_days?select=user_id,opens&challenge_id=eq.${challengeId}`, b.token);

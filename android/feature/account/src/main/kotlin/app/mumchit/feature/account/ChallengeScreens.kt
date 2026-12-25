@@ -82,7 +82,6 @@ internal fun criterionName(c: String) = stringResource(criterionRes(c))
 
 @Composable
 internal fun challengeError(e: Throwable): String = when ((e as? ApiException)?.code) {
-    "APP_IN_OTHER_CHALLENGE" -> stringResource(R.string.err_app_in_other)
     "TOO_MANY_CHALLENGES" -> stringResource(R.string.err_too_many)
     "CHALLENGE_EXPIRED", "ALREADY_STARTED", "REQUEST_CLOSED" -> stringResource(R.string.err_closed)
     "GOAL_REQUIRED" -> stringResource(R.string.err_goal)
@@ -134,9 +133,6 @@ fun ChallengeCreateScreen(friend: Friend?, onBack: () -> Unit, onCreated: (Strin
                     Text(stringResource(R.string.create_to, friend.nickname), fontSize = 24.sp, fontWeight = FontWeight.Bold)
                     Gap(6)
                     Text(stringResource(R.string.create_more_later), fontSize = 14.sp, color = MumchitColors.FgSecondary)
-                    Gap(20)
-                } else {
-                    Text(stringResource(R.string.create_intro), fontSize = 14.sp, color = MumchitColors.FgSecondary)
                     Gap(20)
                 }
                 Label(stringResource(R.string.create_app))
@@ -235,7 +231,7 @@ private fun LiveView(c: Challenge, myId: String, label: String, onBack: () -> Un
     var unlockRefresh by remember { mutableIntStateOf(0) }
     val mine = c.creatorId == myId
     if (requesting) {
-        UnlockRequestScreen(c, myId, onBack = { requesting = false }) { requesting = false; unlockRefresh++ }
+        UnlockForAppScreen(me?.app.orEmpty(), onBack = { requesting = false }, onSent = { requesting = false; unlockRefresh++ })
         return
     }
     Column(Modifier.fillMaxSize()) {
@@ -402,6 +398,12 @@ private fun GroupView(c: Challenge, myId: String, label: String, onBack: () -> U
     var error by remember { mutableStateOf<Throwable?>(null) }
     var cheerTo by remember { mutableStateOf<Friend?>(null) }
     var confirmForfeit by remember { mutableStateOf(false) }
+    var requesting by remember { mutableStateOf(false) }
+    var unlockRefresh by remember { mutableIntStateOf(0) }
+    if (requesting) {
+        UnlockForAppScreen(c.me(myId)?.app.orEmpty(), onBack = { requesting = false }, onSent = { requesting = false; unlockRefresh++ })
+        return
+    }
     // 링크로 들어온 사람끼리는 연결되어 있지 않을 수 있어요. 응원은 연결된 사람에게만 보내요.
     var connected by remember { mutableStateOf<Set<String>>(emptySet()) }
     LaunchedEffect(Unit) { runCatching { app.mumchit.core.account.SocialRepository.get(context).friends() }.onSuccess { l -> connected = l.map { it.id }.toSet() } }
@@ -471,7 +473,7 @@ private fun GroupView(c: Challenge, myId: String, label: String, onBack: () -> U
                     }, variant = ButtonVariant.GHOST, large = false)
                 }
                 if (c.status == "active") {
-                    UnlockCards(c, myId, 0) { }
+                    UnlockCards(c, myId, unlockRefresh) { requesting = true }
                     val others = c.others(myId).filter { it.accept == "accepted" && it.userId in connected }
                     others.firstOrNull()?.let { UiButton(stringResource(R.string.cheer_send_group), { cheerTo = Friend(it.userId, it.nickname) }) }
                     UiButton(stringResource(R.string.forfeit), { confirmForfeit = true }, variant = ButtonVariant.GHOST, large = false)

@@ -81,7 +81,7 @@ class FriendsHomeActions(
     val onGuardian: (GuardianTodo) -> Unit,
 )
 
-/** FriendInvite: 같이 탭 첫 화면. 초대, 같이 하는 사람, 도전을 한곳에서 봐요. */
+/** FriendInvite: 같이 탭 첫 화면. 초대, 함께하는 사람들, 도전을 한곳에서 봐요. */
 @Composable
 fun FriendsHomeScreen(actions: FriendsHomeActions, refreshKey: Int = 0, notice: String? = null) {
     val context = LocalContext.current
@@ -107,6 +107,8 @@ fun FriendsHomeScreen(actions: FriendsHomeActions, refreshKey: Int = 0, notice: 
         runCatching { AccountRepository.get(context).guardianAsksForMe() }.onSuccess { asks = it }
     }
 
+    // 아무도 없으면 할 일은 초대 하나예요. 사람 목록과 앱 고르기는 연결된 뒤에 보여줘요.
+    val alone = friends?.isEmpty() == true
     Column(Modifier.fillMaxSize()) {
         UiTopNav(title = stringResource(R.string.friends_title))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
@@ -114,26 +116,30 @@ fun FriendsHomeScreen(actions: FriendsHomeActions, refreshKey: Int = 0, notice: 
             Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MumchitColors.SelectedBg).padding(16.dp)) {
                 Text(stringResource(R.string.invite_card_title), fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 Gap(4)
-                Text(stringResource(R.string.invite_card_body), fontSize = 13.sp, color = MumchitColors.FgSecondary)
+                Text(stringResource(if (alone) R.string.invite_card_body_first else R.string.invite_card_body), fontSize = 13.sp, lineHeight = 19.sp, color = MumchitColors.FgSecondary)
                 Gap(12)
                 ShareActions(stringResource(R.string.invite_kakao), { shareFailed = null; friendShare(context) }, { shareFailed = it },
                     shareLabel = stringResource(R.string.invite_link))
                 shareFailed?.let { Gap(8); Text(challengeError(it), fontSize = 13.sp, color = MumchitColors.CriticalText) }
             }
-            Gap(24)
             val list = friends
-            SectionTitle(stringResource(R.string.my_friends, list?.size ?: 0))
+            if (!list.isNullOrEmpty() || loadFailed) {
+                Gap(24)
+                SectionTitle(stringResource(R.string.my_people))
+            }
             when {
                 loadFailed && list == null -> Text(offline, fontSize = 14.sp, color = MumchitColors.FgSecondary, modifier = Modifier.padding(16.dp))
-                list == null -> Unit
-                list.isEmpty() -> Text(stringResource(R.string.no_friends), fontSize = 14.sp, color = MumchitColors.FgSecondary, modifier = Modifier.padding(16.dp))
-                else -> list.forEach { f ->
-                    val live = challenges.firstOrNull { c ->
+                else -> list.orEmpty().forEach { f ->
+                    val live = challenges.filter { c ->
                         (c.status == "active" || c.status == "waiting") && c.others(myId.orEmpty()).any { it.userId == f.id && !it.forfeited }
                     }
-                    PersonRow(f.nickname, live?.let { liveLine(it) } ?: stringResource(R.string.friend_idle), highlight = live != null) {
-                        UiButton(stringResource(if (live != null) R.string.challenge_view else R.string.challenge_do),
-                            { if (live != null) actions.onOpen(live) else actions.onCreate(f) },
+                    // 진행 중이어도 같은 사람과 다른 앱을 더 줄일 수 있어서 버튼은 늘 시작하기예요. 진행 상황은 아래 도전 목록에서 열어요.
+                    PersonRow(f.nickname, when (live.size) {
+                        0 -> null
+                        1 -> liveLine(live.first())
+                        else -> stringResource(R.string.live_line_many, live.size)
+                    }, highlight = true) {
+                        UiButton(stringResource(R.string.challenge_do), { actions.onCreate(f) },
                             Modifier.width(100.dp), variant = ButtonVariant.WEAK, large = false)
                         IconButton(onClick = { manage = f }) {
                             UiIcon(MIcon.More, MumchitColors.FgTertiary, contentDescription = stringResource(R.string.more_of, f.nickname))
@@ -141,8 +147,10 @@ fun FriendsHomeScreen(actions: FriendsHomeActions, refreshKey: Int = 0, notice: 
                     }
                 }
             }
-            Gap(12)
-            Box(Modifier.padding(horizontal = 16.dp)) { UiButton(stringResource(R.string.create_open), { actions.onCreate(null) }) }
+            if (!list.isNullOrEmpty()) {
+                Gap(12)
+                Box(Modifier.padding(horizontal = 16.dp)) { UiButton(stringResource(R.string.create_open), { actions.onCreate(null) }) }
+            }
             if (myId != null) ChallengeSections(challenges, asks, myId, actions)
             Gap(24)
         }

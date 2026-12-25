@@ -17,8 +17,8 @@ create temp table t as select challenge_create('00000000-0000-0000-0000-00000000
   array['00000000-0000-0000-0000-00000000000b']::uuid[], 3, 'fewer_opens', '커피', 'com.instagram.android', '인스타그램', null, null) as id;
 select is((select status from challenges where id = (select id from t)), 'sent', '도전을 보내요');
 
-select throws_ok(format($$ select challenge_create('00000000-0000-0000-0000-00000000000a', 'duel', array['00000000-0000-0000-0000-00000000000b']::uuid[],
-  3, 'fewer_opens', null, 'com.instagram.android', '인스타그램', null, null) $$), 'P0001', 'APP_IN_OTHER_CHALLENGE', '한 앱은 한 도전에만 걸 수 있어요');
+select lives_ok($$ select challenge_create('00000000-0000-0000-0000-00000000000a', 'duel', array['00000000-0000-0000-0000-00000000000b']::uuid[],
+  3, 'fewer_opens', null, 'com.instagram.android', '인스타그램', null, null) $$, '같은 앱으로 도전을 더 만들 수 있어요');
 
 select throws_ok(format($$ select challenge_respond('00000000-0000-0000-0000-00000000000b', %L, true, 'com.google.android.youtube', '유튜브', null, null) $$, (select id from t)),
   'P0001', 'GOAL_REQUIRED', '다른 앱을 고르면 하루 목표가 필요해요');

@@ -17,9 +17,10 @@ Deno.serve(handler("challenge-create", async ({ userId, admin, body }) => {
   const mine = appChoice(body);
 
   if (!room && kind === "group") await requireFeature(admin, userId, "group_challenge.create");
+  // 내가 만들었거나 참여한 도전만 세요. 아직 답하지 않은 초대 때문에 새로 못 만들면 안 돼요.
   const { data: active } = await admin.from("challenge_members")
     .select("challenge_id, challenges!inner(status)")
-    .eq("user_id", userId).neq("accept", "declined").is("forfeited_at", null)
+    .eq("user_id", userId).eq("accept", "accepted").is("forfeited_at", null)
     .in("challenges.status", ["sent", "waiting", "active"]);
   try {
     await requireFeature(admin, userId, "challenge.concurrent.max", active?.length ?? 0);

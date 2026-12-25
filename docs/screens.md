@@ -74,7 +74,7 @@
 | `RecordsTogetherEmpty` | 기록 · 같이 (처음) |
 | `FriendStart` | 같이 줄이기 시작 · Android |
 | `FriendStartIOS` | 같이 줄이기 시작 · iOS |
-| `FriendInvite` | 같이 탭 |
+| `FriendInvite` | 같이 탭. 아무도 없으면 초대만 보여요. 여기서 한 단계 들어간 화면에는 하단 탭이 없어요 |
 | `FriendManage` | 친구 관리 |
 | `ReportSheet` | 신고하기 |
 | `ChallengeCreate` | 같이 줄이기 (앱, 기간, 이기는 기준 정하기) |
