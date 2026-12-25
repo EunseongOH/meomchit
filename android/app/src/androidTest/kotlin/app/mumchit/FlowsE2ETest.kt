@@ -306,8 +306,13 @@ class FlowsE2ETest {
         assertTrue("여러 문장이 나와야 해요: $shown", shown.size > 1)
         shot("typing_many")
         assertTrue("아직 다 쓴 문장이 없어요", device.findObject(By.desc(s(Eng.string.sentence_done))) == null)
-        // 붙여넣기는 막혀 있어서 한 글자씩 늘려요
-        for (n in 1..shown.first().length) find(By.clazz("android.widget.EditText"), "따라 쓰는 칸").text = shown.first().take(n)
+        // 붙여넣기는 막혀 있어서 한 글자씩 늘려요. 앞 글자가 화면에 들어간 뒤에 다음 글자를 넣어야 붙여넣기로 보지 않아요.
+        val input = By.clazz("android.widget.EditText")
+        for (n in 1..shown.first().length) {
+            val part = shown.first().take(n)
+            find(input, "따라 쓰는 칸").text = part
+            assertTrue("글자가 들어가야 해요: $part", device.wait(Until.hasObject(By.clazz("android.widget.EditText").text(part)), 5_000))
+        }
         find(By.desc(s(Eng.string.sentence_done)), "다 쓴 문장 체크")
         assertTrue("첫 문장만 다 썼어요", device.findObjects(By.desc(s(Eng.string.sentence_done))).size == 1)
         shot("typing_many_next")
