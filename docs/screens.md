@@ -235,9 +235,8 @@
 | `GuardianWait` | 보호자의 답 기다리기 |
 | `GuardianReady` | 동의받은 뒤 가입하기 |
 | `GuardianNo` | 동의받지 못했거나 기간이 지남 |
-| `GuardianConsent` | 앱에서 보호자로 동의하기 |
-| `GuardianEmail` | 보호자 이름과 이메일 |
-| `GuardianMail` | 메일 답장 기다리기 |
+| `GuardianConsent` | 앱에서 보호자로 동의하기 (이메일) |
+| `GuardianMail` | 메일에서 동의하기를 기다리기 |
 | `GuardianDone` | 동의 완료 |
 | `GuardianWeb` | 보호자 동의 웹 페이지 (`/g/{code}`) |
 | `GuardianManageWeb` | 동의 내용 보기와 취소 웹 페이지 (`/g/m/{token}`) |

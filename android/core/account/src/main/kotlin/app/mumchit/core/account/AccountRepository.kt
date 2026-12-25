@@ -76,7 +76,7 @@ data class ExportRequest(val status: String, @SerialName("expires_at") val expir
 /** 보호자에게 부탁한 기록. url은 보호자에게 보내는 링크, secret은 이 휴대폰에만 있어요. */
 data class GuardianAsk(val id: String, val secret: String, val url: String)
 
-/** 나에게 온 보호자 동의 부탁. mailHint가 있으면 동의 메일을 보냈고 답장을 기다리는 중이에요. */
+/** 나에게 온 보호자 동의 부탁. mailHint가 있으면 동의 메일을 보냈고 답을 기다리는 중이에요. */
 data class GuardianTodo(val id: String, val mailHint: String?)
 
 enum class LoginProvider { KAKAO, NAVER, GOOGLE }
@@ -335,13 +335,13 @@ class AccountRepository private constructor(private val context: Context) {
 
     @Serializable private data class GuardianRow(val id: String, @SerialName("mail_hint") val mailHint: String? = null, @SerialName("expires_at") val expiresAt: String)
 
-    /** 앱에서 보호자로 답하기. 동의하면 메일을 보내고, 그 메일에 답장해야 끝나요. */
+    /** 앱에서 보호자로 답하기. 동의 메일을 보내고, 그 메일의 버튼을 눌러야 끝나요. */
     suspend fun refuseGuardian(id: String) {
         call("guardian-respond", buildJsonObject { put("id", id); put("agree", false) })
     }
 
-    suspend fun mailGuardian(id: String, name: String, email: String) {
-        call("guardian-respond", buildJsonObject { put("id", id); put("agree", true); put("name", name); put("email", email) })
+    suspend fun mailGuardian(id: String, email: String) {
+        call("guardian-respond", buildJsonObject { put("id", id); put("agree", true); put("email", email) })
     }
 
     suspend fun mailGuardianAgain(id: String) {

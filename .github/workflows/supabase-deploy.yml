@@ -50,7 +50,7 @@ jobs:
         if: env.skip != '1'
         run: |
           # 로그인 없이 부르는 함수는 JWT 확인을 꺼요(각 함수가 직접 확인해요).
-          PUBLIC="auth-naver invite-preview push-dispatch storage-jobs billing-rtdn guardian-request guardian-answer guardian-manage guardian-inbound"
+          PUBLIC="auth-naver invite-preview push-dispatch storage-jobs billing-rtdn guardian-request guardian-answer guardian-manage"
           for dir in supabase/functions/*/; do
             name=$(basename "$dir")
             [ "$name" = "_shared" ] && continue

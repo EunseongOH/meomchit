@@ -1,4 +1,4 @@
-// 완료 메일의 링크(/g/m/{token}): 동의한 내용 보기와 취소하기. 취소하면 자녀의 계정, 기록, 파일을 바로 지워요.
+// 동의 메일의 버튼(/g/m/{token}): 동의하기, 동의하지 않기, 동의한 내용 보기, 취소하기. 취소하면 자녀의 계정, 기록, 파일을 바로 지워요.
 import { ApiError, publicHandler, sqlError } from "../_shared/http.ts";
 import { GUARDIAN_ERRORS } from "../_shared/guardian.ts";
 import { emptyFolder } from "../_shared/storage.ts";
@@ -7,6 +7,11 @@ Deno.serve(publicHandler("guardian-manage", async (admin, body) => {
   const token = String(body.token ?? "");
   if (!/^[0-9a-f]{32}$/.test(token)) throw new ApiError("GUARDIAN_CLOSED", 410);
 
+  if (body.action === "agree" || body.action === "refuse") {
+    const { data, error } = await admin.rpc("guardian_decide", { p_token: token, p_agree: body.action === "agree" });
+    sqlError(error, GUARDIAN_ERRORS);
+    return { status: data };
+  }
   if (body.action !== "cancel") {
     const { data, error } = await admin.rpc("guardian_view", { p_token: token });
     if (error) throw error;

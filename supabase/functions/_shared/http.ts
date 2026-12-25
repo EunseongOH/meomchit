@@ -89,13 +89,11 @@ function errorResponse(fn: string, e: unknown): Response {
  * 로그인 전에 부르는 함수(auth-naver, 보호자 동의)용. 사용자 인증은 없고 오류 형식만 같아요.
  * 세션을 새로 만드는 일이라 요청 id로 저장한 응답을 되돌려주지 않아요(토큰이 저장되면 안 돼서).
  */
-export function publicHandler(fn: string, run: (admin: SupabaseClient, body: Record<string, unknown>, req: Request, raw: string) => Promise<unknown>) {
+export function publicHandler(fn: string, run: (admin: SupabaseClient, body: Record<string, unknown>, req: Request) => Promise<unknown>) {
   return async (req: Request): Promise<Response> => {
     try {
-      const raw = await req.text(); // 웹훅 서명은 받은 글자 그대로 확인해야 해요.
-      let body: Record<string, unknown> = {};
-      try { body = JSON.parse(raw) ?? {}; } catch { /* 빈 요청 */ }
-      return json((await run(adminClient(), body, req, raw)) ?? {});
+      const body = await req.json().catch(() => ({}));
+      return json((await run(adminClient(), body, req)) ?? {});
     } catch (e) {
       return errorResponse(fn, e);
     }
