@@ -83,12 +83,19 @@ def push(listings, apply):
             sys.exit(f"Play가 거절했어요 ({exists.status_code}): {exists.text}")
         call("PATCH" if exists.ok else "PUT", url, json=listing)
 
+    images = {}
     for language in listings:
         counts = [len(call("GET", f"{edit}/listings/{language}/{kind}").get("images", [])) for kind in IMAGE_TYPES]
+        images[language] = all(counts)
         print(f"{language} 이미지:", ", ".join(f"{kind} {count}" for kind, count in zip(IMAGE_TYPES, counts)))
 
-    # 글을 먼저 쓴 뒤에 바꿔요. 기본 언어로 쓸 소개글이 있어야 해요.
-    if current_default != DEFAULT_LANGUAGE:
+    # 글을 먼저 쓴 뒤에 바꿔요. 이미지가 없는 언어에는 기본 언어의 이미지가 보여서, 이미지까지 있어야 바꿔요.
+    # 연락처 이메일이 없으면 Play가 이 변경을 거절해요. 준비가 덜 됐으면 소개글만 올려요.
+    if current_default == DEFAULT_LANGUAGE:
+        pass
+    elif not details.get("contactEmail") or not images.get(DEFAULT_LANGUAGE):
+        print("기본 언어는 그대로 뒀어요. 연락처 이메일과", DEFAULT_LANGUAGE, "이미지가 모두 있어야 바꿔요.")
+    else:
         call("PUT", f"{edit}/details", json={**details, "defaultLanguage": DEFAULT_LANGUAGE})
         print("바꿀 기본 언어:", DEFAULT_LANGUAGE)
 
