@@ -151,10 +151,12 @@ private fun MainTabs(inviteSignal: Int) {
         if (inviteSignal > 0) nav.navigate(Tab.Friends.route) { launchSingleTop = true }
     }
     val current = nav.currentBackStackEntryAsState().value?.destination?.route
+    // 같이 탭은 약관, 만들기, 동의 같은 화면을 탭 안에서 바꿔 보여줘요. 라우트로는 알 수 없어서 탭이 직접 알려요.
+    var insideFriends by remember { mutableStateOf(false) }
     Scaffold(
         bottomBar = {
             // 탭 화면에서만 보여요. 설정처럼 한 단계 들어간 화면에서는 숨겨서 탭을 옮긴 것으로 헷갈리지 않게 해요.
-            if (current in Tab.entries.map { it.route }) MumchitBottomNav(Tab.entries.map { tab ->
+            if (current in Tab.entries.map { it.route } && !(current == Tab.Friends.route && insideFriends)) MumchitBottomNav(Tab.entries.map { tab ->
                 NavItem(tab.icon, stringResource(tab.label), selected = current == tab.route) {
                     nav.navigate(tab.route) {
                         popUpTo(Tab.Home.route) { saveState = true }
@@ -276,7 +278,8 @@ private fun MainTabs(inviteSignal: Int) {
                 )
             }
             composable(Tab.Friends.route) {
-                FriendsTab(onPlus = { nav.navigate("Paywall") }, onHome = { nav.popBackStack(Tab.Home.route, inclusive = false) })
+                FriendsTab(onPlus = { nav.navigate("Paywall") }, onHome = { nav.popBackStack(Tab.Home.route, inclusive = false) },
+                    onInside = { insideFriends = it })
             }
             composable("AccountInfo") {
                 AccountInfoScreen(onBack = { nav.popBackStack() }, onNickname = { nav.navigate("NicknameEdit") }, onDelete = { nav.navigate("DeleteAccount") },

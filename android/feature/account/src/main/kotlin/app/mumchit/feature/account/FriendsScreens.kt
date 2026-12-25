@@ -107,6 +107,8 @@ fun FriendsHomeScreen(actions: FriendsHomeActions, refreshKey: Int = 0, notice: 
         runCatching { AccountRepository.get(context).guardianAsksForMe() }.onSuccess { asks = it }
     }
 
+    // 아무도 없으면 할 일은 초대 하나예요. 사람 목록과 앱 고르기는 연결된 뒤에 보여줘요.
+    val alone = friends?.isEmpty() == true
     Column(Modifier.fillMaxSize()) {
         UiTopNav(title = stringResource(R.string.friends_title))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
@@ -114,19 +116,19 @@ fun FriendsHomeScreen(actions: FriendsHomeActions, refreshKey: Int = 0, notice: 
             Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MumchitColors.SelectedBg).padding(16.dp)) {
                 Text(stringResource(R.string.invite_card_title), fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 Gap(4)
-                Text(stringResource(R.string.invite_card_body), fontSize = 13.sp, color = MumchitColors.FgSecondary)
+                Text(stringResource(if (alone) R.string.invite_card_body_first else R.string.invite_card_body), fontSize = 13.sp, lineHeight = 19.sp, color = MumchitColors.FgSecondary)
                 Gap(12)
                 ShareActions(stringResource(R.string.invite_kakao), { shareFailed = null; friendShare(context) }, { shareFailed = it })
                 shareFailed?.let { Gap(8); Text(challengeError(it), fontSize = 13.sp, color = MumchitColors.CriticalText) }
             }
-            Gap(24)
             val list = friends
-            SectionTitle(stringResource(R.string.my_friends, list?.size ?: 0))
+            if (!list.isNullOrEmpty() || loadFailed) {
+                Gap(24)
+                SectionTitle(stringResource(R.string.my_friends, list?.size ?: 0))
+            }
             when {
                 loadFailed && list == null -> Text(offline, fontSize = 14.sp, color = MumchitColors.FgSecondary, modifier = Modifier.padding(16.dp))
-                list == null -> Unit
-                list.isEmpty() -> Text(stringResource(R.string.no_friends), fontSize = 14.sp, color = MumchitColors.FgSecondary, modifier = Modifier.padding(16.dp))
-                else -> list.forEach { f ->
+                else -> list.orEmpty().forEach { f ->
                     val live = challenges.firstOrNull { c ->
                         (c.status == "active" || c.status == "waiting") && c.others(myId.orEmpty()).any { it.userId == f.id && !it.forfeited }
                     }
@@ -140,8 +142,10 @@ fun FriendsHomeScreen(actions: FriendsHomeActions, refreshKey: Int = 0, notice: 
                     }
                 }
             }
-            Gap(12)
-            Box(Modifier.padding(horizontal = 16.dp)) { UiButton(stringResource(R.string.create_open), { actions.onCreate(null) }) }
+            if (!list.isNullOrEmpty()) {
+                Gap(12)
+                Box(Modifier.padding(horizontal = 16.dp)) { UiButton(stringResource(R.string.create_open), { actions.onCreate(null) }) }
+            }
             if (myId != null) ChallengeSections(challenges, asks, myId, actions)
             Gap(24)
         }
