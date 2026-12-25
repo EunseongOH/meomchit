@@ -12,6 +12,17 @@ class TypingTest {
         assertTrue(Typing.isDone(target, "잠시멈추면 하고싶은 일이 보여요"))
     }
 
+    @Test fun `여러 문장을 이어 쓸 때 지금 쓰는 문장을 알아요`() {
+        val list = listOf("우리는 다시 만날 것을 믿습니다", "공원에 꽃을 심는 자유다", "모두 아이였다.")
+        assertEquals(0, Typing.currentSentence(list, ""))
+        assertEquals(0, Typing.currentSentence(list, "우리는 다시 만날 것을 믿습니"))
+        assertEquals(1, Typing.currentSentence(list, "우리는 다시 만날 것을 믿습니다"))
+        // 문장 사이에서 줄을 바꿔도 되고, 틀리면 틀린 문장에 머물러요.
+        assertEquals(1, Typing.currentSentence(list, "우리는 다시 만날 것을 믿습니다\n공원에 곷을 심는 자유다 모두"))
+        assertEquals(2, Typing.currentSentence(list, "우리는 다시 만날 것을 믿습니다 공원에 꽃을 심는 자유다"))
+        assertEquals(3, Typing.currentSentence(list, list.joinToString(" ")))
+    }
+
     @Test fun `틀린 글자에서 멈춰요`() {
         assertEquals(3, Typing.matchedPrefix(target, "잠시멈춰"))
         assertFalse(Typing.isDone(target, "잠시 멈추면"))

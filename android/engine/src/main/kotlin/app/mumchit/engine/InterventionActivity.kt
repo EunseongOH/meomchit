@@ -37,10 +37,18 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import app.mumchit.core.data.SentencePackId
 import app.mumchit.core.design.ButtonVariant
 import app.mumchit.core.design.Gap
+import app.mumchit.core.design.MIcon
 import app.mumchit.core.design.Mascot
 import app.mumchit.core.design.Mood
 import app.mumchit.core.design.MumchitColors
@@ -48,6 +56,7 @@ import app.mumchit.core.design.MumchitTheme
 import app.mumchit.core.design.SelectMode
 import app.mumchit.core.design.UiBubble
 import app.mumchit.core.design.UiButton
+import app.mumchit.core.design.UiIcon
 import app.mumchit.core.design.UiSelectCard
 import app.mumchit.core.design.UiTextLink
 import app.mumchit.core.model.Josa
@@ -97,7 +106,7 @@ class InterventionActivity : ComponentActivity() {
                     var task by remember { mutableStateOf<EngineRuntime.Task?>(null) }
                     LaunchedEffect(Unit) {
                         task = if (preview) SentenceBook.get(this@InterventionActivity)[SentencePackId.BASIC].random().let {
-                            EngineRuntime.Task(it.text, app?.meditationSec ?: 60, sources = listOfNotNull(it.source))
+                            EngineRuntime.Task(listOf(it), app?.meditationSec ?: 60)
                         } else runtime.taskFor(pkg)
                         if (!preview) today = runtime.today(pkg)
                     }
@@ -303,7 +312,7 @@ private fun InterventionFlow(
             }
             Step.TASK -> when {
                 task == null -> Unit
-                method == Method.TYPING -> TypingTask(task.sentence, task.sources, task.meanings, task.cheer, onDone = afterTask)
+                method == Method.TYPING -> TypingTask(task.sentences, task.cheer, onDone = afterTask)
                 else -> MeditationTask(task.meditationSec, onDone = afterTask)
             }
             Step.TIME -> {
@@ -334,7 +343,8 @@ private fun InterventionFlow(
 }
 
 @Composable
-private fun TypingTask(sentence: String, sources: List<String>, meanings: List<String>, cheer: app.mumchit.core.data.CheerCache?, onDone: () -> Unit) {
+private fun TypingTask(sentences: List<BookSentence>, cheer: app.mumchit.core.data.CheerCache?, onDone: () -> Unit) {
+    val sentence = remember(sentences) { sentences.joinToString(" ") { it.text } }
     var typed by remember { mutableStateOf(TextFieldValue()) }
     var menu by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<Int?>(null) }
@@ -363,20 +373,59 @@ private fun TypingTask(sentence: String, sources: List<String>, meanings: List<S
         }
     }
     Gap(12)
-    // 기능 명세 4.3: 40자까지 22sp, 넘으면 18sp, 최대 7줄
-    Text(sentence, fontSize = if (sentence.length <= 40) 22.sp else 18.sp, fontWeight = FontWeight.Bold, maxLines = 7, textAlign = TextAlign.Center)
-    if (meanings.isNotEmpty()) {
-        Gap(8)
-        Text(meanings.joinToString(" "), fontSize = 14.sp, color = MumchitColors.FgSecondary, textAlign = TextAlign.Center)
-    }
-    if (sources.isNotEmpty()) {
-        Gap(8)
-        sources.forEach { Text(it, fontSize = 13.sp, color = MumchitColors.FgTertiary, textAlign = TextAlign.Center) }
-    }
+    if (sentences.size > 1) SentenceSteps(sentences, typed.text) else sentences.firstOrNull()?.let { SingleSentence(it) }
     Gap(20)
     CopyTextField(sentence, typed, { typed = it })
     Gap(16)
     UiButton(stringResource(R.string.typing_done), onDone, enabled = Typing.isDone(sentence, typed.text))
+}
+
+@Composable
+private fun SingleSentence(s: BookSentence) {
+    // 기능 명세 4.3: 40자까지 22sp, 넘으면 18sp, 최대 7줄
+    Text(s.text, fontSize = if (s.text.length <= 40) 22.sp else 18.sp, fontWeight = FontWeight.Bold, maxLines = 7, textAlign = TextAlign.Center)
+    s.meaning?.let {
+        Gap(8)
+        Text(it, fontSize = 14.sp, color = MumchitColors.FgSecondary, textAlign = TextAlign.Center)
+    }
+    s.source?.let {
+        Gap(8)
+        Text(it, fontSize = 13.sp, color = MumchitColors.FgTertiary, textAlign = TextAlign.Center)
+    }
+}
+
+/** 이어 쓰는 여러 문장. 문장마다 출처를 붙여 나누고, 다 쓴 문장은 체크로, 지금 쓰는 문장은 진한 글자로 보여줘요. */
+@Composable
+private fun SentenceSteps(sentences: List<BookSentence>, typed: String) {
+    val current = remember(sentences, typed) { Typing.currentSentence(sentences.map { it.text }, typed) }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        sentences.forEachIndexed { i, s ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                StepMark(number = i + 1, done = i < current, now = i == current)
+                Column(Modifier.weight(1f)) {
+                    Text(s.text, fontSize = 18.sp, lineHeight = 25.sp, fontWeight = FontWeight.Bold,
+                        color = if (i == current) MumchitColors.Fg else MumchitColors.FgTertiary,
+                        modifier = Modifier.semantics { selected = i == current })
+                    s.meaning?.let { Text(it, fontSize = 14.sp, lineHeight = 20.sp, color = MumchitColors.FgSecondary) }
+                    s.source?.let { Text(it, fontSize = 13.sp, lineHeight = 18.sp, color = MumchitColors.FgTertiary) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StepMark(number: Int, done: Boolean, now: Boolean) {
+    val density = LocalDensity.current
+    // 글자 크기를 키워도 문장 첫 줄의 가운데에 맞춰요.
+    Box(Modifier.height(with(density) { 25.sp.toDp() }), contentAlignment = Alignment.Center) {
+        val color = if (done) MumchitColors.Control else if (now) MumchitColors.NeutralCta else MumchitColors.DisabledBg
+        Box(Modifier.size(20.dp).background(color, CircleShape), contentAlignment = Alignment.Center) {
+            if (done) UiIcon(MIcon.Check, MumchitColors.White, size = 12.dp, contentDescription = stringResource(R.string.sentence_done))
+            else Text("$number", fontSize = with(density) { 12.dp.toSp() }, lineHeight = with(density) { 16.dp.toSp() }, fontWeight = FontWeight.Bold,
+                color = if (now) MumchitColors.White else MumchitColors.FgSecondary)
+        }
+    }
 }
 
 @Composable

@@ -132,9 +132,7 @@ class EngineRuntime private constructor(private val appContext: Context) {
     private fun snapshot() = SnapshotState(apps.value, counts.toMap(), session, settings.value.pause, windows.value, settings.value.zoneId, settings.value.challengeApps, settings.value.unlockGrants)
 
     /** 멈칫 화면에 쓸 문장과 명상 길이. 많이 열수록 길어지는 단계를 반영해요. */
-    data class Task(val sentence: String, val meditationSec: Int, val cheer: app.mumchit.core.data.CheerCache? = null, val sources: List<String> = emptyList(),
-        /** 영어 문장의 우리말 뜻 */
-        val meanings: List<String> = emptyList())
+    data class Task(val sentences: List<BookSentence>, val meditationSec: Int, val cheer: app.mumchit.core.data.CheerCache? = null)
 
     suspend fun taskFor(pkg: String): Task = mutex.withLock {
         ensureCounts()
@@ -150,14 +148,12 @@ class EngineRuntime private constructor(private val appContext: Context) {
         if (useCheer) {
             val c = cheerPool.random()
             rememberSentence(c.text)
-            return@withLock Task(sentence = c.text, meditationSec = meditation, cheer = c)
+            return@withLock Task(sentences = listOf(BookSentence(c.text)), meditationSec = meditation, cheer = c)
         }
         val count = Escalation.sentenceCount(step)
         val picked = SentencePick.pick(SentencePick.fresh(pools, recent, count), count)
         picked.forEach(::rememberSentence)
-        val fromBook = picked.mapNotNull(book::find)
-        Task(sentence = picked.joinToString(" "), meditationSec = meditation,
-            sources = fromBook.mapNotNull { it.source }.distinct(), meanings = fromBook.mapNotNull { it.meaning })
+        Task(sentences = picked.map { book.find(it) ?: BookSentence(it) }, meditationSec = meditation)
     }
 
     private fun rememberSentence(text: String) {

@@ -16,6 +16,9 @@ import app.mumchit.core.data.MumchitDatabase
 import app.mumchit.core.data.SentencePackId
 import app.mumchit.core.data.RestrictedAppEntity
 import app.mumchit.engine.EngineRuntime
+import app.mumchit.engine.InterventionActivity
+import app.mumchit.engine.Method
+import app.mumchit.engine.Outcome
 import app.mumchit.engine.nameRes
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -279,6 +282,26 @@ class FlowsE2ETest {
         val end = System.currentTimeMillis() + 5_000
         while (passToastWindow().isNotEmpty() && System.currentTimeMillis() < end) Thread.sleep(300)
         assertTrue("앱에서 나가면 알림도 사라져요", passToastWindow().isEmpty())
+
+        // 3-3. 많이 열어서 여러 문장을 이어 쓸 때, 한 문장을 다 쓰면 체크가 보이고 다음 문장으로 넘어가요
+        runBlocking {
+            val db = MumchitDatabase.get(ctx)
+            db.restrictedApps().upsert(db.restrictedApps().observe(TARGET).first()!!.copy(escalate = true))
+            repeat(7) { EngineRuntime.get(ctx).record(TARGET, Outcome.GAVE_UP) }
+        }
+        Thread.sleep(2_000)
+        ctx.startActivity(InterventionActivity.intent(ctx, TARGET, attemptId = null, method = Method.TYPING, timeUp = false).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        tap(s(Eng.string.open_anyway), 20_000)
+        waitText(s(Eng.string.typing_title))
+        val first = find(By.selected(true), "지금 쓰는 문장").text
+        shot("typing_many")
+        // 붙여넣기는 막혀 있어서 한 글자씩 늘려요
+        for (n in 1..first.length) find(By.clazz("android.widget.EditText"), "따라 쓰는 칸").text = first.take(n)
+        find(By.desc(s(Eng.string.sentence_done)), "다 쓴 문장 체크")
+        val second = find(By.selected(true), "다음 문장").text
+        assertTrue("다음 문장으로 넘어가야 해요: $first -> $second", second != first)
+        shot("typing_many_next")
+        device.pressHome()
 
         // 4. 멈칫으로 돌아와서 탭과 화면을 모두 열어 봐요(꺼지지 않는지)
         Thread.sleep(3_000)
