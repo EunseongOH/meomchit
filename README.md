@@ -16,6 +16,7 @@
 
 ```
 android/     Kotlin, Jetpack Compose 앱
+ios/         SwiftUI 앱(아이패드, 아이폰). 단축어 자동화로 동작해요. 자세한 건 ios/README.md
 supabase/    migrations(테이블, RLS, 요금제 설정), functions(Edge Functions), tests
 web/         초대 링크 페이지, assetlinks.json (3단계 이후)
 docs/        화면 목록 등
