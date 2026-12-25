@@ -134,9 +134,6 @@ fun ChallengeCreateScreen(friend: Friend?, onBack: () -> Unit, onCreated: (Strin
                     Gap(6)
                     Text(stringResource(R.string.create_more_later), fontSize = 14.sp, color = MumchitColors.FgSecondary)
                     Gap(20)
-                } else {
-                    Text(stringResource(R.string.create_intro), fontSize = 14.sp, color = MumchitColors.FgSecondary)
-                    Gap(20)
                 }
                 Label(stringResource(R.string.create_app))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -290,7 +290,6 @@ fun TermsAgreeScreen(onBack: () -> Unit, child: Boolean, onUnder14: () -> Unit, 
                     Box(Modifier.padding(end = 12.dp)) { UiCheckbox(marketing) }
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(R.string.term_marketing), fontSize = 15.sp)
-                        Text(stringResource(R.string.term_marketing_detail), fontSize = 13.sp, lineHeight = 19.sp, color = MumchitColors.FgTertiary)
                     }
                 }
             }
