@@ -1,7 +1,7 @@
 // 초대 링크 페이지(/i/{code}). 서버에서 바로 그려서 보내요.
 // 1) 카카오톡, 인스타그램 DM, X, 텔레그램 같은 메신저가 링크 미리보기를 만들 때 읽는 태그(og:*)에
 //    보낸 사람, 앱 이름, 기간, 카드 이미지가 들어가요.
-// 2) 앱이 없는 사람도 도전장만 읽고 멈칫이 어떤 앱인지 알 수 있게 소개를 같이 보여 줘요.
+// 2) 앱이 없는 사람도 초대장만 읽고 멈칫이 어떤 앱인지 알 수 있게 소개를 같이 보여 줘요.
 // 3) "참여하기"는 안드로이드에서 앱이 있으면 앱을, 없으면 Play 스토어(초대 코드 포함)를 열어요.
 
 const SUPABASE_URL = "https://ezfqlvighxeqpioqgyar.supabase.co";
@@ -51,9 +51,9 @@ module.exports = async (req, res) => {
 
   // 미리보기 문구와 이미지
   let ogTitle = "멈칫에서 초대가 왔어요";
-  let ogDesc = "링크를 열면 받은 도전을 볼 수 있어요";
+  let ogDesc = "링크를 열면 받은 초대를 볼 수 있어요";
   if (challenge) {
-    ogTitle = `${name}님이 ${p.app_label} ${p.days}일 도전을 보냈어요`;
+    ogTitle = `${name}님이 ${p.app_label} ${p.days}일 같이 줄이자고 해요`;
     ogDesc = `${CRIT[p.criterion] || "덜 연 사람"}이 이겨요` + (p.bet ? `. 진 사람은 ${p.bet}` : "");
   } else if (valid) {
     ogTitle = `${name}님이 같이 줄이자고 해요`;
@@ -64,13 +64,13 @@ module.exports = async (req, res) => {
   // 카드 안 문구
   let label, line1, line2, facts = "", cta, note;
   if (late) {
-    label = `${esc(name)}님의 도전장`;
+    label = `${esc(name)}님의 초대장`;
     line1 = late === "full" ? "자리가" : "이미 시작한";
-    line2 = late === "full" ? "다 찼어요" : "도전이에요";
-    facts = `<p class="lead">${esc(name)}님과 연결해 두면 다음 도전을 같이 할 수 있어요.</p>`;
+    line2 = late === "full" ? "다 찼어요" : "초대예요";
+    facts = `<p class="lead">${esc(name)}님과 연결해 두면 다음에 같이 줄일 수 있어요.</p>`;
     cta = "앱에서 연결하기";
   } else if (challenge) {
-    label = `${esc(name)}님의 도전장`;
+    label = `${esc(name)}님의 초대장`;
     line1 = esc(p.app_label);
     line2 = "덜 여는 사람이 이겨요";
     facts = `<dl class="facts">
@@ -145,7 +145,7 @@ module.exports = async (req, res) => {
     <ol>
       <li><b>정한 앱을 열면 잠시 멈춰요</b><span>열기 전에 짧은 화면이 먼저 떠서 정말 열지 한 번 더 생각하게 해요.</span></li>
       <li><b>같은 앱을 정해서 함께 줄여요</b><span>정해진 기간 동안 그 앱을 누가 덜 여는지 매일 점수가 쌓여요.</span></li>
-      <li><b>보이는 건 연 횟수뿐이에요</b><span>도전 중인 앱의 연 횟수만 서로에게 보여요. 다른 앱 기록과 사용 시간은 보이지 않아요.</span></li>
+      <li><b>보이는 건 연 횟수뿐이에요</b><span>같이 줄이는 앱의 연 횟수만 서로에게 보여요. 다른 앱 기록과 사용 시간은 보이지 않아요.</span></li>
     </ol>
   </section>
 </main>

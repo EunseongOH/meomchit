@@ -5,7 +5,7 @@
     <string name="start_title">같이 줄여봐요</string>
     <string name="start_body">같은 앱을 정해서 함께 덜 열어요
 작은 내기를 걸어도 좋아요</string>
-    <string name="point1">도전 중인 앱의 연 횟수만 서로에게 보여요</string>
+    <string name="point1">같이 줄이는 앱의 연 횟수만 서로에게 보여요</string>
     <string name="point2">다른 앱 기록과 사용 시간은 보이지 않아요</string>
     <string name="point3">혼자 쓰던 기록과 규칙은 그대로예요</string>
     <string name="kakao">카카오로 시작하기</string>
@@ -49,7 +49,7 @@
     <string name="nick_short">2자 이상 적어 주세요</string>
     <string name="nick_chars">한글, 영문, 숫자만 쓸 수 있어요</string>
     <string name="nick_taken">이미 쓰고 있는 이름이에요</string>
-    <string name="nick_note">기록은 도전 중인 앱의 횟수만 서로에게 보여요. 설정에서 언제든 바꿀 수 있어요.</string>
+    <string name="nick_note">기록은 같이 줄이는 앱의 횟수만 서로에게 보여요. 설정에서 언제든 바꿀 수 있어요.</string>
     <string name="nick_start">시작하기</string>
     <string name="provider_kakao">카카오</string>
     <string name="provider_naver">네이버</string>
@@ -187,10 +187,12 @@
     <string name="sec_received">받은 요청</string>
     <string name="sec_live">진행 중</string>
     <string name="sec_ended">끝난 도전</string>
-    <string name="line_received">%1$s %2$d일 도전에 초대했어요</string>
+    <string name="line_received">%1$s %2$d일 같이 줄이자고 해요</string>
     <string name="line_waiting">%1$s, 다음 하루 시작 때 시작해요</string>
-    <string name="create_title">도전 만들기</string>
-    <string name="create_to">%1$s에게 도전을 보내요</string>
+    <string name="create_open">앱 정해서 같이 줄이기</string>
+    <string name="create_intro">고른 앱을 정한 기간 동안 서로 덜 열어 봐요. 누구와 할지는 다음 화면에서 골라요.</string>
+    <string name="create_title">같이 줄이기</string>
+    <string name="create_to">%1$s님과 같이 줄여요</string>
     <string name="create_app">어떤 앱을 같이 줄일까요?</string>
     <string name="create_days">기간</string>
     <string name="n_days">%1$d일</string>
@@ -206,7 +208,7 @@
     <string name="bet_note">멈칫은 약속을 기록하고 끝날 때 알려주기만 해요. 돈이나 포인트는 오가지 않아요.</string>
     <string name="fair_title">서로 똑같이 보여요</string>
     <string name="fair_body">도전 중에 잠시 쉬기를 쓰거나 규칙을 바꾸면 같이 하는 사람에게도 보여요.</string>
-    <string name="create_send">%1$s에게 도전 보내기</string>
+    <string name="create_send">%1$s에게 초대 보내기</string>
     <string name="err_app_in_other">이 앱은 이미 다른 도전에 걸려 있어요</string>
     <string name="err_too_many">도전은 한 번에 정해진 수까지만 할 수 있어요</string>
     <string name="err_closed">이미 끝났거나 취소된 도전이에요</string>
@@ -225,11 +227,11 @@
     <string name="challenge_title">%1$s %2$d일 도전</string>
     <string name="sent_waiting">%1$s님의 답을 기다리고 있어요</string>
     <string name="sent_waiting_link">상대가 링크를 열기를 기다리고 있어요</string>
-    <string name="sent_waiting_link_body">링크를 먼저 받은 한 사람과 도전이 시작돼요</string>
+    <string name="sent_waiting_link_body">링크를 먼저 받은 한 사람과 같이 시작해요</string>
     <string name="share_img_line2">덜 여는 사람이 이겨요</string>
-    <string name="share_kakao_title">%1$s님이 %2$s %3$d일 도전을 보냈어요</string>
+    <string name="share_kakao_title">%1$s님이 %2$s %3$d일 같이 줄이자고 해요</string>
     <string name="share_kakao_desc_bet">%1$s. 진 사람은 %2$s</string>
-    <string name="share_kakao_button">도전 보기</string>
+    <string name="share_kakao_button">초대 보기</string>
     <string name="wait_title">%1$s님과 도전이 정해졌어요</string>
     <string name="wait_body">다음 하루 시작 때 시작해요. 그 전까지 연 횟수는 세지 않아요</string>
     <string name="wait_cancel_note">시작 전에는 취소할 수 있어요</string>
@@ -294,7 +296,7 @@
     <string name="ch_cheer">응원</string>
     <string name="ch_system">안내</string>
     <string name="push_someone">멈칫 사용자</string>
-    <string name="push_challenge_received">%1$s님이 %2$s일 도전을 보냈어요</string>
+    <string name="push_challenge_received">%1$s님이 %2$s일 동안 같이 줄이자고 해요</string>
     <string name="push_challenge_accepted">%1$s님이 도전에 참여했어요</string>
     <string name="push_challenge_declined">%1$s님이 이번 도전은 참여하지 않기로 했어요</string>
     <string name="push_challenge_scheduled">도전이 정해졌어요. 다음 하루 시작 때 시작해요</string>
@@ -310,7 +312,7 @@
     <string name="push_cheer">%1$s님이 응원을 보냈어요</string>
     <string name="push_friend_joined">%1$s님과 연결됐어요</string>
     <string name="push_other_device">다른 휴대폰에서 로그인했어요</string>
-    <string name="link_share_text">멈칫에서 %1$s %2$d일 도전을 보냈어요. 같이 덜 열어봐요.</string>
+    <string name="link_share_text">%1$s %2$d일 같이 줄여요. 멈칫에서 초대를 보냈어요.</string>
     <string name="group_gathered">%1$d명 중 %2$d명이 모였어요</string>
     <string name="group_wait_note">3명 이상 모이면 만든 사람이 먼저 시작할 수 있어요. 답하지 않은 사람은 빠져요</string>
     <string name="group_waiting_start">도전이 정해졌어요. 다음 하루 시작 때 시작해요</string>
@@ -395,10 +397,10 @@
     <string name="invite_kakao_title">%1$s님이 같이 줄이자고 해요</string>
     <string name="invite_kakao_desc">같은 앱을 정해서 함께 덜 열어요. 링크를 누르면 바로 연결돼요.</string>
     <string name="invite_kakao_button">초대 보기</string>
-    <string name="connected_with">%1$s님과 연결됐어요. 이제 도전을 같이 할 수 있어요.</string>
+    <string name="connected_with">%1$s님과 연결됐어요. 이제 앱을 정해서 같이 줄일 수 있어요.</string>
     <string name="friend_idle">쉬는 중</string>
-    <string name="challenge_view">도전 보기</string>
-    <string name="challenge_do">도전하기</string>
+    <string name="challenge_view">자세히 보기</string>
+    <string name="challenge_do">같이 줄이기</string>
     <string name="more_of">%1$s 더보기</string>
     <string name="live_line">%1$s 도전 중, %2$d일 남음</string>
     <string name="live_line_waiting">%1$s 도전, 곧 시작해요</string>
@@ -426,7 +428,7 @@
     <string name="room_invite">초대</string>
     <string name="room_invited">초대했어요</string>
     <string name="room_seats">나 포함 %1$d명까지 함께할 수 있어요</string>
-    <string name="group_locked_title">여럿이 도전은 멈칫 플러스에서 만들 수 있어요</string>
+    <string name="group_locked_title">여럿이 같이 줄이기는 멈칫 플러스에서 할 수 있어요</string>
     <string name="group_locked_title_child">지금은 한 번에 한 사람과 할 수 있어요</string>
     <string name="group_locked_body">지금은 한 번에 한 사람과 할 수 있어요. 다른 사람과 하려면 %1$s님에게 보낸 초대를 거두면 돼요.</string>
     <string name="group_locked_body_child">다른 사람과 하려면 %1$s님에게 보낸 초대를 거두면 돼요.</string>
@@ -468,7 +470,7 @@
     <string name="joined_leave">참여 취소하기</string>
     <string name="late_started">이미 시작한 도전이에요</string>
     <string name="late_full">자리가 다 찼어요</string>
-    <string name="late_body">%1$s 연결해 두면 다음 도전을 같이 할 수 있어요</string>
+    <string name="late_body">%1$s 연결해 두면 다음에 같이 줄일 수 있어요</string>
     <string name="late_connect">%1$s 연결하기</string>
     <string name="nim">%1$s님</string>
     <string name="under14_link">만 14세 미만이에요</string>
