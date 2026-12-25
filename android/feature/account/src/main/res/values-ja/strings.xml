@@ -4,7 +4,7 @@
     <string name="login_failed">ログインできませんでした。少したってから、もう一度お試しください。</string>
     <string name="start_title">いっしょに減らしませんか</string>
     <string name="start_body">同じアプリを決めて、いっしょに開く回数を減らします\nちょっとした罰ゲームをつけるのも楽しいですよ</string>
-    <string name="point1">お互いに見えるのは、チャレンジ中のアプリを開いた回数だけです</string>
+    <string name="point1">お互いに見えるのは、いっしょに減らすアプリを開いた回数だけです</string>
     <string name="point2">ほかのアプリの記録や使用時間は見えません</string>
     <string name="point3">これまでの自分の記録とルールはそのままです</string>
     <string name="kakao">Kakaoで続ける</string>
@@ -45,7 +45,7 @@
     <string name="nick_short">2文字以上で入力してください</string>
     <string name="nick_chars">文字と数字だけ使えます。記号や空白は使えません</string>
     <string name="nick_taken">この名前はすでに使われています</string>
-    <string name="nick_note">ほかの人に見えるのは、チャレンジ中のアプリを開いた回数だけです。設定からいつでも変更できます。</string>
+    <string name="nick_note">ほかの人に見えるのは、いっしょに減らすアプリを開いた回数だけです。設定からいつでも変更できます。</string>
     <string name="nick_start">始める</string>
     <string name="provider_kakao">Kakao</string>
     <string name="provider_naver">NAVER</string>
@@ -182,8 +182,10 @@
     <string name="sec_ended">終わったチャレンジ</string>
     <string name="line_received">%1$sの%2$d日間チャレンジに招待されました</string>
     <string name="line_waiting">%1$s。次の日の始まりにスタートします</string>
-    <string name="create_title">チャレンジを作る</string>
-    <string name="create_to">%1$sさんにチャレンジを送ります</string>
+    <string name="create_open">アプリを選んでいっしょに減らす</string>
+    <string name="create_intro">選んだアプリを、決めた期間、お互いに開きすぎないようにします。だれとするかは次の画面で選べます。</string>
+    <string name="create_title">いっしょに減らす</string>
+    <string name="create_to">%1$sさんといっしょに減らします</string>
     <string name="create_app">どのアプリを減らしますか？</string>
     <string name="create_days">期間</string>
     <string name="n_days">%1$d日</string>
@@ -199,7 +201,7 @@
     <string name="bet_note">Restnoteは約束を記録し、終わったときに知らせるだけです。お金やポイントのやり取りはありません。</string>
     <string name="fair_title">お互いに同じものが見えます</string>
     <string name="fair_body">チャレンジ中に一時停止したりルールを変えたりすると、相手にも見えます。</string>
-    <string name="create_send">%1$sさんにチャレンジを送る</string>
+    <string name="create_send">%1$sさんを招待する</string>
     <string name="err_app_in_other">このアプリは、すでに別のチャレンジで使っています</string>
     <string name="err_too_many">同時に参加できるチャレンジの数を超えています</string>
     <string name="err_closed">すでに終わったか、取り消されたチャレンジです</string>
@@ -218,7 +220,7 @@
     <string name="challenge_title">%1$s %2$d日間チャレンジ</string>
     <string name="sent_waiting">%1$sさんの返事を待っています</string>
     <string name="sent_waiting_link">相手がリンクを開くのを待っています</string>
-    <string name="sent_waiting_link_body">最初にリンクを受け取った1人とチャレンジが始まります</string>
+    <string name="sent_waiting_link_body">最初にリンクを受け取った1人といっしょに始まります</string>
     <string name="share_img_line2">開かない人が勝ち</string>
     <string name="share_kakao_title">%1$sさんから%2$s %3$d日間チャレンジが届きました</string>
     <string name="share_kakao_desc_bet">%1$s。負けた人は「%2$s」</string>
@@ -393,10 +395,10 @@
     <string name="invite_kakao_title">%1$sさんから「いっしょに減らそう」</string>
     <string name="invite_kakao_desc">同じアプリを決めて、いっしょに開く回数を減らします。リンクを開くとつながれます。</string>
     <string name="invite_kakao_button">招待を見る</string>
-    <string name="connected_with">%1$sさんとつながりました。いっしょにチャレンジができます。</string>
+    <string name="connected_with">%1$sさんとつながりました。アプリを選んで、いっしょに減らせます。</string>
     <string name="friend_idle">お休み中</string>
     <string name="challenge_view">見る</string>
-    <string name="challenge_do">挑戦する</string>
+    <string name="challenge_do">誘う</string>
     <string name="more_of">%1$sさんのメニュー</string>
     <string name="live_line">%1$sに挑戦中、残り%2$d日</string>
     <string name="live_line_waiting">%1$sチャレンジ、もうすぐ始まります</string>
@@ -424,7 +426,7 @@
     <string name="room_invite">招待</string>
     <string name="room_invited">招待済み</string>
     <string name="room_seats">自分を含めて%1$d人まで参加できます</string>
-    <string name="group_locked_title">グループチャレンジはRestnote Plusで作れます</string>
+    <string name="group_locked_title">3人以上でいっしょに減らすには、Restnote Plusが必要です</string>
     <string name="group_locked_title_child">いまは一度に1人とだけできます</string>
     <string name="group_locked_body">いまは一度に1人とだけできます。別の人とするときは、%1$sさんへの招待を取り消してください。</string>
     <string name="group_locked_body_child">別の人とするときは、%1$sさんへの招待を取り消してください。</string>

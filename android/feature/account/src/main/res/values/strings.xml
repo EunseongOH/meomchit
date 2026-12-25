@@ -4,7 +4,7 @@
     <string name="login_failed">Couldn’t sign you in. Please try again in a moment.</string>
     <string name="start_title">Cut back together</string>
     <string name="start_body">Pick the same app and open it less, together.\nAdd a friendly bet if you like</string>
-    <string name="point1">You only see each other’s open count for the app in the challenge</string>
+    <string name="point1">You only see each other’s open count for the app you’re cutting back on together</string>
     <string name="point2">Other apps and screen time stay private</string>
     <string name="point3">Your own history and rules stay as they are</string>
     <string name="kakao">Continue with Kakao</string>
@@ -45,7 +45,7 @@
     <string name="nick_short">Use at least 2 characters</string>
     <string name="nick_chars">Use letters and numbers only, no spaces</string>
     <string name="nick_taken">That name is taken</string>
-    <string name="nick_note">Others only see your open count for apps in a challenge. You can change this any time in Settings.</string>
+    <string name="nick_note">Others only see your open count for apps you’re cutting back on together. You can change this any time in Settings.</string>
     <string name="nick_start">Start</string>
     <string name="provider_kakao">Kakao</string>
     <string name="provider_naver">Naver</string>
@@ -182,8 +182,10 @@
     <string name="sec_ended">Finished</string>
     <string name="line_received">Invited you to a %2$d-day %1$s challenge</string>
     <string name="line_waiting">%1$s. Starts when the next day begins</string>
-    <string name="create_title">New challenge</string>
-    <string name="create_to">Challenge %1$s</string>
+    <string name="create_open">Pick an app to cut back on together</string>
+    <string name="create_intro">Choose an app and a number of days, and see who can open it less. You’ll pick who to do it with on the next screen.</string>
+    <string name="create_title">Cut back together</string>
+    <string name="create_to">Cut back with %1$s</string>
     <string name="create_app">Which app will you cut back on?</string>
     <string name="create_days">Length</string>
     <string name="n_days">%1$d days</string>
@@ -199,7 +201,7 @@
     <string name="bet_note">Restnote just keeps the promise and reminds you at the end. No money or points are involved.</string>
     <string name="fair_title">Everyone sees the same things</string>
     <string name="fair_body">If you snooze or change your rules during the challenge, the others will see it.</string>
-    <string name="create_send">Challenge %1$s</string>
+    <string name="create_send">Invite %1$s</string>
     <string name="err_app_in_other">This app is already in another challenge</string>
     <string name="err_too_many">You’ve reached the limit for challenges at one time</string>
     <string name="err_closed">This challenge has ended or was canceled</string>
@@ -218,7 +220,7 @@
     <string name="challenge_title">%1$s, %2$d-day challenge</string>
     <string name="sent_waiting">Waiting for %1$s to answer</string>
     <string name="sent_waiting_link">Waiting for someone to open your link</string>
-    <string name="sent_waiting_link_body">The challenge starts with the first person who joins</string>
+    <string name="sent_waiting_link_body">You’ll start with the first person who joins</string>
     <string name="share_img_line2">Who’ll open it less?</string>
     <string name="share_kakao_title">%1$s sent you a %3$d-day %2$s challenge</string>
     <string name="share_kakao_desc_bet">%1$s. Loser has to: %2$s</string>
@@ -393,10 +395,10 @@
     <string name="invite_kakao_title">%1$s wants to cut back with you</string>
     <string name="invite_kakao_desc">Pick the same app and open it less, together. Tap the link to connect.</string>
     <string name="invite_kakao_button">See the invite</string>
-    <string name="connected_with">You’re connected with %1$s. Now you can start a challenge together.</string>
+    <string name="connected_with">You’re connected with %1$s. Now you can pick an app to cut back on together.</string>
     <string name="friend_idle">No challenge right now</string>
     <string name="challenge_view">View</string>
-    <string name="challenge_do">Challenge</string>
+    <string name="challenge_do">Invite</string>
     <string name="more_of">More options for %1$s</string>
     <string name="live_line">%1$s challenge. Days left: %2$d</string>
     <string name="live_line_waiting">%1$s challenge, starting soon</string>
@@ -424,7 +426,7 @@
     <string name="room_invite">Invite</string>
     <string name="room_invited">Invited</string>
     <string name="room_seats">Up to %1$d people, including you</string>
-    <string name="group_locked_title">Group challenges need Restnote Plus</string>
+    <string name="group_locked_title">Cutting back as a group needs Restnote Plus</string>
     <string name="group_locked_title_child">You can do this with one person at a time</string>
     <string name="group_locked_body">For now you can do this with one person at a time. To pick someone else, withdraw your invite to %1$s.</string>
     <string name="group_locked_body_child">To pick someone else, withdraw your invite to %1$s.</string>

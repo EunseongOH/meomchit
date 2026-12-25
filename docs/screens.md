@@ -77,7 +77,7 @@
 | `FriendInvite` | 같이 탭 |
 | `FriendManage` | 친구 관리 |
 | `ReportSheet` | 신고하기 |
-| `ChallengeCreate` | 도전 만들기 |
+| `ChallengeCreate` | 같이 줄이기 (앱, 기간, 이기는 기준 정하기) |
 | `ChallengeCounter` | 다르게 제안받음 |
 | `ChallengeRoom` | 누구와 같이 줄일까요 (링크와 목록으로 초대) |
 | `ChallengeRoomLimit` | 여럿이 도전 안내 (두 번째 사람을 부를 때) |

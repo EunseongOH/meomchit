@@ -105,8 +105,8 @@ internal fun rangeText(first: LocalDate?, days: Int): String {
 }
 
 /**
- * ChallengeCreate: 도전 만들기. 누구와 할지는 묻지 않고 먼저 만들어요. 다음 화면(ChallengeRoom)에서 사람을 모아요.
- * 연결된 사람 옆 "도전하기"로 들어오면(friend) 만들자마자 그 사람에게 보내요.
+ * ChallengeCreate: 같이 줄이기. 누구와 할지는 묻지 않고 먼저 만들어요. 다음 화면(ChallengeRoom)에서 사람을 모아요.
+ * 연결된 사람 옆 "같이 줄이기"로 들어오면(friend) 만들자마자 그 사람에게 보내요.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -134,6 +134,9 @@ fun ChallengeCreateScreen(friend: Friend?, onBack: () -> Unit, onCreated: (Strin
                     Text(stringResource(R.string.create_to, friend.nickname), fontSize = 24.sp, fontWeight = FontWeight.Bold)
                     Gap(6)
                     Text(stringResource(R.string.create_more_later), fontSize = 14.sp, color = MumchitColors.FgSecondary)
+                    Gap(20)
+                } else {
+                    Text(stringResource(R.string.create_intro), fontSize = 14.sp, color = MumchitColors.FgSecondary)
                     Gap(20)
                 }
                 Label(stringResource(R.string.create_app))

@@ -113,6 +113,6 @@
     <string name="more_cta">Turn them on (%1$d)</string>
     <string name="more_note">After each one, you’ll come back here and the next will open.</string>
     <string name="battery_more">Does your phone have its own battery settings? See how</string>
-    <string name="done_body_invited">A challenge is waiting for you. Let’s go see it.</string>
-    <string name="start_invited">See the challenge</string>
+    <string name="done_body_invited">An invitation is waiting for you. Let’s go see it.</string>
+    <string name="start_invited">See the invitation</string>
 </resources>

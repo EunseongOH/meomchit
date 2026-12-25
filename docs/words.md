@@ -18,6 +18,7 @@
 | 문장 | Lines | ことば |
 | 문장 모음 | Collections | コレクション |
 | 같이 (탭) | Together | いっしょに |
+| 같이 줄이기 (처음 보는 자리에서 도전 대신) | cut back together | いっしょに減らす |
 | 도전 | challenge | チャレンジ |
 | 내기 | Friendly bet | 罰ゲーム |
 

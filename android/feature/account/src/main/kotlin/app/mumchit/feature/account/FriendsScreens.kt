@@ -74,7 +74,7 @@ private const val CHEER_MAX = 30
 
 /** 같이 탭에서 이어지는 화면으로 가는 길 */
 class FriendsHomeActions(
-    /** 도전 만들기. 사람을 정하고 시작하면 friend가 있어요. */
+    /** 같이 줄이기 시작. 사람을 정하고 시작하면 friend가 있어요. */
     val onCreate: (Friend?) -> Unit,
     val onOpen: (Challenge) -> Unit,
     /** 보호자 동의 부탁 열기 */
@@ -142,7 +142,7 @@ fun FriendsHomeScreen(actions: FriendsHomeActions, refreshKey: Int = 0, notice: 
                 }
             }
             Gap(12)
-            Box(Modifier.padding(horizontal = 16.dp)) { UiButton(stringResource(R.string.create_title), { actions.onCreate(null) }) }
+            Box(Modifier.padding(horizontal = 16.dp)) { UiButton(stringResource(R.string.create_open), { actions.onCreate(null) }) }
             if (myId != null) ChallengeSections(challenges, asks, myId, actions)
             Gap(24)
         }
