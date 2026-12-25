@@ -16,6 +16,10 @@ data class Friend(val id: String, val nickname: String)
 data class InvitePreview(
     val kind: String, val inviterNickname: String?, val valid: Boolean, val challengeId: String?,
     val appLabel: String? = null, val appPackage: String? = null, val days: Int? = null, val criterion: String? = null, val bet: String? = null,
+    /** open(참여할 수 있음), full(자리가 참), started(이미 시작함), closed(기간이 지났거나 취소됨) */
+    val state: String = "open",
+    /** 지금까지 모인 사람 수(만든 사람 포함) */
+    val gathered: Int? = null,
 )
 
 data class Invite(val code: String, val url: String)
@@ -67,13 +71,19 @@ class SocialRepository private constructor(private val account: AccountRepositor
             challengeId = res.str("challenge_id"),
             appLabel = res.str("app_label"), appPackage = res.str("app_package"),
             days = res.str("days")?.toIntOrNull(), criterion = res.str("criterion"), bet = res.str("bet"),
+            state = res.str("state") ?: "open", gathered = res.str("gathered")?.toIntOrNull(),
         )
     }
 
-    /** 친구 초대 수락. 도전 링크는 도전 화면 단계에서 앱 고르기와 함께 불러요. */
-    suspend fun accept(code: String, app: String? = null, appLabel: String? = null, goal: Int? = null, baseline: Double? = null): Friend? {
+    /** 초대 수락. 도전 링크는 앱과 목표를 함께 보내요. connectOnly면 도전에는 참여하지 않고 만든 사람과 연결만 해요. */
+    suspend fun accept(
+        code: String, app: String? = null, appLabel: String? = null, goal: Int? = null, baseline: Double? = null,
+        okBlocked: Boolean = false, connectOnly: Boolean = false,
+    ): Friend? {
         val res = account.invoke("invite-accept", buildJsonObject {
             put("code", code)
+            if (okBlocked) put("ok_blocked", true)
+            if (connectOnly) put("connect_only", true)
             if (app != null) { put("app", app); put("app_label", appLabel ?: app) }
             goal?.let { put("goal", it) }
             baseline?.let { put("baseline", it) }

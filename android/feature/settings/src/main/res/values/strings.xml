@@ -36,7 +36,7 @@
     <string name="section_account">계정</string>
     <string name="account_row">로그인 계정</string>
     <string name="login_row">로그인</string>
-    <string name="login_row_detail">친구와 같이 줄일 때만 필요해요</string>
+    <string name="login_row_detail">같이 줄일 때만 필요해요</string>
     <string name="login_none">안 함</string>
     <string name="backup">기록 백업</string>
     <string name="reset">기록 초기화</string>
@@ -51,16 +51,16 @@
     <string name="permission_stuck">멈춰 있음</string>
     <string name="offline_retry">인터넷에 연결되면 다시 해 주세요</string>
     <string name="app_name_mumchit">멈칫</string>
-    <string name="section_friends">친구</string>
-    <string name="visibility_title">친구에게 보여줄 기록</string>
-    <string name="visibility_heading">친구가 볼 수 있는 것을\n골라요</string>
+    <string name="section_friends">같이</string>
+    <string name="visibility_title">내가 보여줄 기록</string>
+    <string name="visibility_heading">함께하는 사람이 볼 수 있는 것을\n골라요</string>
     <string name="visibility_sub">언제 열었는지와 어떤 문장을 썼는지는 어떤 경우에도 보이지 않아요.</string>
     <string name="visibility_challenge">도전 중인 앱 횟수만</string>
     <string name="visibility_challenge_detail">추천. 도전이 끝나면 다시 안 보여요</string>
     <string name="visibility_all">제한한 모든 앱 횟수</string>
     <string name="visibility_all_detail">모든 제한 앱의 오늘 연 횟수가 보여요</string>
     <string name="visibility_hidden">보여주지 않기</string>
-    <string name="visibility_hidden_detail">친구에게 아무것도 보이지 않아요</string>
+    <string name="visibility_hidden_detail">아무에게도 보이지 않아요</string>
     <string name="visibility_hidden_locked">도전 중에는 고를 수 없어요</string>
     <string name="visibility_note">도전 중인 상대에게는 이 설정과 상관없이 도전 앱 횟수가 보여요. 기록 내용은 서버에 올리지 않아요.</string>
     <string name="visibility_challenge_short">도전 앱만</string>
@@ -111,13 +111,13 @@
     <string-array name="faq_q">
         <item>멈칫 화면이 안 떠요</item>
         <item>기록이 사라질까 걱정돼요</item>
-        <item>친구에게 무엇이 보이나요?</item>
+        <item>함께하는 사람에게 무엇이 보이나요?</item>
         <item>구독은 어디서 해지하나요?</item>
     </string-array>
     <string-array name="faq_a">
         <item>설정 > 접근성 > 설치된 앱 > 멈칫이 켜져 있는지 확인해 주세요. 켜져 있는데도 안 뜨면 한 번 껐다 켜고, 배터리 설정 안내대로 바꿔 주세요.</item>
         <item>기록은 이 휴대폰에 저장돼요. 로그인하고 기록 백업을 켜 두면 휴대폰을 바꿔도 불러올 수 있어요.</item>
-        <item>친구에게 보여줄 기록에서 고른 범위의 오늘 연 횟수만 보여요. 언제 열었는지와 어떤 문장을 썼는지는 보이지 않아요.</item>
+        <item>내가 보여줄 기록에서 고른 범위의 오늘 연 횟수만 보여요. 언제 열었는지와 어떤 문장을 썼는지는 보이지 않아요.</item>
         <item>Google Play 스토어 > 프로필 > 결제 및 정기 결제 > 정기 결제에서 해지할 수 있어요. 앱을 지워도 구독은 해지되지 않아요.</item>
     </string-array>
     <string-array name="oss_names">

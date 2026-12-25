@@ -1,0 +1,96 @@
+/* 보호자 동의 페이지. 앱과 같은 색과 글꼴이고, 버튼은 늘 화면 아래에 있어요. */
+:root { --fg:#1a1c20; --fg2:#555d6d; --fg3:#6b717c; --line:#e9ebee; --bg2:#f7f8f9; --cta:#2a3038; --sky:#007aa3; --critical:#e0281f; }
+* { box-sizing:border-box; }
+html { -webkit-text-size-adjust:100%; }
+body { margin:0; font-family:'Pretendard Variable', Pretendard, -apple-system, 'Noto Sans KR', system-ui, sans-serif; color:var(--fg); background:#fff; word-break:keep-all; }
+[hidden] { display:none !important; }
+button { font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer; }
+:focus-visible { outline:2px solid var(--sky); outline-offset:2px; }
+
+.step { max-width:440px; min-height:100vh; min-height:100dvh; margin:0 auto; display:flex; flex-direction:column; }
+.step main { flex:1; padding:20px 20px 12px; }
+.step footer { position:sticky; bottom:0; padding:12px 20px calc(12px + env(safe-area-inset-bottom)); background:#fff; }
+.center main { display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; }
+
+.brand { font-weight:700; font-size:18px; letter-spacing:-.3px; }
+.back { display:block; width:44px; height:44px; margin:-10px 0 4px -12px; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill='none' stroke='%231a1c20' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m12 19-7-7 7-7M19 12H5'/%3E%3C/svg%3E") center no-repeat; }
+.face { width:160px; height:auto; }
+.face.small { display:block; width:112px; margin:24px 0 0 -8px; }
+h1 { margin:12px 0 0; font-size:26px; line-height:35px; letter-spacing:-.5px; font-weight:700; }
+.sub { margin:8px 0 0; font-size:15px; line-height:23px; color:var(--fg2); }
+h2 { margin:28px 0 4px; font-size:17px; line-height:25px; letter-spacing:-.3px; }
+
+.how { list-style:none; margin:0; padding:0; counter-reset:n; }
+.how li { counter-increment:n; position:relative; padding:10px 0 10px 38px; }
+.how li::before { content:counter(n); position:absolute; left:0; top:11px; width:26px; height:26px; border-radius:50%; background:#effbff; color:var(--sky); font-size:13px; font-weight:700; display:flex; align-items:center; justify-content:center; }
+.how b { display:block; font-size:16px; line-height:24px; font-weight:600; }
+.how span { display:block; margin-top:2px; font-size:14px; line-height:22px; color:var(--fg2); }
+.safe { list-style:none; margin:28px 0 12px; padding:0; }
+.safe li { padding:8px 0 8px 32px; font-size:16px; line-height:24px; font-weight:500; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23007aa3' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") 0 10px no-repeat; }
+
+.info { margin:24px 0 0; }
+.info div { padding:0 0 16px; }
+.info dt { width:auto; font-size:13px; line-height:20px; }
+.info dd { margin-top:2px; font-size:16px; line-height:24px; font-weight:600; }
+.never { margin:0 0 8px; padding:12px 14px; border-radius:12px; background:#effbff; color:var(--sky); font-size:14px; line-height:21px; font-weight:600; }
+.as { margin:0 0 8px; text-align:center; font-size:13px; line-height:20px; color:var(--fg2); }
+.mail { display:flex; align-items:center; gap:12px; width:100%; max-width:320px; margin:28px 0 0; padding:14px 16px; border-radius:16px; background:var(--bg2); text-align:left; }
+.mail img { flex:none; padding:4px; border-radius:50%; background:#fff; }
+.mail b { display:block; font-size:15px; line-height:22px; }
+.mail span { display:block; font-size:14px; line-height:20px; color:var(--fg2); }
+.chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+.chips button { min-height:40px; padding:0 14px; border-radius:20px; background:var(--bg2); font-size:14px; font-weight:600; }
+.facts, .see { margin:16px 0 0; padding:14px 16px 8px; border-radius:16px; background:var(--bg2); }
+.facts div, .see div { display:flex; gap:12px; padding:4px 0 8px; font-size:14px; line-height:21px; }
+dt { flex:none; width:72px; color:var(--fg3); }
+.see dt { width:84px; }
+dd { margin:0; flex:1; }
+.facts { background:none; padding:0; }
+.facts div { font-size:15px; line-height:22px; padding:10px 0; border-bottom:1px solid var(--line); }
+.facts dt { width:96px; }
+.facts dd { text-align:right; font-weight:600; }
+.hint { margin:12px 0 4px; font-size:13px; line-height:20px; color:var(--fg2); }
+.link { display:flex; width:100%; min-height:44px; align-items:center; justify-content:space-between; text-align:left; text-decoration:none; font-size:14px; line-height:20px; font-weight:600; color:var(--sky); }
+.link::after { content:""; width:7px; height:7px; margin-right:4px; border:solid var(--sky); border-width:1.6px 1.6px 0 0; transform:rotate(45deg); }
+
+.field { display:block; margin-top:20px; }
+.field span { display:block; margin-bottom:6px; font-size:14px; font-weight:600; }
+.field input { width:100%; height:52px; padding:0 16px; font:inherit; font-size:17px; color:inherit; border:1px solid #dcdee3; border-radius:12px; background:#fff; }
+.field input:focus { outline:none; border-color:var(--fg); box-shadow:0 0 0 1px var(--fg); }
+.field input::placeholder { color:#b0b3ba; }
+.note { margin:12px 0 0; font-size:14px; line-height:20px; color:var(--sky); }
+.note:empty { display:none; }
+.sub b { color:var(--fg); font-weight:600; word-break:break-all; }
+.error { margin:12px 0 0; font-size:14px; line-height:20px; color:var(--critical); }
+.error:empty { display:none; }
+
+.btn { display:block; width:100%; text-align:center; text-decoration:none; font-weight:700; font-size:17px; line-height:24px; padding:15px; border-radius:14px; background:var(--cta); color:#fff; }
+.btn:active { background:#14181d; }
+.btn:disabled { background:#eeeff1; color:#8a9099; cursor:default; }
+.btn.critical { background:#fdf1ef; color:#b8261d; }
+.ghost { display:block; width:100%; min-height:44px; padding:11px; text-align:center; text-decoration:none; font-size:15px; line-height:22px; color:var(--fg2); }
+.ghost.critical { color:var(--critical); }
+
+dialog { width:100%; max-width:440px; max-height:88dvh; margin:auto auto 0; padding:28px 20px calc(16px + env(safe-area-inset-bottom)); border:0; border-radius:24px 24px 0 0; color:inherit; overflow:auto; }
+dialog::backdrop { background:rgba(0,0,0,.45); }
+dialog h2 { margin:0; font-size:20px; line-height:28px; }
+dialog p { margin:8px 0 0; font-size:15px; line-height:23px; color:var(--fg2); }
+dialog .btn { margin-top:20px; }
+dialog p.error { color:var(--critical); }
+
+/* 작은 휴대폰에서도 동의 내용과 버튼이 한 화면에 보이게 여백을 줄여요. */
+@media (max-height:720px) {
+  .step main { padding-top:16px; }
+  .face.small { width:88px; margin-top:12px; }
+  #intro .safe { margin:18px 0 6px; }
+  #decide h1 { margin-top:8px; font-size:23px; line-height:30px; }
+  #decide .info { margin-top:14px; }
+  #decide .info div { padding-bottom:12px; }
+  #decide .info dt { font-size:12px; line-height:17px; }
+  #decide .info dd { margin-top:0; font-size:15px; line-height:21px; }
+  #decide .never { margin:2px 0 4px; padding:8px 12px; font-size:13px; }
+  #decide .link { min-height:36px; font-size:13px; }
+  #decide main { padding-bottom:0; }
+  #decide .as { margin-bottom:4px; }
+  #decide footer { padding-top:4px; padding-bottom:calc(4px + env(safe-area-inset-bottom)); }
+}

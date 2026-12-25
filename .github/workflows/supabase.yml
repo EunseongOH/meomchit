@@ -39,6 +39,8 @@ jobs:
         with:
           deno-version: v2.x
       - run: test -f supabase/config.toml || supabase init --force
+      # 로컬에서는 메일을 실제로 보내지 않아요(_shared/mail.ts).
+      - run: echo "MAIL_DRY_RUN=1" > supabase/functions/.env
       - run: supabase start -x studio,imgproxy,logflare,vector,supavisor
       - name: E2E
         run: |

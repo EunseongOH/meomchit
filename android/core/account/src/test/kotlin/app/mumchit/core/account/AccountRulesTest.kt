@@ -19,6 +19,13 @@ class AccountRulesTest {
         assertFalse(AccountRules.deleteConfirmed("탈퇴할게요"))
     }
 
+    @Test fun `보호자 이메일`() {
+        assertTrue(AccountRules.isEmail("mom@naver.com"))
+        assertTrue(AccountRules.isEmail(" Mom.Kim@mail.example.co.kr "))
+        assertFalse(AccountRules.isEmail("mom@naver"))
+        assertFalse(AccountRules.isEmail("naver.com"))
+    }
+
     @Test fun `서버 오류 코드 읽기`() {
         assertEquals("NICKNAME_TAKEN", AccountRules.errorCode("""{"error":{"code":"NICKNAME_TAKEN"}}"""))
         assertNull(AccountRules.errorCode("oops"))

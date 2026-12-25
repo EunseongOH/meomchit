@@ -40,13 +40,14 @@ fun HomeChallengeCard(onOpen: () -> Unit) {
     val status by remember { AccountRepository.get(context).sessionStatus }.collectAsState()
     if (status !is SessionStatus.Authenticated) return
     val repo = remember { ChallengeRepository.get(context) }
-    val pair by produceState<Pair<Challenge, String>?>(null) {
+    val live by produceState<Pair<List<Challenge>, String>?>(null) {
         value = runCatching {
             val me = repo.myId().orEmpty()
-            repo.list().firstOrNull { it.status == "active" || it.status == "waiting" }?.let { it to me }
+            repo.list().filter { it.status == "active" || it.status == "waiting" }.sortedBy { it.status != "active" } to me
         }.getOrNull()
     }
-    val (c, me) = pair ?: return
+    val (all, me) = live ?: return
+    val c = all.firstOrNull() ?: return
     val mine = c.me(me)
     val others = c.others(me)
     val app = mine?.appLabel ?: c.members.firstOrNull { it.userId == c.creatorId }?.appLabel.orEmpty()
@@ -70,7 +71,7 @@ fun HomeChallengeCard(onOpen: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.home_ch_label), fontSize = MumchitType.Caption1, fontWeight = FontWeight.Bold, color = MumchitColors.SkyText)
+            Text(if (all.size == 1) stringResource(R.string.home_ch_label) else stringResource(R.string.home_ch_label_many, all.size), fontSize = MumchitType.Caption1, fontWeight = FontWeight.Bold, color = MumchitColors.SkyText)
             Gap(2)
             Text(title, fontSize = MumchitType.Body1, fontWeight = FontWeight.Bold, maxLines = 1)
             Text(line, fontSize = MumchitType.Caption1, color = MumchitColors.FgSecondary, maxLines = 1)

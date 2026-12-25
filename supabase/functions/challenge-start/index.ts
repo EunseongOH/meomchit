@@ -1,4 +1,4 @@
-// 여럿이 도전을 만든 사람이 먼저 시작(수락 3명 이상). 개발 스펙 7.1.
+// 여럿이 도전을 만든 사람이 먼저 시작(모으는 도전은 2명, 예전 여럿이 도전은 3명 이상). 개발 스펙 7.1.
 import { ApiError, handler, sqlError } from "../_shared/http.ts";
 import { CHALLENGE_ERRORS } from "../_shared/challenge.ts";
 

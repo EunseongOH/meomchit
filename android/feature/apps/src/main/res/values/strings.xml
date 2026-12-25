@@ -91,9 +91,9 @@
         <item>월</item><item>화</item><item>수</item><item>목</item><item>금</item><item>토</item><item>일</item>
     </string-array>
     <string name="challenge_lock_title">도전 중인 앱이에요</string>
-    <string name="challenge_lock_body">더 엄하게는 바로 바꿀 수 있어요. 느슨하게 바꾸거나 끄려면 상대 허락이 필요해요.</string>
-    <string name="challenge_looser_blocked">도전 중에는 규칙을 느슨하게 바꿀 수 없어요. 아래 허락 요청을 보내 주세요.</string>
-    <string name="unlock_request_row">제한 풀기 허락 요청</string>
+    <string name="challenge_lock_body">더 엄하게는 바로 바꿀 수 있어요. 느슨하게 바꾸거나 끄려면 상대 동의가 필요해요.</string>
+    <string name="challenge_looser_blocked">도전 중에는 규칙을 느슨하게 바꿀 수 없어요. 아래에서 해제 요청을 보내 주세요.</string>
+    <string name="unlock_request_row">제한 해제 요청</string>
     <string name="unlock_request_detail">1시간, 오늘 하루, 도전 끝까지 중에 골라요</string>
     <string name="keep_title">멈칫을 계속할 앱\n%1$d개를 골라주세요</string>
     <string name="keep_body">플러스가 끝나서 무료로는 %1$d개까지 멈칫해요. 빠진 앱의 기록은 그대로 남아요</string>

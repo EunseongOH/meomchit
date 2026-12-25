@@ -17,8 +17,6 @@ import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
@@ -36,12 +34,16 @@ data class Member(
     val rank: Int?,
     val firstDay: LocalDate?,
     val days: Map<String, Int>,
+    /** 들어온 길: maker(만든 사람), invite(목록 초대), link(링크) */
+    val via: String = "invite",
 ) {
     val total: Int get() = days.values.sum()
 }
 
 data class UnlockRequest(
-    val id: String, val challengeId: String, val requester: String, val app: String, val kind: String, val duration: String,
+    val id: String,
+    /** 같은 앱을 줄이는 도전 모두에 한 번에 보낸 요청은 askId가 같아요. */
+    val askId: String, val challengeId: String, val requester: String, val app: String, val kind: String, val duration: String,
     val reason: String?, val status: String, val grantUntil: Instant?, val expiresAt: Instant, val votes: Map<String, Boolean>,
 )
 
@@ -58,7 +60,16 @@ data class Challenge(
     val endsAt: Instant?,
     val createdAt: Instant,
     val members: List<Member>,
+    /** 먼저 만들고 시작 전까지 사람을 모으는 도전. 예전 앱이 만든 도전은 false예요. */
+    val room: Boolean = false,
 ) {
+    val creator: Member? get() = members.firstOrNull { it.userId == creatorId }
+    val joined: List<Member> get() = members.filter { it.accept == "accepted" }
+    val waitingFor: List<Member> get() = members.filter { it.accept == "pending" }
+
+    /** 만든 사람이 아직 사람을 모으는 중 */
+    val gathering: Boolean get() = room && status == "sent"
+
     fun me(myId: String) = members.firstOrNull { it.userId == myId }
     fun others(myId: String) = members.filter { it.userId != myId && it.accept != "declined" }
 }
@@ -76,14 +87,14 @@ class ChallengeRepository private constructor(private val context: Context) {
         val id: String, val kind: String, val creator: String, val days: Int, val criterion: String, val bet: String? = null,
         val status: String, @SerialName("via_link") val viaLink: Boolean = false,
         @SerialName("starts_at") val startsAt: String? = null, @SerialName("ends_at") val endsAt: String? = null,
-        @SerialName("created_at") val createdAt: String,
+        @SerialName("created_at") val createdAt: String, val room: Boolean = false,
     )
     @Serializable private data class MemberRow(
         @SerialName("challenge_id") val challengeId: String, @SerialName("user_id") val userId: String,
         @SerialName("app_package") val app: String? = null, @SerialName("app_label") val appLabel: String? = null,
         @SerialName("daily_goal") val goal: Int? = null, val accept: String,
         @SerialName("forfeited_at") val forfeitedAt: String? = null, val rank: Int? = null,
-        @SerialName("first_day") val firstDay: String? = null,
+        @SerialName("first_day") val firstDay: String? = null, val via: String = "invite",
     )
     @Serializable private data class DayRow(
         @SerialName("challenge_id") val challengeId: String, @SerialName("user_id") val userId: String,
@@ -91,7 +102,7 @@ class ChallengeRepository private constructor(private val context: Context) {
     )
     @Serializable private data class ProfileRow(val id: String, val nickname: String? = null)
     @Serializable private data class UnlockRow(
-        val id: String, @SerialName("challenge_id") val challengeId: String, val requester: String,
+        val id: String, @SerialName("ask_id") val askId: String, @SerialName("challenge_id") val challengeId: String, val requester: String,
         @SerialName("app_package") val app: String, val kind: String, val duration: String, val reason: String? = null,
         val status: String, @SerialName("grant_until") val grantUntil: String? = null, @SerialName("expires_at") val expiresAt: String,
     )
@@ -104,17 +115,19 @@ class ChallengeRepository private constructor(private val context: Context) {
         val votes = if (rows.isEmpty()) emptyList() else
             sb.from("unlock_votes").select { filter { isIn("request_id", rows.map { it.id }) } }.decodeList<VoteRow>()
         val list = rows.map { r ->
-            UnlockRequest(r.id, r.challengeId, r.requester, r.app, r.kind, r.duration, r.reason, r.status,
+            UnlockRequest(r.id, r.askId, r.challengeId, r.requester, r.app, r.kind, r.duration, r.reason, r.status,
                 r.grantUntil?.let(Instant::parse), Instant.parse(r.expiresAt),
                 votes.filter { it.requestId == r.id }.associate { it.voter to it.approve })
         }
         val me = myId()
         val now = Clock.System.now()
+        // 같은 앱을 여러 도전에서 줄이면 모두 동의한 뒤에야 grantUntil이 생겨요. 그 전에는 풀지 않아요.
         store.setUnlockGrants(list.filter { it.requester == me && it.status == "approved" && (it.grantUntil ?: now) > now }
             .associate { it.app to it.grantUntil!!.toEpochMilliseconds() })
         return list
     }
 
+    /** 서버가 이 앱을 줄이는 내 진행 중 도전 모두에 요청을 보내요. */
     suspend fun requestUnlock(challengeId: String, app: String, duration: String, reason: String?) {
         account.invoke("unlock-request", buildJsonObject {
             put("challenge_id", challengeId); put("app", app); put("kind", "unlock"); put("duration", duration)
@@ -157,8 +170,10 @@ class ChallengeRepository private constructor(private val context: Context) {
                         accept = m.accept, forfeited = m.forfeitedAt != null, rank = m.rank,
                         firstDay = m.firstDay?.let(LocalDate::parse),
                         days = days.filter { it.challengeId == c.id && it.userId == m.userId }.associate { it.dayKey to it.opens },
+                        via = m.via,
                     )
                 },
+                room = c.room,
             )
         }.sortedByDescending { it.createdAt }
         syncLocal(result)
@@ -239,13 +254,10 @@ class ChallengeRepository private constructor(private val context: Context) {
         return opened / 14.0
     }
 
-    /** "더 줄인 사람" 기준은 기록이 2주 이상 쌓여야 고를 수 있어요. */
-    suspend fun hasTwoWeeks(pkg: String) = baseline(pkg) != null
-
-    suspend fun create(friendIds: List<String>, kind: String, app: String, label: String, days: Int, criterion: String, goal: Int?, bet: String?): String {
+    /** 도전을 먼저 만들어요. 사람은 invite()나 링크(SocialRepository.createInvite)로 모아요. */
+    suspend fun open(app: String, label: String, days: Int, criterion: String, goal: Int?, bet: String?): String {
         val res = account.invoke("challenge-create", buildJsonObject {
-            put("kind", kind)
-            put("members", JsonArray(friendIds.map { JsonPrimitive(it) }))
+            put("room", true)
             put("days", days); put("criterion", criterion); put("app", app); put("app_label", label)
             goal?.let { put("goal", it) }
             bet?.let { put("bet", it) }
@@ -254,15 +266,26 @@ class ChallengeRepository private constructor(private val context: Context) {
         return res["challenge_id"]?.jsonPrimitive?.contentOrNull.orEmpty()
     }
 
-    suspend fun respond(id: String, accept: Boolean, app: String?, label: String?, goal: Int?) {
+    /** 연결된 사람 초대. 여럿이 도전을 만들 수 없으면 두 번째부터 ApiException(FEATURE_LOCKED) */
+    suspend fun invite(id: String, userId: String) {
+        account.invoke("challenge-invite", buildJsonObject { put("challenge_id", id); put("user_id", userId) })
+    }
+
+    /** 시작 전에 참여자를 빼거나, 답하지 않은 초대를 거둬요. */
+    suspend fun removeMember(id: String, userId: String) {
+        account.invoke("challenge-remove", buildJsonObject { put("challenge_id", id); put("user_id", userId) })
+    }
+
+    /** 차단한 사람이 있으면 ApiException(BLOCKED_MEMBER). 확인했으면 okBlocked로 다시 불러요. */
+    suspend fun respond(id: String, accept: Boolean, app: String?, label: String?, goal: Int?, okBlocked: Boolean = false) {
         account.invoke("challenge-respond", buildJsonObject {
-            put("challenge_id", id); put("accept", accept)
+            put("challenge_id", id); put("accept", accept); if (okBlocked) put("ok_blocked", true)
             if (app != null) { put("app", app); put("app_label", label ?: app); baseline(app)?.let { put("baseline", it) } }
             goal?.let { put("goal", it) }
         })
     }
 
-    /** 여럿이 도전을 만든 사람이 먼저 시작(수락 3명 이상) */
+    /** 만든 사람이 지금 모인 사람끼리 시작(나 포함 2명부터) */
     suspend fun start(id: String) { account.invoke("challenge-start", buildJsonObject { put("challenge_id", id) }) }
 
     suspend fun cancel(id: String) { account.invoke("challenge-cancel", buildJsonObject { put("challenge_id", id) }) }

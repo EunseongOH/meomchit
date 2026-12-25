@@ -1,5 +1,6 @@
 // 첫 로그인: 약관 동의 기록과 닉네임 정하기(비우면 자동 부여). 개발 스펙 7.1, 기능 명세 7.1.
-import { ApiError, handler } from "../_shared/http.ts";
+import { ApiError, handler, sqlError } from "../_shared/http.ts";
+import { GUARDIAN_ERRORS, GUARDIAN_VERSION, isUuid, sha256 } from "../_shared/guardian.ts";
 import { checkNickname, ensureFree, generateNickname } from "../_shared/nickname.ts";
 
 // 개인정보는 서비스 계약 이행에 필요한 만큼만 처리해서 동의 대신 알려요(개인정보 보호법 제15조 제1항 제4호).
@@ -11,7 +12,11 @@ type Consent = { item: string; version: string; agreed: boolean };
 Deno.serve(handler("profile-setup", async ({ userId, admin, body }) => {
   const consents = (body.consents ?? []) as Consent[];
 
+  // 만 14세 미만은 나이 확인 대신 보호자가 동의한 부탁(id와 비밀 값)을 보내요.
+  const guardian = body.guardian as { id?: unknown; secret?: unknown } | undefined;
+
   for (const item of REQUIRED) {
+    if (guardian && item === "age14") continue;
     if (!consents.some((c) => c.item === item && c.agreed)) {
       throw new ApiError("CONSENT_REQUIRED", 422, { item });
     }
@@ -21,16 +26,26 @@ Deno.serve(handler("profile-setup", async ({ userId, admin, body }) => {
   const nickname = given ? checkNickname(given) : await generateNickname(admin);
   await ensureFree(admin, nickname, userId);
 
+  if (guardian) {
+    if (!isUuid(guardian.id)) throw new ApiError("GUARDIAN_REQUIRED", 409);
+    const { error } = await admin.rpc("guardian_claim", {
+      p_user: userId, p_id: guardian.id, p_secret_hash: await sha256(String(guardian.secret ?? "")),
+    });
+    sqlError(error, GUARDIAN_ERRORS);
+  }
+
   // consents가 profiles를 참조해서 프로필을 먼저 만들어요.
   const { error: profileError } = await admin
     .from("profiles")
-    .upsert({ id: userId, nickname });
+    .upsert({ id: userId, nickname, under14: !!guardian });
   if (profileError?.code === "23505") throw new ApiError("NICKNAME_TAKEN", 409);
   if (profileError) throw profileError;
 
-  const { error: consentError } = await admin.from("consents").upsert(
-    consents.map((c) => ({ user_id: userId, item: c.item, version: c.version, agreed: c.agreed })),
-  );
+  // 만 14세 미만에게는 광고성 알림 동의를 받지 않아요.
+  const rows = consents.filter((c) => !guardian || (c.item !== "marketing" && c.item !== "age14"))
+    .map((c) => ({ user_id: userId, item: c.item, version: c.version, agreed: c.agreed }));
+  if (guardian) rows.push({ user_id: userId, item: "guardian", version: GUARDIAN_VERSION, agreed: true });
+  const { error: consentError } = await admin.from("consents").upsert(rows);
   if (consentError) throw consentError;
 
   const { data: entitlements } = await admin.rpc("entitlements_for", { p_user: userId });

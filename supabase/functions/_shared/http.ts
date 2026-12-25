@@ -24,13 +24,21 @@ export type ErrorCode =
   | "FRIEND_REQUIRED"
   | "CHEER_LIMIT"
   | "GOAL_REQUIRED"
-  | "APP_IN_OTHER_CHALLENGE"
   | "TOO_MANY_CHALLENGES"
   | "CHALLENGE_EXPIRED"
   | "ALREADY_STARTED"
   | "NOT_ENOUGH_MEMBERS"
   | "DAY_OUT_OF_RANGE"
   | "GROUP_FULL"
+  | "APP_MUST_MATCH"
+  | "BLOCKED_MEMBER"
+  | "GUARDIAN_REQUIRED"
+  | "GUARDIAN_NOT_READY"
+  | "GUARDIAN_CANNOT_ASK"
+  | "GUARDIAN_CLOSED"
+  | "MAIL_LIMIT"
+  | "MAIL_BUSY"
+  | "MAIL_FAILED"
   | "REQUEST_PENDING"
   | "REQUEST_COOLDOWN"
   | "REQUEST_CLOSED"
@@ -77,14 +85,14 @@ function errorResponse(fn: string, e: unknown): Response {
 }
 
 /**
- * 로그인 전에 부르는 함수(auth-naver)용. 사용자 인증은 없고 오류 형식만 같아요.
+ * 로그인 전에 부르는 함수(auth-naver, 보호자 동의)용. 사용자 인증은 없고 오류 형식만 같아요.
  * 세션을 새로 만드는 일이라 요청 id로 저장한 응답을 되돌려주지 않아요(토큰이 저장되면 안 돼서).
  */
-export function publicHandler(fn: string, run: (admin: SupabaseClient, body: Record<string, unknown>) => Promise<unknown>) {
+export function publicHandler(fn: string, run: (admin: SupabaseClient, body: Record<string, unknown>, req: Request) => Promise<unknown>) {
   return async (req: Request): Promise<Response> => {
     try {
       const body = await req.json().catch(() => ({}));
-      return json((await run(adminClient(), body)) ?? {});
+      return json((await run(adminClient(), body, req)) ?? {});
     } catch (e) {
       return errorResponse(fn, e);
     }

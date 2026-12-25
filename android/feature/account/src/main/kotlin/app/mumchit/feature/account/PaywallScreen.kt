@@ -42,6 +42,16 @@ import app.mumchit.core.model.entitlement.Feature
 @Composable
 fun PaywallScreen(onBack: () -> Unit) {
     val context = LocalContext.current
+    val under14 by remember { app.mumchit.core.account.AccountRepository.get(context).under14 }.collectAsState(initial = false)
+    if (under14) {
+        // 보호자 동의로 가입한 만 14세 미만에게는 유료 상품을 보여주지 않아요.
+        Column(Modifier.fillMaxSize()) {
+            UiTopNav(onBack = onBack, title = stringResource(R.string.plus_name))
+            Text(stringResource(R.string.plus_child), Modifier.weight(1f).padding(16.dp), fontSize = 16.sp, lineHeight = 24.sp)
+            Box(Modifier.padding(16.dp)) { UiButton(stringResource(R.string.ok), onBack) }
+        }
+        return
+    }
     val billing = remember { Billing.get(context) }
     val free = remember { EntitlementRepository.get(context).bundledGate() }
     var offers by remember { mutableStateOf<List<PlusOffer>?>(null) }

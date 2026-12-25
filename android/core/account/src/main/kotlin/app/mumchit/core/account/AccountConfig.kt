@@ -21,6 +21,8 @@ object AccountConfig {
 
     /** 카카오 서버에 미리보기를 못 올렸을 때 쓰는 공용 이미지(web/og.png) */
     const val SHARE_FALLBACK_IMAGE = "https://meomchit.sortify.kr/og.png"
+    /** 보호자 동의를 부탁하는 카드의 이미지(web/og-guardian.png) */
+    const val GUARDIAN_IMAGE = "https://meomchit.sortify.kr/og-guardian.png"
 
     val serverReady: Boolean get() = supabaseUrl.isNotBlank() && supabaseAnonKey.isNotBlank()
     val kakaoReady: Boolean get() = serverReady && kakaoAppKey.isNotBlank()

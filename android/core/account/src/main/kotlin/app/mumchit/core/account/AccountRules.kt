@@ -19,6 +19,10 @@ object AccountRules {
         else -> null
     }
 
+    /** 보호자 이메일. 주소가 진짜인지는 메일의 버튼으로 확인해서, 모양만 봐요. */
+    private val EMAIL = Regex("^[^\\s@]+@[^\\s@]+\\.[a-zA-Z]{2,}$")
+    fun isEmail(s: String) = EMAIL.matches(s.trim())
+
     /** 탈퇴 확인 문구(account-delete와 같아요). 띄어쓰기는 보지 않아요. */
     const val DELETE_CONFIRM = "탈퇴하겠습니다"
     fun deleteConfirmed(typed: String) = typed.filterNot { it.isWhitespace() } == DELETE_CONFIRM

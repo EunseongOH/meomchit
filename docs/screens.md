@@ -74,13 +74,18 @@
 | `RecordsTogetherEmpty` | 기록 · 같이 (처음) |
 | `FriendStart` | 같이 줄이기 시작 · Android |
 | `FriendStartIOS` | 같이 줄이기 시작 · iOS |
-| `FriendInvite` | 친구 |
+| `FriendInvite` | 같이 탭. 아무도 없으면 초대만 보여요. 여기서 한 단계 들어간 화면에는 하단 탭이 없어요 |
 | `FriendManage` | 친구 관리 |
 | `ReportSheet` | 신고하기 |
-| `ChallengeCreate` | 도전 만들기 |
-| `ChallengeCreateDiff` | 도전 만들기 · 다른 앱 |
+| `ChallengeCreate` | 같이 줄이기 (앱, 기간, 이기는 기준 정하기) |
 | `ChallengeCounter` | 다르게 제안받음 |
-| `ChallengeInvite` | 받은 도전 |
+| `ChallengeRoom` | 누구와 같이 줄일까요 (링크와 목록으로 초대) |
+| `ChallengeRoomLimit` | 여럿이 도전 안내 (두 번째 사람을 부를 때) |
+| `ChallengeGather` | 모으는 중인 도전 (더 초대하기, 시작하기, 없애기) |
+| `ChallengeMemberSheet` | 모으는 중인 사람 더보기 (빼기, 초대 거두기, 차단, 신고) |
+| `ChallengeInvite` | 받은 도전 (알림과 링크가 같은 화면) |
+| `ChallengeJoined` | 참여한 뒤 시작 기다리기 |
+| `ChallengeLate` | 이미 시작했거나 자리가 찬 도전 |
 | `ChallengeLive` | 도전 진행 중 |
 | `ChallengeLiveGoal` | 진행 중 · 목표 지킨 날 |
 | `CheerSheet` | 응원 보내기 |
@@ -175,8 +180,6 @@
 
 | 이름 | 화면 |
 |---|---|
-| `ChallengeFriendPick` | 도전 친구 고르기 (1명이면 1:1) |
-| `ChallengeFriendPickMany` | 도전 친구 고르기 (2명 이상이면 여럿이) |
 | `OptSentences` | 앱 상세: 이 앱에서 뺄 문장 모음 |
 | `OptMeditation` | 앱 상세: 명상 길이 |
 | `OptPassTime` | 앱 상세: 통과하면 쓸 시간 |
@@ -195,13 +198,10 @@
 | `PlusWelcome` | 플러스 시작 |
 | `PlusExpired` | 플러스 끝, 남길 앱 고르기 |
 
-## 13. 목록에 없는 친구 초대
+## 13. 초대 링크
 
 | 이름 | 화면 |
 |---|---|
-| `ChallengeLinkCreate` | 도전 만들기 (링크로 초대) |
-| `ChallengeLinkShare` | 도전 초대 보내기 (공유) |
-| `ChallengeLinkSentSheet` | 링크로 보낸 도전 더보기 |
 | `InviteWebLanding` | 초대 링크 웹 페이지 (앱 없을 때) |
 | `InviteUnavailable` | 열 수 없는 초대 |
 
@@ -224,3 +224,18 @@
 | `OfflineSnack` | 오프라인일 때 (요청 보내기 실패) |
 | `BackupRestoreConfirm` | 백업 불러오기 확인 |
 | `BackupOffer` | 다시 설치 후 로그인: 백업 제안 |
+
+## 15. 만 14세 미만 보호자 동의
+
+| 이름 | 화면 |
+|---|---|
+| `GuardianAsk` | 보호자에게 부탁하기 |
+| `GuardianAskInviter` | 초대한 사람에게 부탁하기 |
+| `GuardianWait` | 보호자의 답 기다리기 |
+| `GuardianReady` | 동의받은 뒤 가입하기 |
+| `GuardianNo` | 동의받지 못했거나 기간이 지남 |
+| `GuardianConsent` | 앱에서 보호자로 동의하기 (이메일) |
+| `GuardianMail` | 메일에서 동의하기를 기다리기 |
+| `GuardianDone` | 동의 완료 |
+| `GuardianWeb` | 보호자 동의 웹 페이지 (`/g/{code}`) |
+| `GuardianManageWeb` | 동의 내용 보기와 취소 웹 페이지 (`/g/m/{token}`) |

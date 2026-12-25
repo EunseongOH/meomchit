@@ -83,9 +83,41 @@ internal tailrec fun Context.activity(): Activity? = when (this) {
     else -> null
 }
 
-/** FriendStart: 같이 줄이기 시작(로그인). 친구 기능을 쓸 때만 로그인해요. */
+/**
+ * FriendStart: 같이 줄이기 시작(로그인). 같이 줄일 때만 로그인해요.
+ * 초대 링크로 왔으면 누가 초대했는지 먼저 보여줘요. 나이는 여기서 묻지 않고, 만 14세 미만만 아래 작은 글자를 눌러요.
+ */
 @Composable
-fun FriendStartScreen(onResult: (AfterLogin) -> Unit) {
+fun FriendStartScreen(inviter: String?, onUnder14: () -> Unit, onResult: (AfterLogin) -> Unit) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Gap(48)
+        Mascot(Mood.CHEER2, 128)
+        Gap(16)
+        Text(if (inviter != null) stringResource(R.string.invite_kakao_title, inviter) else stringResource(R.string.start_title),
+            fontSize = 24.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        Gap(8)
+        Text(stringResource(R.string.start_body), fontSize = 14.sp, color = MumchitColors.FgSecondary, textAlign = TextAlign.Center)
+        Gap(24)
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            listOf(R.string.point1, R.string.point2, R.string.point3).forEachIndexed { i, res ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("${i + 1}", fontWeight = FontWeight.Bold, color = MumchitColors.SkyText, modifier = Modifier.padding(end = 12.dp))
+                    Text(stringResource(res), fontSize = 14.sp)
+                }
+            }
+        }
+        Gap(32)
+        LoginButtons(onResult)
+        Gap(12)
+        Text(stringResource(R.string.login_only_friends), fontSize = 13.sp, color = MumchitColors.FgTertiary)
+        UiTextLink(stringResource(R.string.under14_link), onUnder14)
+        Gap(24)
+    }
+}
+
+/** 로그인 버튼 모음. 카카오를 크게, 네이버와 Google은 구분선 아래에 둬요. FriendStart와 GuardianReady가 같이 써요. */
+@Composable
+internal fun LoginButtons(onResult: (AfterLogin) -> Unit) {
     val context = LocalContext.current
     val repo = remember { AccountRepository.get(context) }
     val scope = rememberCoroutineScope()
@@ -119,23 +151,7 @@ fun FriendStartScreen(onResult: (AfterLogin) -> Unit) {
         }
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Gap(48)
-        Mascot(Mood.CHEER2, 128)
-        Gap(16)
-        Text(stringResource(R.string.start_title), fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        Gap(8)
-        Text(stringResource(R.string.start_body), fontSize = 14.sp, color = MumchitColors.FgSecondary, textAlign = TextAlign.Center)
-        Gap(24)
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            listOf(R.string.point1, R.string.point2, R.string.point3).forEachIndexed { i, res ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("${i + 1}", fontWeight = FontWeight.Bold, color = MumchitColors.SkyText, modifier = Modifier.padding(end = 12.dp))
-                    Text(stringResource(res), fontSize = 14.sp)
-                }
-            }
-        }
-        Gap(32)
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         ProviderButton(stringResource(R.string.kakao), AccountConfig.kakaoReady, busy, kakao = true) { login(LoginProvider.KAKAO) }
         Gap(16)
         // 디자인 캔버스 FriendStart: 다른 방법은 구분선 아래 둥근 버튼으로 둬요.
@@ -154,9 +170,6 @@ fun FriendStartScreen(onResult: (AfterLogin) -> Unit) {
             Gap(12)
             Text(stringResource(R.string.not_ready), fontSize = 13.sp, color = MumchitColors.FgTertiary, textAlign = TextAlign.Center)
         }
-        Gap(12)
-        Text(stringResource(R.string.login_only_friends), fontSize = 13.sp, color = MumchitColors.FgTertiary)
-        Gap(24)
     }
 }
 
@@ -181,7 +194,7 @@ private fun ProviderButton(label: String, ready: Boolean, busy: Boolean, kakao: 
 }
 
 /** 로그인 공급자 로고. 디자인 캔버스 FriendStart의 경로 그대로예요. */
-private enum class BrandMark(val viewport: Float, val paths: List<Pair<Long, String>>) {
+internal enum class BrandMark(val viewport: Float, val paths: List<Pair<Long, String>>) {
     KAKAO(24f, listOf(0xFF191919 to "M12 4C7 4 3 7.1 3 11c0 2.5 1.6 4.6 4.1 5.9L6.2 20.3c-.1.3.3.6.6.4l4-2.7c.4 0 .8.1 1.2.1 5 0 9-3.1 9-7S17 4 12 4z")),
     NAVER(20f, listOf(0xFFFFFFFF to "M13.6 10.7 6.1 0H0v20h6.4V9.3L13.9 20H20V0h-6.4z")),
     GOOGLE(48f, listOf(
@@ -231,9 +244,10 @@ private fun RoundProvider(label: String, mark: BrandMark, enabled: Boolean, onCl
  * 동의를 받는 건 나이 확인, 이용약관, 선택 항목뿐이에요. 개인정보는 서비스에 꼭 필요한 만큼만 처리해서
  * 동의 대신 안내로 보여 줘요(개인정보 보호법 제15조 제1항 제4호, 2023년 개정).
  * 약관과 방침은 앱 안에서 바로 열려요.
+ * child: 보호자가 이미 동의한 만 14세 미만이에요. 나이 확인과 광고성 알림 항목이 없어요.
  */
 @Composable
-fun TermsAgreeScreen(onBack: () -> Unit, onAgree: (List<Consent>) -> Unit) {
+fun TermsAgreeScreen(onBack: () -> Unit, child: Boolean, onUnder14: () -> Unit, onAgree: (List<Consent>) -> Unit) {
     var marketing by remember { mutableStateOf(false) }
     var viewing by remember { mutableStateOf<LegalDoc?>(null) }
     viewing?.let { LegalDocScreen(it) { viewing = null }; return }
@@ -264,52 +278,55 @@ fun TermsAgreeScreen(onBack: () -> Unit, onAgree: (List<Consent>) -> Unit) {
             // 필수 항목: 체크박스 없이 목록으로 보여 주고, 아래 버튼 한 번으로 동의해요
             Text(stringResource(R.string.terms_required_head), fontSize = 14.sp, color = MumchitColors.FgTertiary)
             Gap(4)
-            RequiredRow(stringResource(R.string.term_age))
-            RequiredRow(stringResource(R.string.term_service)) { viewing = LegalDoc.Terms }
-            Gap(16)
-            // 선택 항목: 줄 전체를 눌러 켜고 꺼요. 기본은 꺼져 있어요(광고성 정보는 직접 동의해야 해요).
-            Text(stringResource(R.string.terms_optional_head), fontSize = 14.sp, color = MumchitColors.FgTertiary)
-            Gap(4)
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { marketing = !marketing }.padding(vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.padding(end = 12.dp)) { UiCheckbox(marketing) }
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.term_marketing), fontSize = 15.sp)
-                    Text(stringResource(R.string.term_marketing_detail), fontSize = 13.sp, lineHeight = 19.sp, color = MumchitColors.FgTertiary)
+            if (!child) RequiredRow(stringResource(R.string.term_age), stringResource(R.string.term_age_no), wholeRow = false, onUnder14)
+            RequiredRow(stringResource(R.string.term_service), stringResource(R.string.terms_view)) { viewing = LegalDoc.Terms }
+            if (!child) {
+                Gap(16)
+                // 선택 항목: 줄 전체를 눌러 켜고 꺼요. 기본은 꺼져 있어요(광고성 정보는 직접 동의해야 해요).
+                Text(stringResource(R.string.terms_optional_head), fontSize = 14.sp, color = MumchitColors.FgTertiary)
+                Gap(4)
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { marketing = !marketing }.padding(vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.padding(end = 12.dp)) { UiCheckbox(marketing) }
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.term_marketing), fontSize = 15.sp)
+                    }
                 }
             }
             Gap(16)
         }
         Column(Modifier.padding(16.dp)) {
-            Text(stringResource(R.string.terms_button_note), fontSize = 13.sp, lineHeight = 19.sp, color = MumchitColors.FgTertiary,
+            Text(stringResource(if (child) R.string.terms_button_note_child else R.string.terms_button_note), fontSize = 13.sp, lineHeight = 19.sp, color = MumchitColors.FgTertiary,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth())
             Gap(10)
             UiButton(stringResource(R.string.terms_next), {
                 val v = AccountRepository.TERMS_VERSION
                 // privacy_notice: 개인정보 안내를 보여 준 기록이에요(동의가 아니에요)
-                onAgree(listOf(Consent("age14", v, true), Consent("terms", v, true), Consent("privacy_notice", v, true), Consent("marketing", v, marketing)))
+                val must = listOf(Consent("terms", v, true), Consent("privacy_notice", v, true))
+                onAgree(if (child) must else must + Consent("age14", v, true) + Consent("marketing", v, marketing))
             })
         }
     }
 }
 
 @Composable
-private fun RequiredRow(label: String, onView: (() -> Unit)? = null) {
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).let { if (onView != null) it.clickable(onClick = onView) else it }
-        .padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun RequiredRow(label: String, action: String, wholeRow: Boolean = true, onAction: () -> Unit) {
+    // "아니에요"는 가입을 멈추는 버튼이라, 체크하려고 줄을 누른 사람이 잘못 누르지 않게 그 글자만 눌려요.
+    val tap = Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onAction)
+    Row(Modifier.fillMaxWidth().then(if (wholeRow) tap else Modifier), verticalAlignment = Alignment.CenterVertically) {
         app.mumchit.core.design.UiIcon(app.mumchit.core.design.MIcon.Check, MumchitColors.SkyText, size = 20.dp)
         Text(label, fontSize = 15.sp, modifier = Modifier.weight(1f).padding(start = 12.dp))
-        if (onView != null) {
-            Text(stringResource(R.string.terms_view), fontSize = 13.sp, color = MumchitColors.FgTertiary)
+        Row((if (wholeRow) Modifier else tap).padding(start = 12.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(action, fontSize = 13.sp, color = MumchitColors.FgTertiary)
             app.mumchit.core.design.UiIcon(app.mumchit.core.design.MIcon.ChevronRight, MumchitColors.FgTertiary, size = 18.dp)
         }
     }
 }
 
 @Composable
-private fun PrivacyLine(key: String, value: String) {
+internal fun PrivacyLine(key: String, value: String, keyWidth: Int = 64) {
     Row(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-        Text(key, fontSize = 14.sp, lineHeight = 21.sp, color = MumchitColors.FgTertiary, modifier = Modifier.width(64.dp))
+        Text(key, fontSize = 14.sp, lineHeight = 21.sp, color = MumchitColors.FgTertiary, modifier = Modifier.width(keyWidth.dp))
         Text(value, fontSize = 14.sp, lineHeight = 21.sp, modifier = Modifier.weight(1f))
     }
 }

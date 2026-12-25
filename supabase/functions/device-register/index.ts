@@ -15,11 +15,11 @@ Deno.serve(handler("device-register", async ({ userId, admin, body }) => {
   });
   sqlError(error, { PROFILE_REQUIRED: 409 });
 
-  const { data: profile } = await admin.from("profiles").select("nickname").eq("id", userId).maybeSingle();
+  const { data: profile } = await admin.from("profiles").select("nickname, under14").eq("id", userId).maybeSingle();
   const { data: backup } = await admin.from("backups").select("created_at, days, apps").eq("user_id", userId).maybeSingle();
   const { data: entitlements } = await admin.rpc("entitlements_for", { p_user: userId });
   // 혜택 소식 받기: 가장 최근에 남긴 동의나 철회
   const { data: mk } = await admin.from("consents").select("agreed").eq("user_id", userId).eq("item", "marketing")
     .order("at", { ascending: false }).limit(1).maybeSingle();
-  return { previous_device_id: data ?? null, nickname: profile?.nickname ?? null, backup: backup ?? null, entitlements, marketing: mk?.agreed ?? false };
+  return { previous_device_id: data ?? null, nickname: profile?.nickname ?? null, backup: backup ?? null, entitlements, marketing: mk?.agreed ?? false, under14: profile?.under14 ?? false };
 }));
