@@ -1,0 +1,68 @@
+name: ios
+on:
+  push:
+    branches: [main]
+    paths: &paths ["ios/**", "android/core/design/src/main/res/**", "android/engine/src/main/res/raw/**", "android/core/data/src/main/assets/**", ".github/workflows/ios.yml"]
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  # 서명 없이 만들어요. 애플 개발자 계정이 없어도 돼요.
+  test:
+    # 공개 저장소에서는 기본 macOS 실행 환경이 무료예요. 이름에 large나 xlarge가 붙은 것은 유료라 쓰지 않아요.
+    runs-on: macos-26
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: ipad, device: "iPad (A16)" }
+          - { name: iphone, device: "iPhone 17" }
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen && xcodegen
+      - name: 테스트
+        run: |
+          set -o pipefail
+          xcodebuild test -project Meomchit.xcodeproj -scheme Meomchit \
+            -destination "platform=iOS Simulator,name=${{ matrix.device }},OS=latest" \
+            -resultBundlePath build/result.xcresult CODE_SIGNING_ALLOWED=NO | xcbeautify --renderer github-actions
+      - name: 화면 그림 꺼내기
+        if: always()
+        run: xcrun xcresulttool export attachments --path build/result.xcresult --output-path build/screens || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screens-${{ matrix.name }}
+          path: ios/build/screens
+          retention-days: 7
+  ipa:
+    runs-on: macos-26
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen && xcodegen
+      - name: 실제 기기용으로 만들기(서명 없음)
+        run: |
+          set -o pipefail
+          xcodebuild build -project Meomchit.xcodeproj -scheme Meomchit -configuration Release \
+            -destination "generic/platform=iOS" -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO | xcbeautify --renderer github-actions
+          mkdir -p build/ipa/Payload
+          cp -R build/dd/Build/Products/Release-iphoneos/Meomchit.app build/ipa/Payload/
+          cd build/ipa && zip -qry Meomchit-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: meomchit-unsigned-ipa
+          path: ios/build/ipa/Meomchit-unsigned.ipa
+          retention-days: 14
