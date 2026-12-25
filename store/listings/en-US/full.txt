@@ -1,6 +1,6 @@
 Ever opened an app for a second and looked up 30 minutes later?
 
-Restnote helps you stop opening Instagram, YouTube, TikTok, and other apps on autopilot. Instead of going straight in, you type out a short line or breathe for one minute. That gives you a moment to decide whether you really want to be there.
+Restnote puts a short pause in front of the apps you choose, such as Instagram, YouTube, and TikTok. Instead of going straight in, you type out a short line or breathe for one minute. That gives you a moment to decide whether you really want to open it.
 
 How it works
 1. Choose the apps you want to use less.
@@ -22,15 +22,15 @@ Hard app blockers get frustrating, so people switch them off. Restnote gives you
 [Rules that fit your day]
 - Pause every time, or only after a few free opens a day
 - Set a schedule for study hours, bedtime, or any days you choose
-- Let pauses get a little longer the more you open an app
+- Make the lines and breathing time a little longer the more you open an app
 - Turn on Strict mode, and you’ll have to type out a line before you can loosen your own rules
 
 [Cut back with friends, family, or your partner]
-Start a challenge: pick the same app and see who opens it less over a few days.
+Tried a digital detox on your own and it didn’t stick? Do it together. Pick an app you all want to use less and see who opens it less over a few days.
 - Fewer short videos with friends during finals
 - Less streaming with your family
 - Less social media with your partner, with a coffee on the line
-Just send a link to invite someone. The cheers you send show up right when they’re about to open the app. During a challenge, the others have to agree before a limit can be lifted, so it’s easier to keep your word.
+Just send a link to invite someone. You can cheer each other on, too. Cheers show up right when someone’s about to open the app, so it’s easier to skip it. During a challenge, the others have to agree before a limit can be lifted, so it’s easier to keep your word.
 By default, people you’re connected with only see how many times you opened the apps in your challenge. You can change what they see in Settings. You don’t need to sign in to use Restnote on your own.
 
 [Lines worth typing]

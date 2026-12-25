@@ -31,6 +31,7 @@
 ## 스토어 소개글
 
 언어별 앱 이름, 짧은 설명, 자세한 설명은 `store/listings/<언어>/`의 `title.txt`, `short.txt`, `full.txt`에 있어요.
+언어마다 다르게 쓰는 것과 다른 회사 앱 이름을 쓰는 규칙은 `store/README.md`를 봐요.
 
 1. 고친 뒤 `python3 scripts/store_listing.py check`로 글자 수를 확인해요(30자, 80자, 4000자).
 2. PR을 올리면 Play에서 검사만 해요. `main`에 합친 다음 Actions의 `store-listing`을 실행해요. 그냥 실행하면 Play에서 검사만 하고, `apply`를 켜면 저장해요.
