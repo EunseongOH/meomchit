@@ -20,7 +20,8 @@ struct AppRuleScreen: View {
                 PageBody(measure: .wide) { rules(d) } footer: { UiButton("저장") { save(d) } }
             } else { Color.white }
         }
-        .navigationTitle(draft?.label ?? "").navigationBarTitleDisplayMode(.inline)
+        // 넓은 화면에서는 제목이 탭 아래 한 줄을 더 차지해요. 이름은 바로 아래에도 있어서 빼요.
+        .navigationTitle(layout.isCompact ? draft?.label ?? "" : "").navigationBarTitleDisplayMode(.inline)
         .onAppear { if draft == nil { draft = engine.app(id) } }
         .sheet(item: $sheet) { s in if let d = draft { optionSheet(s, d) } }
         .sheet(item: $guide) { IOSManualGuideScreen(app: $0) }

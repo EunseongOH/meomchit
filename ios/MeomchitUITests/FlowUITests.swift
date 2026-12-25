@@ -10,7 +10,8 @@ final class FlowUITests: XCTestCase {
     private func onlyPad() throws { try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "아이패드에서만 확인해요") }
 
     private func shot(_ name: String) {
-        let a = XCTAttachment(screenshot: app.screenshot())
+        // 가로에서 앱만 찍으면 절반이 잘려서 화면 전체를 찍어요. 그림은 옆으로 누워 있어요.
+        let a = XCTAttachment(screenshot: XCUIDevice.shared.orientation.isLandscape ? XCUIScreen.main.screenshot() : app.screenshot())
         a.name = name
         a.lifetime = .keepAlways
         add(a)
@@ -64,6 +65,9 @@ final class FlowUITests: XCTestCase {
         let field = app.textViews["typing-field"]
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.tap()
+        // 새 시뮬레이터의 키보드 사용법 안내가 화면을 가려요.
+        let tip = app.buttons["Continue"].firstMatch
+        if tip.waitForExistence(timeout: 2) { tip.tap() }
         field.typeText("rest")
         shot("21-Typing")
         XCTAssertFalse(done.isEnabled)
