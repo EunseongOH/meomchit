@@ -11,6 +11,7 @@ import hashlib
 import json
 import os
 import sys
+import time
 from pathlib import Path
 
 PACKAGE = "app.mumchit"
@@ -73,7 +74,12 @@ def push(listings, apply):
     base = f"https://androidpublisher.googleapis.com/androidpublisher/v3/applications/{PACKAGE}/edits"
 
     def call(method, url, **kwargs):
-        response = session.request(method, url, timeout=60, **kwargs)
+        # Play가 가끔 503을 돌려줘요. 두 번 보내도 결과가 같은 요청만 다시 보내요.
+        for wait in (2, 8, None):
+            response = session.request(method, url, timeout=60, **kwargs)
+            if response.status_code < 500 or method == "POST" or wait is None:
+                break
+            time.sleep(wait)
         if not response.ok:
             sys.exit(f"Play가 거절했어요 ({response.status_code}, {method} {url.split('/edits')[-1]}): {response.text}")
         return response.json() if response.content else {}
@@ -104,7 +110,8 @@ def push(listings, apply):
             current = [image.get("sha256") for image in call("GET", url).get("images", [])]
             if current == [hashlib.sha256(content).hexdigest() for content in data]:
                 continue
-            call("DELETE", url)
+            if current:
+                call("DELETE", url)
             for content in data:
                 call("POST", f"{upload}/listings/{language}/{kind}", params={"uploadType": "media"},
                      data=content, headers={"Content-Type": "image/png"})
