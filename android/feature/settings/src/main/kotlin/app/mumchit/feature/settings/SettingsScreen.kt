@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.PowerManager
 import android.provider.Settings as AndroidSettings
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,9 +44,7 @@ import app.mumchit.core.design.UiSectionLabel
 import app.mumchit.core.design.UiSwitchRow
 import app.mumchit.core.design.UiTopNav
 import app.mumchit.core.account.AccountRepository
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import app.mumchit.core.data.MumchitDatabase
 import app.mumchit.engine.AccessibilityStatus
 import app.mumchit.engine.EngineRuntime
@@ -88,6 +87,9 @@ fun SettingsScreen(
     val account = remember { AccountRepository.get(context) }
     val session by account.sessionStatus.collectAsState()
     val loggedIn = session is SessionStatus.Authenticated
+    val nickname by account.nickname.collectAsState(initial = null)
+    // 확인 화면에서 돌아와도 보던 자리 그대로예요.
+    val scroll = rememberScrollState()
     var sheet by remember { mutableStateOf<Sheet?>(null) }
     var confirmStrictOff by remember { mutableStateOf(false) }
     var confirmReset by remember { mutableStateOf(false) }
@@ -111,9 +113,32 @@ fun SettingsScreen(
         return
     }
 
+    // ResetDialog: 실수로 지우지 않게 닉네임을 똑같이 써야 지워져요. 로그인하지 않아 닉네임이 없으면 확인 문구를 써요.
+    if (confirmReset) {
+        val name = nickname?.takeIf { loggedIn && it.isNotBlank() }
+        BackHandler { confirmReset = false }
+        TypeToConfirm(
+            title = stringResource(R.string.reset_q),
+            body = stringResource(R.string.reset_body) + "\n\n" + stringResource(if (name != null) R.string.reset_type_name else R.string.reset_type_phrase),
+            target = name ?: stringResource(R.string.reset_phrase),
+            confirmLabel = stringResource(R.string.reset_confirm),
+            onBack = { confirmReset = false },
+            onConfirm = {
+                confirmReset = false
+                scope.launch {
+                    MumchitDatabase.get(context).attempts().deleteAll()
+                    EngineRuntime.get(context).invalidateCounts()
+                }
+            },
+            critical = true,
+            inputLabel = stringResource(if (name != null) R.string.reset_input_name else R.string.reset_input_phrase),
+        )
+        return
+    }
+
     Column(Modifier.fillMaxSize()) {
         UiTopNav(onBack = onBack, title = stringResource(R.string.settings_title))
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+        Column(Modifier.weight(1f).verticalScroll(scroll)) {
             if (!batteryOk) {
                 Column(Modifier.padding(horizontal = 16.dp)) {
                     UiCallout(stringResource(R.string.battery_title), stringResource(R.string.battery_body))
@@ -182,25 +207,6 @@ fun SettingsScreen(
             })
             Gap(24)
         }
-    }
-
-    if (confirmReset) {
-        AlertDialog(
-            onDismissRequest = { confirmReset = false },
-            title = { Text(stringResource(R.string.reset_q)) },
-            text = { Text(stringResource(R.string.reset_body)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmReset = false
-                    scope.launch {
-                        MumchitDatabase.get(context).attempts().deleteAll()
-                        EngineRuntime.get(context).invalidateCounts()
-                    }
-                }) { Text(stringResource(R.string.reset_confirm), color = MumchitColors.CriticalText) }
-            },
-            dismissButton = { TextButton(onClick = { confirmReset = false }) { Text(stringResource(R.string.cancel)) } },
-            containerColor = MumchitColors.White,
-        )
     }
 
     when (sheet) {
