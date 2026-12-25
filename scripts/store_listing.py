@@ -52,12 +52,14 @@ def push(listings, apply):
         scopes=["https://www.googleapis.com/auth/androidpublisher"],
     )
     session = AuthorizedSession(credentials)
+    # 권한 문제를 찾을 때 Play Console의 어느 계정인지 알 수 있게 @ 앞부분만 남겨요.
+    print("서비스 계정:", credentials.service_account_email.split("@")[0])
     base = f"https://androidpublisher.googleapis.com/androidpublisher/v3/applications/{PACKAGE}/edits"
 
     def call(method, url, **kwargs):
         response = session.request(method, url, timeout=60, **kwargs)
         if not response.ok:
-            sys.exit(f"Play가 거절했어요 ({response.status_code}): {response.text}")
+            sys.exit(f"Play가 거절했어요 ({response.status_code}, {method} {url.split('/edits')[-1]}): {response.text}")
         return response.json() if response.content else {}
 
     edit = f"{base}/{call('POST', base, json={})['id']}"
