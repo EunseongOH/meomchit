@@ -296,6 +296,13 @@ class FlowsE2ETest {
         tap(s(R.string.tab_sentences))
         waitText(s(Sen.string.preview_next))
         shot("sentences")
+        scrollTo(s(Sen.string.write_short))
+        tap(s(Sen.string.write_short))                 // SentenceWrite
+        waitText(s(Sen.string.write_bubble))
+        shot("sentence_write")
+        back()
+        waitText(s(R.string.tab_friends))
+        scrollTo(s(Sen.string.preview_next), up = true)
         for (pack in (SentencePackId.available(AppLanguage.of(ctx)) - SentencePackId.BASIC).map { it.nameRes }) {
             scrollTo(s(pack))
             tap(s(pack))                                // PackDetail

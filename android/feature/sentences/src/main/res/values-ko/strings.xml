@@ -18,7 +18,7 @@
     <string name="deleted">문장을 지웠어요</string>
     <string name="undo">되돌리기</string>
     <string name="limit_note">내 문장은 %1$d개까지 켜둘 수 있어요</string>
-    <string name="write_bubble">나한테 해주고 싶은 말을 적어줘</string>
+    <string name="write_bubble">스스로에게 해주고 싶은 말을 적어줘</string>
     <string name="write_placeholder">예) 지금 이걸 열면 30분이 사라져</string>
     <string name="write_hint">길수록 따라 쓰는 시간도 길어져요</string>
     <string name="write_apps">어떤 앱 앞에서 보여줄까요</string>

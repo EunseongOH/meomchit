@@ -32,11 +32,20 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -227,6 +236,42 @@ fun UiCallout(title: String?, body: String, modifier: Modifier = Modifier, brand
 fun UiBubble(text: String, modifier: Modifier = Modifier) {
     Box(modifier.clip(RoundedCornerShape(16.dp)).background(MumchitColors.White).padding(horizontal = 16.dp, vertical = 10.dp)) {
         Text(text, fontSize = 14.sp, color = MumchitColors.Fg, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+    }
+}
+
+/**
+ * 쉼이 오른쪽에 두는 말풍선. 꼬리가 왼쪽의 쉼이를 가리켜요.
+ * 흰 화면에서도 보이도록 하늘색 바탕을 써요. 안내하는 말이라 길어져도 자르지 않아요.
+ */
+@Composable
+fun UiSideBubble(text: String, modifier: Modifier = Modifier) {
+    Box(
+        modifier.clip(SideBubbleShape).background(MumchitColors.SkyCard)
+            .padding(start = SideBubbleShape.TailWidth + 14.dp, end = 14.dp, top = 10.dp, bottom = 10.dp),
+    ) {
+        Text(text, fontSize = 14.sp, lineHeight = 20.sp, color = MumchitColors.Fg)
+    }
+}
+
+/** 왼쪽에 꼬리가 달린 둥근 네모. 꼬리 높이는 위에서부터 재서, 글이 여러 줄이어도 쉼이 얼굴 옆에 있어요. */
+private object SideBubbleShape : Shape {
+    val TailWidth = 8.dp
+    private val TailCenter = 20.dp
+    private val TailHalf = 6.dp
+    private val Radius = 14.dp
+
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline = with(density) {
+        val left = TailWidth.toPx()
+        val center = TailCenter.toPx()
+        val half = TailHalf.toPx()
+        val body = Path().apply { addRoundRect(RoundRect(left, 0f, size.width, size.height, CornerRadius(Radius.toPx()))) }
+        val tail = Path().apply {
+            moveTo(left + 1f, center - half)
+            lineTo(0f, center)
+            lineTo(left + 1f, center + half)
+            close()
+        }
+        Outline.Generic(Path.combine(PathOperation.Union, body, tail))
     }
 }
 

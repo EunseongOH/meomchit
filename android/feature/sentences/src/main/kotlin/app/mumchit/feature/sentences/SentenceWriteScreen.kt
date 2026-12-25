@@ -40,9 +40,9 @@ import app.mumchit.core.design.Gap
 import app.mumchit.core.design.Mascot
 import app.mumchit.core.design.Mood
 import app.mumchit.core.design.MumchitColors
-import app.mumchit.core.design.UiBubble
 import app.mumchit.core.design.UiButton
 import app.mumchit.core.design.UiCallout
+import app.mumchit.core.design.UiSideBubble
 import app.mumchit.core.design.UiTopNav
 import app.mumchit.core.model.entitlement.Feature
 import app.mumchit.core.model.entitlement.GateResult
@@ -78,9 +78,9 @@ fun SentenceWriteScreen(id: String?, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         UiTopNav(onBack = onBack, title = stringResource(if (id == null) R.string.write else R.string.edit_title))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                        Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Mascot(Mood.CALM, 64)
-                UiBubble(stringResource(R.string.write_bubble))
+                UiSideBubble(stringResource(R.string.write_bubble), Modifier.padding(top = 3.dp))
             }
             Gap(12)
             OutlinedTextField(
