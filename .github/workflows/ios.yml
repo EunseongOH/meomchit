@@ -37,12 +37,24 @@ jobs:
             sleep 5
           done
           xcrun simctl bootstatus "${{ matrix.device }}" -b
-      - name: 테스트
+      - name: 테스트 빌드
         run: |
           set -o pipefail
-          xcodebuild test -project Meomchit.xcodeproj -scheme Meomchit \
-            -destination "platform=iOS Simulator,name=${{ matrix.device }},OS=latest" \
-            -resultBundlePath build/result.xcresult CODE_SIGNING_ALLOWED=NO | xcbeautify --renderer github-actions
+          xcodebuild build-for-testing -project Meomchit.xcodeproj -scheme Meomchit -derivedDataPath build/dd \
+            -destination "platform=iOS Simulator,name=${{ matrix.device }},OS=latest" CODE_SIGNING_ALLOWED=NO | xcbeautify --renderer github-actions
+      - name: 테스트
+        # 시뮬레이터가 느려 UI 테스트 도구가 뜨지도 못했을 때만 한 번 더 해요. 테스트가 실패한 것은 다시 하지 않아요.
+        run: |
+          set -o pipefail
+          run() {
+            rm -rf build/result.xcresult
+            xcodebuild test-without-building -project Meomchit.xcodeproj -scheme Meomchit -derivedDataPath build/dd \
+              -destination "platform=iOS Simulator,name=${{ matrix.device }},OS=latest" \
+              -resultBundlePath build/result.xcresult 2>&1 | tee build/test.log | xcbeautify --renderer github-actions
+          }
+          run && exit 0
+          grep -q "failed to initialize for UI testing" build/test.log || exit 1
+          run
       - name: 화면 그림 꺼내기
         if: always()
         run: xcrun xcresulttool export attachments --path build/result.xcresult --output-path build/screens || true
