@@ -310,8 +310,10 @@ class FlowsE2ETest {
         // 한 단계 들어간 화면에서는 하단 탭이 없고, 돌아오면 다시 보여요
         val under14 = s(app.mumchit.feature.account.R.string.under14_link)
         scrollTo(under14)
-        tap(under14)                                   // GuardianAsk
-        waitText(s(app.mumchit.feature.account.R.string.guardian_ask_title))
+        tap(under14)                                   // GuardianAsk, 영어는 Under14
+        val english = app.mumchit.core.data.AppLanguage.of(ctx) == app.mumchit.core.data.AppLanguage.ENGLISH
+        waitText(s(if (english) app.mumchit.feature.account.R.string.under14_title else app.mumchit.feature.account.R.string.guardian_ask_title))
+        shot("guardian_ask")
         assertTrue("들어간 화면에는 하단 탭이 없어야 해요", device.wait(Until.gone(By.text(s(R.string.tab_home))), 5_000))
         back()
         waitText(s(R.string.tab_home))
