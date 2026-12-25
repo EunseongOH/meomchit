@@ -1,6 +1,6 @@
 Ever opened an app for a second and looked up 30 minutes later?
 
-Restnote puts a short pause in front of the apps you choose, such as Instagram, YouTube, and TikTok. Instead of going straight in, you type out a short line or breathe for one minute. That gives you a moment to decide whether you really want to open it.
+Restnote puts a short pause in front of the apps you keep opening without meaning to, like social media and short videos. Instead of going straight in, you type out a short line or breathe for one minute. That gives you a moment to decide whether you really want to open it.
 
 How it works
 1. Choose the apps you want to use less.
@@ -9,7 +9,7 @@ How it works
 4. When time’s up, the pause screen comes back and asks if you’re done.
 
 Restnote is for you if
-- You keep opening social media, short videos, or games without meaning to
+- You open social media, short videos, or games for a quick look and end up staying
 - You want less screen time, but strict app blockers never last
 - Your phone keeps pulling you away from work or study
 - You’d like to stop scrolling in bed
