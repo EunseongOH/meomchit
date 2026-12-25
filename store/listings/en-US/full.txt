@@ -1,0 +1,48 @@
+Ever opened an app for a second and looked up 30 minutes later?
+
+Restnote gives you a short pause before the apps you open on autopilot. It doesn’t lock you out. You type out a line or breathe for one minute, then decide whether you still want to open the app. Use it on your own, or cut back together with friends, family, or your partner.
+
+Restnote is for you if
+- You keep opening social media, short videos, or games without meaning to
+- You want less screen time, but strict app blockers never last
+- Your phone keeps pulling you away from work or study
+- You’d like to stop scrolling in bed
+- You want a digital detox you can actually keep up
+- It’s easier for you to stick with a habit when someone’s in it with you
+
+[A pause before you open]
+Open an app you’ve limited and Shimi, your companion, shows up first. Type out a line, breathe for one minute, or let the two take turns. Then choose how long you want to stay. If something’s urgent, you can go straight in.
+
+[Cut back together]
+Pick the same app and see who opens it less.
+- Fewer short videos with friends during finals
+- Less streaming with your family
+- Less social media with your partner, with a coffee on the line
+Send a link to start a challenge. Your cheers appear on their pause screen, right when they’re about to open the app. During a challenge, the others have to agree before a limit can be lifted, so it’s easier to keep your word.
+By default, people you’re connected with only see how many times you opened the apps in your challenge. You can change what they see in Settings. You don’t need to sign in to use Restnote on your own.
+
+[App limits that fit your day]
+- Pause every time, or only after a few free opens a day
+- Set a schedule for study hours, bedtime, or any days you choose
+- Let pauses get a little longer the more you open an app
+- Turn on Strict mode to make your rules harder to undo
+
+[Lines worth typing]
+Write something you need to hear, or turn on a collection of lines from well-loved books.
+
+[See your progress]
+Check how many times you reached for an app today and how many times you skipped it. You can also see the last 7 days and your history for each app.
+
+[About Accessibility access]
+Restnote uses the AccessibilityService API to notice when you open an app you’ve limited, so it can show the pause screen.
+- What it checks: which app is open
+- What it never checks: text on your screen, what you type, messages, passwords
+Your app history is saved on your phone. If you turn on backup, a copy is kept in your account. When you join a challenge, the number of times you open the challenge app is sent to our server.
+
+[Optional permissions]
+- Usage access: shows how long you use each app
+- Notifications: tells you when your time is up
+- Battery optimization exemption: keeps your phone from closing Restnote
+Restnote works without these.
+
+Start with the one app you open most.

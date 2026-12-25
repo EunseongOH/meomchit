@@ -27,3 +27,13 @@
 
 `main`에 합쳐질 때마다 `release` 워크플로가 서명된 AAB를 만들어 내부 테스트 트랙에 올려요.
 테스터 휴대폰에는 Play 스토어 업데이트로 들어가요.
+
+## 스토어 소개글
+
+언어별 앱 이름, 짧은 설명, 자세한 설명은 `store/listings/<언어>/`의 `title.txt`, `short.txt`, `full.txt`에 있어요.
+
+1. 고친 뒤 `python3 scripts/store_listing.py check`로 글자 수를 확인해요(30자, 80자, 4000자).
+2. `main`에 합친 다음 Actions의 `store-listing`을 실행해요. 그냥 실행하면 Play에서 검사만 하고, `apply`를 켜면 저장해요.
+
+서비스 계정에는 Play Console > 사용자 및 권한에서 이 앱의 "스토어 등록정보 관리" 권한이 있어야 해요.
+이미 공개된 앱이면 저장한 내용이 심사로 넘어가요. 덮어쓰기 전 내용은 실행 로그에 남아요.
