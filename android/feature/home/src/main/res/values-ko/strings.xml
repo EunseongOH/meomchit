@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="brand">멈칫,</string>
+    <string name="brand">멈칫</string>
     <string name="pause">잠시 쉬기</string>
     <string name="resume">다시 켜기</string>
     <string name="cancel">취소</string>

@@ -42,6 +42,7 @@ import app.mumchit.core.data.InstalledApp
 import app.mumchit.core.data.OnboardingDraft
 import app.mumchit.core.data.RestrictedAppEntity
 import app.mumchit.core.model.Josa
+import app.mumchit.core.design.BrandLogo
 import app.mumchit.core.design.BottomArea
 import app.mumchit.core.design.ButtonVariant
 import app.mumchit.core.design.Gap
@@ -86,7 +87,8 @@ fun SplashScreen(onStart: () -> Unit) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Mascot(Mood.CALM, 160)
                 Gap(16)
-                Text(stringResource(R.string.splash_title), fontSize = 32.sp, fontWeight = FontWeight.Bold, color = MumchitColors.Fg)
+                BrandLogo(stringResource(R.string.splash_title), scale = 2.2f)
+                Gap(12)
                 Text(stringResource(R.string.splash_sub), fontSize = 16.sp, color = MumchitColors.FgSecondary)
             }
         }
