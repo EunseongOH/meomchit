@@ -82,15 +82,44 @@ class RepeatE2ETest {
         assertEquals("화면에 쓰는 숫자와 기록이 같아요", attempts().size, today.attempts)
     }
 
+    private fun interventions() = DiagLog.read(ctx).lines().count { NOISY in it && "Intervene" in it }
+
     @Test fun sleepingScreenIsNotCounted() {
         val before = openNoisy()
+        val shownBefore = interventions()
         shell("input keyevent KEYCODE_SLEEP")
         Thread.sleep(10_000)
-        assertEquals("화면이 꺼진 동안은 세지 않아요\n${DiagLog.report(ctx)}", 1, attempts().size - before)
+        assertEquals("화면이 꺼진 동안은 판정하지 않아요\n${DiagLog.report(ctx)}", shownBefore, interventions())
+        assertEquals("화면이 꺼진 동안은 세지 않아요", 1, attempts().size - before)
         shell("input keyevent KEYCODE_WAKEUP")
         shell("wm dismiss-keyguard")
+        assertShown("다시 켜면 멈칫 화면이 떠요")
+    }
+
+    @Test fun lockedScreenIsNotCounted() {
+        shell("locksettings set-pin 1234")
+        try {
+            val before = openNoisy()
+            val shownBefore = interventions()
+            shell("input keyevent KEYCODE_SLEEP")
+            Thread.sleep(3_000)
+            shell("input keyevent KEYCODE_WAKEUP")
+            Thread.sleep(8_000)
+            assertEquals("잠긴 동안은 판정하지 않아요\n${DiagLog.report(ctx)}", shownBefore, interventions())
+            assertEquals("잠긴 동안은 세지 않아요", 1, attempts().size - before)
+            shell("wm dismiss-keyguard")
+            Thread.sleep(2_000)
+            shell("input text 1234")
+            shell("input keyevent KEYCODE_ENTER")
+            assertShown("잠금을 풀면 멈칫 화면이 떠요")
+        } finally {
+            shell("locksettings clear --old 1234")
+        }
+    }
+
+    private fun assertShown(message: String) {
         val shown = device.wait(Until.findObject(giveUp), 10_000)
-        assertNotNull("다시 켜면 멈칫 화면이 떠요\n${DiagLog.report(ctx)}\n[맨 위 화면]\n${top()}", shown)
+        assertNotNull("$message\n${DiagLog.report(ctx)}\n[맨 위 화면]\n${top()}", shown)
     }
 
     private companion object { const val NOISY = "app.mumchit.test" }

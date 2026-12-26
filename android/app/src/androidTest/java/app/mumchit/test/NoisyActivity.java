@@ -16,7 +16,7 @@ public class NoisyActivity extends Activity {
     private final Runnable noise = new Runnable() {
         @Override public void run() {
             getWindow().getDecorView().sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED);
-            handler.postDelayed(this, 50);
+            handler.postDelayed(this, 400);
         }
     };
 

@@ -186,8 +186,6 @@ class InterventionActivity : ComponentActivity() {
 
     override fun onPause() {
         super.onPause()
-        // 새 시도로 다시 만드는 중이면 물러난 것이 아니에요. 그 사이 온 신호를 새로 연 것으로 세면 끝없이 다시 떠요.
-        if (isChangingConfigurations) return
         if (!preview && ::pkg.isInitialized) MumchitAccessibilityService.instance?.onInterventionHidden(pkg)
     }
 

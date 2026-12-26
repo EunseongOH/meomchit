@@ -8,7 +8,7 @@ jobs:
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      matrix: { engine: [old, fixed], t: [peekingWindowDoesNotStartALoop, sleepingScreenIsNotCounted] }
+      matrix: { engine: [old, fixed], t: [peekingWindowDoesNotStartALoop, sleepingScreenIsNotCounted, lockedScreenIsNotCounted] }
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
