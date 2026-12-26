@@ -167,7 +167,10 @@ class MumchitAccessibilityService : AccessibilityService() {
     fun onOpened(pkg: String) = tracker.onOpenedByUser(pkg, passUntil = null)
 
     fun onInterventionShown(pkg: String) = tracker.onInterventionShown(pkg)
-    fun onInterventionHidden(pkg: String) = tracker.onInterventionHidden(pkg)
+    fun onInterventionHidden(pkg: String) {
+        runtime.onInterventionHidden(pkg)
+        tracker.onInterventionHidden(pkg)
+    }
 
     override fun onInterrupt() = Unit
 

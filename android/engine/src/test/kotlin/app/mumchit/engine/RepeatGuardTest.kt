@@ -24,6 +24,12 @@ class RepeatGuardTest {
         assertNull(guard.resume(APP, 60_001 + 2 * RepeatGuard.WINDOW_MS))
     }
 
+    @Test fun `오래 떠 있던 화면이 잠시 가려졌다 다시 떠도 같은 시도예요`() {
+        guard.onRecorded(attempt, 0)
+        guard.onHidden(APP, 60_000)
+        assertEquals(attempt, guard.resume(APP, 60_100))
+    }
+
     @Test fun `고른 뒤에 다시 열면 바로 열어도 새 시도예요`() {
         listOf(Outcome.GAVE_UP, Outcome.PASSED, Outcome.EMERGENCY).forEach {
             guard.onRecorded(attempt, 0)

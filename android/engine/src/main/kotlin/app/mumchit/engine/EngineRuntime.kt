@@ -123,6 +123,8 @@ class EngineRuntime private constructor(private val appContext: Context) {
             ?: RepeatGuard.Attempt(insert(pkg, Outcome.PENDING, method), pkg, method).also { repeat.onRecorded(it, now) }
     }
 
+    fun onInterventionHidden(pkg: String) = repeat.onHidden(pkg, SystemClock.elapsedRealtime())
+
     private suspend fun insert(pkg: String, outcome: Outcome, method: Method?): String {
         val key = ensureCounts()
         val id = UUID.randomUUID().toString()
