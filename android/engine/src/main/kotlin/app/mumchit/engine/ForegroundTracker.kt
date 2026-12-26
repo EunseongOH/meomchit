@@ -39,6 +39,11 @@ class ForegroundTracker(private val onLeft: (String) -> Unit) {
     /** 멈칫 화면을 띄우라고 했는데 아직 앞에 나오지 않은 앱 */
     private var awaiting: String? = null
     private var retries = 0
+    /** 그만두고 홈으로 가는 중인 앱. 멈칫 화면이 사라진 때부터 leavingUntil까지는 뒤에 남은 앱의 신호로 봐요. */
+    private var goingHome: String? = null
+    private var leaving: String? = null
+    private var leavingUntil = 0L
+    private var signaledWhileLeaving = false
     private var lastPkg: String? = null
     private var lastAt = 0L
 
@@ -55,6 +60,11 @@ class ForegroundTracker(private val onLeft: (String) -> Unit) {
         if (pkg == covered) return Action.IGNORE
         // 멈칫 화면이 아직 안 나왔으면 shouldShowAgain이 다시 띄워요. 새 시도로 세지 않아요.
         if (pkg == awaiting) return Action.IGNORE
+        // 방금 그만두고 홈으로 가는 앱이 뒤에서 신호를 보내도 새로 연 것이 아니에요.
+        if (pkg == leaving && now < leavingUntil) {
+            signaledWhileLeaving = true
+            return Action.IGNORE
+        }
         if (pkg == lastPkg && now - lastAt < SAME_EVENT_MS) return Action.IGNORE
         val prev = current
         if (prev != null && prev != pkg && isOpen) onLeft(prev)
@@ -147,14 +157,32 @@ class ForegroundTracker(private val onLeft: (String) -> Unit) {
     }
 
     /** 멈칫 화면이 앞에서 물러났어요. 고르지 않은 채로 앱이 다시 보이면 바로 판정해요. */
-    fun onInterventionHidden(pkg: String) {
+    fun onInterventionHidden(pkg: String, now: Long) {
         if (covered == pkg) covered = null
         if (lastPkg == pkg) lastPkg = null
+        if (goingHome == pkg) {
+            leaving = pkg
+            leavingUntil = now + LEAVING_MS
+            signaledWhileLeaving = false
+        }
+        goingHome = null
+    }
+
+    /** 그만두고 홈으로 가요. 곧 onInterventionHidden이 와요. */
+    fun onGoingHome(pkg: String) { goingHome = pkg }
+
+    /** 홈으로 갈 시간이 지났는데 다른 앱이 나오지 않았고 그 앱이 신호를 보냈으면, 아직 앞에 있는 거라 판정해야 해요. */
+    fun stillInFront(pkg: String): Boolean {
+        val still = leaving == pkg && signaledWhileLeaving && current == pkg
+        if (leaving == pkg) leaving = null
+        return still
     }
 
     companion object {
         /** 앱을 열 때 신호가 여러 번 와요. 이 안의 같은 앱은 한 번으로 봐요. */
         const val SAME_EVENT_MS = 1_000L
+        /** 그만둔 뒤 홈 화면이 나올 때까지 기다리는 시간. 사람이 홈에서 다시 여는 것보다 짧게 둬요. */
+        const val LEAVING_MS = 1_000L
         /** 멈칫 화면이 나왔는지 확인하는 간격과 다시 띄우는 횟수 */
         const val SHOW_CHECK_MS = 700L
         const val MAX_SHOW_RETRIES = 5

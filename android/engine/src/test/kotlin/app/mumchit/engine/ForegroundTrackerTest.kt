@@ -32,9 +32,37 @@ class ForegroundTrackerTest {
         assertEquals(Action.JUDGE, t.onEvent(APP, 0))
         t.onInterventionShown(APP)
         t.onOpenedByUser(APP, passUntil = null)
-        t.onInterventionHidden(APP)
+        t.onInterventionHidden(APP, 0)
         assertEquals(Action.IGNORE, t.onEvent(APP, 10_000))
         assertEquals(Action.IGNORE, t.onEvent(APP, 900_000))
+    }
+
+    private fun giveUp(hiddenAt: Long) {
+        assertEquals(Action.JUDGE, t.onEvent(APP, 0))
+        t.onInterventionShown(APP)
+        t.onGoingHome(APP)
+        t.onInterventionHidden(APP, hiddenAt)
+    }
+
+    @Test fun `그만두고 홈으로 가는 사이에 앱이 신호를 보내도 새로 세지 않아요`() {
+        giveUp(hiddenAt = 5_000)
+        assertEquals(Action.IGNORE, t.onEvent(APP, 5_100))
+        assertEquals(Action.JUDGE, t.onEvent(HOME, 5_300))
+        assertEquals(Action.IGNORE, t.onEvent(APP, 5_600))
+        assertFalse(t.stillInFront(APP))
+    }
+
+    @Test fun `그만둔 뒤 홈에서 다시 열면 새로 판정해요`() {
+        giveUp(hiddenAt = 5_000)
+        t.onEvent(HOME, 5_300)
+        assertEquals(Action.JUDGE, t.onEvent(APP, 6_100))
+    }
+
+    @Test fun `그만뒀는데 홈이 나오지 않으면 다시 판정해요`() {
+        giveUp(hiddenAt = 5_000)
+        assertEquals(Action.IGNORE, t.onEvent(APP, 5_100))
+        assertTrue(t.stillInFront(APP))
+        assertEquals(Action.JUDGE, t.onEvent(APP, 6_000))
     }
 
     @Test fun `멈칫 화면 뒤에서 앱이 화면을 바꿔도 다시 판정하지 않아요`() {
@@ -46,7 +74,7 @@ class ForegroundTrackerTest {
     @Test fun `고르지 않고 멈칫 화면이 물러나면 바로 다시 판정해요`() {
         t.onEvent(APP, 0)
         t.onInterventionShown(APP)
-        t.onInterventionHidden(APP)
+        t.onInterventionHidden(APP, 0)
         assertEquals(Action.JUDGE, t.onEvent(APP, 500))
     }
 

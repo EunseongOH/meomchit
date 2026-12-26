@@ -1,12 +1,14 @@
 package app.mumchit.engine
 
 import android.accessibilityservice.AccessibilityService
+import android.app.KeyguardManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
 import androidx.core.content.ContextCompat
@@ -28,9 +30,14 @@ class MumchitAccessibilityService : AccessibilityService() {
 
     private val tracker = ForegroundTracker(onLeft = { runtime.markLeft(it) })
 
-    private val screenOff = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) = tracker.onScreenOff()
+    private val screen = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action == Intent.ACTION_SCREEN_OFF) tracker.onScreenOff() else judgeSkippedLater()
+        }
     }
+
+    /** 화면이 꺼졌거나 잠긴 동안 신호를 보내서 판정을 미뤄 둔 앱 */
+    private var skipped: String? = null
 
     /** 멈칫 화면이 나왔는지 보는 예약을 한꺼번에 지울 때 쓰는 표시 */
     private val showCheck = Any()
@@ -43,7 +50,11 @@ class MumchitAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         runtime = EngineRuntime.get(this)
         instance = this
-        ContextCompat.registerReceiver(this, screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF), ContextCompat.RECEIVER_NOT_EXPORTED)
+        ContextCompat.registerReceiver(this, screen, IntentFilter().apply {
+            addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(Intent.ACTION_SCREEN_ON)
+            addAction(Intent.ACTION_USER_PRESENT) // 잠금을 풀었을 때
+        }, ContextCompat.RECEIVER_NOT_EXPORTED)
         keyboards = runCatching {
             getSystemService(android.view.inputmethod.InputMethodManager::class.java)
                 .enabledInputMethodList.map { it.packageName }.toSet()
@@ -60,7 +71,8 @@ class MumchitAccessibilityService : AccessibilityService() {
     override fun onDestroy() {
         instance = null
         main.removeCallbacksAndMessages(showCheck)
-        runCatching { unregisterReceiver(screenOff) } // 연결되기 전에 끝나면 등록한 적이 없어요
+        main.removeCallbacks(judgeSkipped)
+        runCatching { unregisterReceiver(screen) } // 연결되기 전에 끝나면 등록한 적이 없어요
         app.mumchit.core.data.DiagLog.add(this, "service destroyed")
         passToast.remove()
         super.onDestroy()
@@ -79,6 +91,35 @@ class MumchitAccessibilityService : AccessibilityService() {
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
         if (pkg == packageName || pkg in ignored || pkg in keyboards) return
+        if (!usable()) {
+            skipped = pkg
+            return
+        }
+        skipped = null
+        onForeground(pkg)
+    }
+
+    /**
+     * 화면이 켜져 있고 잠겨 있지 않은지. 꺼지거나 잠긴 동안에는 멈칫 화면이 뜨자마자 사라지고,
+     * 그 뒤의 앱이 다시 신호를 보내서 끝없이 되풀이돼요.
+     */
+    private fun usable() = getSystemService(PowerManager::class.java).isInteractive &&
+        !getSystemService(KeyguardManager::class.java).isKeyguardLocked
+
+    /** 다시 쓸 수 있게 됐는데 새 신호가 오지 않으면, 미뤄 둔 앱을 판정해요. 다른 앱이 앞에 나오면 그 신호가 먼저 와요. */
+    private val judgeSkipped = Runnable {
+        val pkg = skipped ?: return@Runnable
+        if (!usable()) return@Runnable
+        skipped = null
+        onForeground(pkg)
+    }
+
+    private fun judgeSkippedLater() {
+        main.removeCallbacks(judgeSkipped)
+        main.postDelayed(judgeSkipped, SKIPPED_CHECK_MS)
+    }
+
+    private fun onForeground(pkg: String) {
         when (tracker.onEvent(pkg, SystemClock.elapsedRealtime())) {
             ForegroundTracker.Action.IGNORE -> Unit
             ForegroundTracker.Action.JUDGE -> judge(pkg)
@@ -118,8 +159,8 @@ class MumchitAccessibilityService : AccessibilityService() {
             }
             is Decision.Intervene -> {
                 passToast.remove() // 멈칫 화면을 가리지 않게요
-                val id = runtime.record(pkg, Outcome.PENDING, decision.method)
-                showIntervention(pkg, InterventionActivity.intent(this, pkg, id, decision.method, timeUp = false))
+                val attempt = runtime.beginIntervention(pkg, decision.method)
+                showIntervention(pkg, InterventionActivity.intent(this, pkg, attempt.id, attempt.method, timeUp = false))
             }
         }
     }
@@ -167,13 +208,21 @@ class MumchitAccessibilityService : AccessibilityService() {
     fun onOpened(pkg: String) = tracker.onOpenedByUser(pkg, passUntil = null)
 
     fun onInterventionShown(pkg: String) = tracker.onInterventionShown(pkg)
-    fun onInterventionHidden(pkg: String) = tracker.onInterventionHidden(pkg)
+    fun onInterventionHidden(pkg: String) {
+        runtime.onInterventionHidden(pkg)
+        tracker.onInterventionHidden(pkg, SystemClock.elapsedRealtime())
+        main.postDelayed({ if (tracker.stillInFront(pkg) && usable()) onForeground(pkg) }, ForegroundTracker.LEAVING_MS)
+    }
+
+    /** 그만두고 홈으로 갈 때 멈칫 화면이 불러요. */
+    fun onGoingHome(pkg: String) = tracker.onGoingHome(pkg)
 
     override fun onInterrupt() = Unit
 
     companion object {
         @Volatile var instance: MumchitAccessibilityService? = null
             private set
+        private const val SKIPPED_CHECK_MS = 700L
         /** 시스템 UI와 설정은 제한 앱이 될 수 없어요. 런처는 앱 목록에서 고를 수 없게 막아요. */
         private val ignored = setOf("com.android.systemui", "com.android.settings")
 

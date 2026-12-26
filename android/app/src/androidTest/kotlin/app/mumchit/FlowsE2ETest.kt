@@ -151,6 +151,34 @@ class FlowsE2ETest {
 
     private fun back() { device.pressBack(); device.waitForIdle(); Thread.sleep(600) }
 
+    /**
+     * 칸에 [text]까지 쓰고 화면에 반영될 때까지 기다려요. 한 글자가 반영되기 전에 다음 글자를 넣으면
+     * 앱이 붙여넣기로 보고 그 뒤를 모두 받지 않아요.
+     */
+    private fun typeUpTo(field: BySelector, text: String) {
+        repeat(3) {
+            runCatching { find(field, "쓰는 칸").text = text } // 화면이 바뀌는 중이면 찾은 칸이 사라질 수 있어요
+            val end = System.currentTimeMillis() + 2_000
+            while (System.currentTimeMillis() < end) {
+                if (runCatching { device.findObject(field)?.text }.getOrNull() == text) return
+                Thread.sleep(50)
+            }
+        }
+        throw AssertionError("'$text'까지 쓰지 못했어요\n--- 지금 화면 ---\n${screen()}")
+    }
+
+    /**
+     * [title]이 있는 화면에서 뒤로 가요. 막 켜진 에뮬레이터에서는 홈 앱의 "응답 없음" 창이 뒤로 가기를 가로채기도 해요.
+     * 그 창을 닫고, 화면이 그대로면 다시 눌러요.
+     */
+    private fun backFrom(title: String) {
+        repeat(3) {
+            dismissSystemDialogs()
+            back()
+            if (device.wait(Until.gone(By.textContains(title)), 3_000) == true) return
+        }
+    }
+
     /** 창 목록에서 그냥 열림 알림 창 부분. 없으면 빈 글이에요. */
     private fun passToastWindow(): String = shell("dumpsys window windows").split(Regex("(?m)^  Window #"))
         .firstOrNull { "MumchitPassToast" in it.lineSequence().first() }.orEmpty()
@@ -197,7 +225,7 @@ class FlowsE2ETest {
         tap(s(Eng.string.open_anyway))
         waitText(s(Eng.string.typing_title))
         shot("typing")
-        back()
+        backFrom(s(Eng.string.typing_title))
         waitText(s(Onb.string.done_title))
         shot("onboarding_done")
         tap(s(Onb.string.start))                       // Done
@@ -404,10 +432,10 @@ class FlowsE2ETest {
         tap(s(Set.string.reset))
         waitText(s(Set.string.reset_q))
         val field = By.clazz("android.widget.EditText")
-        for (i in 1 until phrase.length) find(field, "확인 문구 칸").text = phrase.take(i)
+        for (i in 1 until phrase.length) typeUpTo(field, phrase.take(i))
         tap(s(Set.string.reset_confirm))
         assertTrue("다 쓰기 전에는 지워지지 않아야 해요", records() > 0)
-        find(field, "확인 문구 칸").text = phrase
+        typeUpTo(field, phrase)
         shot("reset_typed")
         tap(s(Set.string.reset_confirm))
         waitText(s(Set.string.reset))

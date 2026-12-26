@@ -51,6 +51,7 @@ class EngineRuntime private constructor(private val appContext: Context) {
     private var countsDay: String? = null
     private val counts = HashMap<Pair<String, Outcome>, Int>()
     private var session = SnapshotState.Session()
+    private val repeat = RepeatGuard()
 
     init {
         db.restrictedApps().observeAll().onEach { list -> apps.value = list.associateBy { it.pkg } }.launchIn(scope)
@@ -87,7 +88,10 @@ class EngineRuntime private constructor(private val appContext: Context) {
     }
 
     /** 기록을 바꾼 뒤(백업 불러오기, 초기화) 오늘 숫자를 다시 읽게 해요. */
-    suspend fun invalidateCounts() = mutex.withLock { countsDay = null }
+    suspend fun invalidateCounts() = mutex.withLock {
+        countsDay = null
+        repeat.clear()
+    }
 
     suspend fun decideFor(pkg: String): Decision = mutex.withLock {
         ensureCounts()
@@ -110,7 +114,18 @@ class EngineRuntime private constructor(private val appContext: Context) {
     }
 
     /** 결과가 바로 정해지는 시도(그냥 열기, 시간대 밖 등)를 기록해요. */
-    suspend fun record(pkg: String, outcome: Outcome, method: Method? = null): String = mutex.withLock {
+    suspend fun record(pkg: String, outcome: Outcome, method: Method? = null): String = mutex.withLock { insert(pkg, outcome, method) }
+
+    /** 멈칫 화면을 띄울 시도. 고르지 않은 화면이 곧바로 다시 뜨는 것이면 새로 세지 않고 그 시도를 이어 가요. */
+    suspend fun beginIntervention(pkg: String, method: Method): RepeatGuard.Attempt = mutex.withLock {
+        val now = SystemClock.elapsedRealtime()
+        repeat.resume(pkg, now)?.also { app.mumchit.core.data.DiagLog.add(appContext, "$pkg same attempt") }
+            ?: RepeatGuard.Attempt(insert(pkg, Outcome.PENDING, method), pkg, method).also { repeat.onRecorded(it, now) }
+    }
+
+    fun onInterventionHidden(pkg: String) = repeat.onHidden(pkg, SystemClock.elapsedRealtime())
+
+    private suspend fun insert(pkg: String, outcome: Outcome, method: Method?): String {
         val key = ensureCounts()
         val id = UUID.randomUUID().toString()
         db.attempts().insert(
@@ -118,14 +133,21 @@ class EngineRuntime private constructor(private val appContext: Context) {
                 outcome = outcome.name, method = method?.name),
         )
         counts[pkg to outcome] = (counts[pkg to outcome] ?: 0) + 1
-        id
+        return id
     }
 
-    /** 멈칫 화면의 결과로 PENDING 시도를 고쳐요. */
+    /** 멈칫 화면의 결과로 시도를 고쳐요. 나갔다가 이어 간 시도는 LEFT에서 고른 결과로 바뀌어요. */
     suspend fun finish(id: String, pkg: String, outcome: Outcome, durationMs: Long) = mutex.withLock {
-        ensureCounts()
+        val key = ensureCounts()
+        val before = db.attempts().byId(id) ?: return@withLock
+        repeat.onFinished(id, outcome, SystemClock.elapsedRealtime())
+        // 늦게 끝난 화면의 "나감"이 이미 고른 결과를 덮지 않게 해요.
+        if (outcome == Outcome.LEFT && before.outcome != Outcome.PENDING.name) return@withLock
         db.attempts().finish(id, outcome.name, durationMs)
-        counts[pkg to Outcome.PENDING] = ((counts[pkg to Outcome.PENDING] ?: 1) - 1).coerceAtLeast(0)
+        // 하루 시작 시간을 넘겨서 고른 시도는 어제 기록이라 오늘 숫자를 바꾸지 않아요.
+        if (before.dayKey != key) return@withLock
+        val old = pkg to Outcome.valueOf(before.outcome)
+        counts[old] = ((counts[old] ?: 1) - 1).coerceAtLeast(0)
         counts[pkg to outcome] = (counts[pkg to outcome] ?: 0) + 1
     }
 
