@@ -98,7 +98,7 @@ class MainActivity : ComponentActivity() {
         Billing.get(this).restore()
         // 언어를 바꾸면 이 화면을 새로 만들어요. 알림 이름과 서버에 둔 언어도 이때 맞춰요.
         Push.createChannels(applicationContext)
-        lifecycleScope.launch { runCatching { AccountRepository.get(this@MainActivity).syncLanguage() } }
+        lifecycleScope.launch { runCatching { AccountRepository.get(this@MainActivity).syncLocale() } }
         setContent { MumchitTheme { MumchitRoot(inviteSignal.intValue) } }
     }
 

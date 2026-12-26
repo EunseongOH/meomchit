@@ -32,7 +32,9 @@ class MumchitAccessibilityService : AccessibilityService() {
 
     private val screen = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            if (intent.action == Intent.ACTION_SCREEN_OFF) tracker.onScreenOff() else judgeSkippedLater()
+            if (intent.action == Intent.ACTION_SCREEN_OFF) return tracker.onScreenOff()
+            keyboards = readKeyboards() // 그사이 새 키보드를 설치했을 수 있어요
+            judgeSkippedLater()
         }
     }
 
@@ -55,13 +57,15 @@ class MumchitAccessibilityService : AccessibilityService() {
             addAction(Intent.ACTION_SCREEN_ON)
             addAction(Intent.ACTION_USER_PRESENT) // 잠금을 풀었을 때
         }, ContextCompat.RECEIVER_NOT_EXPORTED)
-        keyboards = runCatching {
-            getSystemService(android.view.inputmethod.InputMethodManager::class.java)
-                .enabledInputMethodList.map { it.packageName }.toSet()
-        }.getOrDefault(emptySet())
+        keyboards = readKeyboards()
         app.mumchit.core.data.DiagLog.add(this, "service connected")
         PermissionWatch.onAccessibilityConnected(this)
     }
+
+    private fun readKeyboards(): Set<String> = runCatching {
+        getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+            .enabledInputMethodList.map { it.packageName }.toSet()
+    }.getOrDefault(keyboards)
 
     override fun onUnbind(intent: Intent?): Boolean {
         app.mumchit.core.data.DiagLog.add(this, "service unbind")
