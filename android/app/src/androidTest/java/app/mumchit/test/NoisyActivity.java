@@ -6,6 +6,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
 import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityManager;
 
 /**
  * 가려져 있어도 화면이 바뀌었다는 신호를 계속 보내는 앱. Instagram처럼 화면 조각을 자주 바꾸는 앱을 흉내 내요.
@@ -15,7 +16,7 @@ public class NoisyActivity extends Activity {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable noise = new Runnable() {
         @Override public void run() {
-            getWindow().getDecorView().sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED);
+            signal();
             handler.postDelayed(this, 400);
         }
     };
@@ -24,6 +25,21 @@ public class NoisyActivity extends Activity {
         super.onCreate(state);
         setContentView(new View(this));
         handler.post(noise);
+    }
+
+    /** 멈칫 화면이 사라지면 꺼진 화면에서도 잠시 앞으로 나와요. 그때마다 신호를 보내요. */
+    @Override protected void onResume() {
+        super.onResume();
+        signal();
+    }
+
+    private void signal() {
+        AccessibilityManager manager = getSystemService(AccessibilityManager.class);
+        if (!manager.isEnabled()) return;
+        AccessibilityEvent event = AccessibilityEvent.obtain(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED);
+        event.setPackageName(getPackageName());
+        event.setClassName(getClass().getName());
+        manager.sendAccessibilityEvent(event);
     }
 
     @Override protected void onDestroy() {
