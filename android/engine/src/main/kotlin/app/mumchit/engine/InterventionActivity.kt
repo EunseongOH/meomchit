@@ -170,7 +170,10 @@ class InterventionActivity : ComponentActivity() {
 
     private fun goHome() {
         // 접근성의 performGlobalAction 대신 홈 화면 인텐트로 제한 앱을 가려요.
-        if (!preview) startActivity(MumchitAccessibilityService.homeIntent())
+        if (!preview) {
+            MumchitAccessibilityService.instance?.onGoingHome(pkg)
+            startActivity(MumchitAccessibilityService.homeIntent())
+        }
         finish()
     }
 

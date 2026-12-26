@@ -75,9 +75,10 @@ class RepeatE2ETest {
         assertEquals("한 번 열었어요\n${DiagLog.report(ctx)}", 1, attempts().size - before)
         assertNotNull("멈칫 화면이 그대로 있어요", device.findObject(giveUp))
         // 고른 결과는 그 시도에 한 번만 남아요.
+        shell("am broadcast -a $NOISY.QUIET")
         device.findObject(giveUp).click()
-        Thread.sleep(4_000)
-        assertEquals(listOf("GAVE_UP"), attempts().sortedBy { it.startedAt }.drop(before).map { it.outcome })
+        Thread.sleep(7_000)
+        assertEquals("그만둔 뒤에 새로 세지 않아요\n${DiagLog.report(ctx)}\n[맨 위 화면]\n${top()}", listOf("GAVE_UP"), attempts().sortedBy { it.startedAt }.drop(before).map { it.outcome })
         val today = runBlocking { EngineRuntime.get(ctx).today(NOISY) }
         assertEquals("화면에 쓰는 숫자와 기록이 같아요", attempts().size, today.attempts)
     }

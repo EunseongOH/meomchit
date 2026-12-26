@@ -210,8 +210,12 @@ class MumchitAccessibilityService : AccessibilityService() {
     fun onInterventionShown(pkg: String) = tracker.onInterventionShown(pkg)
     fun onInterventionHidden(pkg: String) {
         runtime.onInterventionHidden(pkg)
-        tracker.onInterventionHidden(pkg)
+        tracker.onInterventionHidden(pkg, SystemClock.elapsedRealtime())
+        main.postDelayed({ if (tracker.stillInFront(pkg) && usable()) onForeground(pkg) }, ForegroundTracker.LEAVING_MS)
     }
+
+    /** 그만두고 홈으로 갈 때 멈칫 화면이 불러요. */
+    fun onGoingHome(pkg: String) = tracker.onGoingHome(pkg)
 
     override fun onInterrupt() = Unit
 
