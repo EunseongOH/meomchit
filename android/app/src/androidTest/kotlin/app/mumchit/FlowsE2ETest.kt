@@ -151,6 +151,18 @@ class FlowsE2ETest {
 
     private fun back() { device.pressBack(); device.waitForIdle(); Thread.sleep(600) }
 
+    /**
+     * [title]이 있는 화면에서 뒤로 가요. 막 켜진 에뮬레이터에서는 홈 앱의 "응답 없음" 창이 뒤로 가기를 가로채기도 해요.
+     * 그 창을 닫고, 화면이 그대로면 다시 눌러요.
+     */
+    private fun backFrom(title: String) {
+        repeat(3) {
+            dismissSystemDialogs()
+            back()
+            if (device.wait(Until.gone(By.textContains(title)), 3_000) == true) return
+        }
+    }
+
     /** 창 목록에서 그냥 열림 알림 창 부분. 없으면 빈 글이에요. */
     private fun passToastWindow(): String = shell("dumpsys window windows").split(Regex("(?m)^  Window #"))
         .firstOrNull { "MumchitPassToast" in it.lineSequence().first() }.orEmpty()
@@ -197,7 +209,7 @@ class FlowsE2ETest {
         tap(s(Eng.string.open_anyway))
         waitText(s(Eng.string.typing_title))
         shot("typing")
-        back()
+        backFrom(s(Eng.string.typing_title))
         waitText(s(Onb.string.done_title))
         shot("onboarding_done")
         tap(s(Onb.string.start))                       // Done
