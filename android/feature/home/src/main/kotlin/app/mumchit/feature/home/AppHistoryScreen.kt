@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.mumchit.core.data.AppLanguage
 import app.mumchit.core.data.AttemptEntity
 import app.mumchit.core.data.EntitlementRepository
@@ -55,9 +56,10 @@ fun AppHistoryScreen(pkg: String, onBack: () -> Unit, onPlus: () -> Unit) {
     val runtime = remember { EngineRuntime.get(context) }
     val app by db.restrictedApps().observe(pkg).collectAsState(initial = null)
     val days = remember { EntitlementRepository.get(context).gate().limitOf(Feature.HISTORY_DAYS) }
-    val today = LocalDate.parse(runtime.todayKey())
+    val dayKey by runtime.todayKeys.collectAsStateWithLifecycle(runtime.todayKey())
+    val today = LocalDate.parse(dayKey)
     val from = days?.let { today.minus(DatePeriod(days = it - 1)).toString() } ?: "0000-01-01"
-    val attempts by produceState(emptyList<AttemptEntity>(), pkg, from) {
+    val attempts by produceState(emptyList<AttemptEntity>(), pkg, from, dayKey) {
         value = db.attempts().forApp(pkg, from, today.toString()).filter { it.outcome != "PENDING" }.sortedByDescending { it.startedAt }
     }
     val locked by produceState(false, pkg, from) {

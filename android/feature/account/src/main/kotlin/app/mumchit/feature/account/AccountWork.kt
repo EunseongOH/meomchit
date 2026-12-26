@@ -96,7 +96,12 @@ object Exports {
 class DayCountWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val repo = AccountRepository.get(applicationContext)
-        if (!repo.isLoggedIn || repo.otherDevice.first()) return Result.success()
+        if (!repo.isLoggedIn) return Result.success()
+        // 물러난 기기로 잘못 표시됐을 수 있어서 서버에 다시 물어봐요. 기록 기기가 맞으면 표시가 지워져요.
+        if (repo.otherDevice.first()) {
+            runCatching { repo.heartbeat(AccessibilityStatus.isEnabled(applicationContext)) }
+            if (repo.otherDevice.first()) return Result.success()
+        }
         val upload = runCatching { app.mumchit.core.account.ChallengeRepository.get(applicationContext).uploadDayCounts() }
         // 도전 중이거나 시작을 기다리는 중이면 15분마다 살아 있음 신호를 보내요. 서버는 2시간 조용하면 꺼진 것으로 봐요.
         val inChallenge = SettingsStore(applicationContext).settings.first().challengeApps.isNotEmpty()

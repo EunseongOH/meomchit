@@ -66,15 +66,24 @@ class PushService : FirebaseMessagingService() {
         val data = message.data
         val type = data["type"] ?: return
         when (type) {
-            "other_device_login" -> scope.launch { AccountRepository.get(applicationContext).markOtherDevice() }
+            "other_device_login" -> {
+                // 방금 로그인한 이 휴대폰에도 같은 알림이 와요. 물러난 휴대폰에서만 알려요.
+                scope.launch { if (AccountRepository.get(applicationContext).markOtherDevice(data["device_id"])) showPush(type, data) }
+                return
+            }
             // 허락 결과와 도전 상태는 바로 새로 받아서 엔진이 알게 해요.
             "unlock_approved", "unlock_denied", "challenge_started", "challenge_scheduled", "challenge_result", "challenge_void" ->
                 WorkManager.getInstance(applicationContext).enqueue(OneTimeWorkRequestBuilder<DayCountWorker>().build())
         }
-        PushText.build(applicationContext, type, data)?.let { (channel, title, body) -> show(channel, title, body) }
+        showPush(type, data)
     }
 
-    private fun show(channel: String, title: String, body: String) {
+    private fun showPush(type: String, data: Map<String, String>) {
+        PushText.build(applicationContext, type, data)?.let { (channel, title, body) -> show(channel, title, body, data["notify_id"]) }
+    }
+
+    /** 서버가 같은 알림([notifyId])을 다시 보내면 새로 쌓지 않고 그 자리를 바꿔요. */
+    private fun show(channel: String, title: String, body: String, notifyId: String?) {
         if (!NotificationManagerCompat.from(this).areNotificationsEnabled()) return
         val launch = packageManager.getLaunchIntentForPackage(packageName)?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) ?: return
         val pi = PendingIntent.getActivity(this, 0, launch, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
@@ -83,10 +92,11 @@ class PushService : FirebaseMessagingService() {
             .setContentTitle(title)
             .setContentText(body)
             .setAutoCancel(true)
+            .setOnlyAlertOnce(true)
             .setContentIntent(pi)
             .build()
         try {
-            NotificationManagerCompat.from(this).notify(System.currentTimeMillis().toInt(), n)
+            NotificationManagerCompat.from(this).notify(notifyId, if (notifyId == null) System.currentTimeMillis().toInt() else 0, n)
         } catch (_: SecurityException) {
             // 알림 권한이 없으면 홈 상단에 받은 요청을 보여줘요(개발 스펙 8.3).
         }
