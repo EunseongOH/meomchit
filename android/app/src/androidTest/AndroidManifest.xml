@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- RepeatE2ETest가 여는 가짜 앱. 테스트 APK에만 들어가요. -->
+    <application>
+        <activity
+            android:name="app.mumchit.test.NoisyActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar" />
+        <!-- 멈칫 화면 위에 잠시 떴다 사라지는 다른 앱의 창 -->
+        <activity
+            android:name="app.mumchit.test.PeekActivity"
+            android:exported="true"
+            android:taskAffinity="app.mumchit.test.peek"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+    </application>
+</manifest>
