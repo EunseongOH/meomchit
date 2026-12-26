@@ -118,8 +118,8 @@ class MumchitAccessibilityService : AccessibilityService() {
             }
             is Decision.Intervene -> {
                 passToast.remove() // 멈칫 화면을 가리지 않게요
-                val id = runtime.record(pkg, Outcome.PENDING, decision.method)
-                showIntervention(pkg, InterventionActivity.intent(this, pkg, id, decision.method, timeUp = false))
+                val attempt = runtime.beginIntervention(pkg, decision.method)
+                showIntervention(pkg, InterventionActivity.intent(this, pkg, attempt.id, attempt.method, timeUp = false))
             }
         }
     }

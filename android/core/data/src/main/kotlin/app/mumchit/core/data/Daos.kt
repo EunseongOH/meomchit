@@ -71,6 +71,9 @@ interface AttemptDao {
     @Query("UPDATE attempt SET outcome = :outcome, durationMs = :durationMs WHERE id = :id")
     suspend fun finish(id: String, outcome: String, durationMs: Long?)
 
+    @Query("SELECT * FROM attempt WHERE id = :id")
+    suspend fun byId(id: String): AttemptEntity?
+
     @Query("UPDATE attempt SET emergencyReason = :reason WHERE id = :id")
     suspend fun setEmergencyReason(id: String, reason: String)
 
