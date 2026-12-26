@@ -127,7 +127,12 @@ fun UnlockCards(challenge: Challenge, myId: String, refreshKey: Int, onRequest: 
     var error by remember { mutableStateOf<String?>(null) }
     val offline = stringResource(R.string.offline)
     val closed = stringResource(R.string.err_closed)
-    LaunchedEffect(refreshKey, reload) { runCatching { repo.unlockRequests() }.onSuccess { list = it } }
+    // 답을 보낸 뒤 목록을 새로 받을 때까지 버튼을 막아요. 두 번 누르면 이미 끝난 요청이라는 오류가 나와요.
+    var answering by remember { mutableStateOf(false) }
+    LaunchedEffect(refreshKey, reload) {
+        runCatching { repo.unlockRequests() }.onSuccess { list = it }
+        answering = false
+    }
     val names = challenge.members.associate { it.userId to it.nickname }
     val now = System.currentTimeMillis()
     val here = list.filter { it.challengeId == challenge.id }
@@ -149,13 +154,15 @@ fun UnlockCards(challenge: Challenge, myId: String, refreshKey: Int, onRequest: 
                     // 거절 문구가 더 길어서 자리를 더 줘요.
                     Box(Modifier.weight(0.6f)) {
                         UiButton(stringResource(R.string.deny), {
-                            scope.launch { runCatching { repo.vote(r.id, false) }.onSuccess { reload++ }.onFailure { error = if ((it as? ApiException)?.code == "REQUEST_CLOSED") closed else offline } }
-                        }, variant = ButtonVariant.WEAK)
+                            answering = true
+                            scope.launch { runCatching { repo.vote(r.id, false) }.onSuccess { reload++ }.onFailure { answering = false; error = if ((it as? ApiException)?.code == "REQUEST_CLOSED") closed else offline } }
+                        }, variant = ButtonVariant.WEAK, enabled = !answering)
                     }
                     Box(Modifier.weight(0.4f)) {
                         UiButton(stringResource(R.string.approve), {
-                            scope.launch { runCatching { repo.vote(r.id, true) }.onSuccess { reload++ }.onFailure { error = if ((it as? ApiException)?.code == "REQUEST_CLOSED") closed else offline } }
-                        })
+                            answering = true
+                            scope.launch { runCatching { repo.vote(r.id, true) }.onSuccess { reload++ }.onFailure { answering = false; error = if ((it as? ApiException)?.code == "REQUEST_CLOSED") closed else offline } }
+                        }, enabled = !answering)
                     }
                 }
             }

@@ -71,6 +71,10 @@ interface AttemptDao {
     @Query("UPDATE attempt SET outcome = :outcome, durationMs = :durationMs WHERE id = :id")
     suspend fun finish(id: String, outcome: String, durationMs: Long?)
 
+    /** 멈칫 화면이 떠 있는 채로 앱이 꺼지면 결과가 정해지지 않은 시도가 남아요. 나간 것으로 정리해요. */
+    @Query("UPDATE attempt SET outcome = 'LEFT' WHERE outcome = 'PENDING'")
+    suspend fun closePending()
+
     @Query("SELECT * FROM attempt WHERE id = :id")
     suspend fun byId(id: String): AttemptEntity?
 

@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.mumchit.core.data.MumchitDatabase
 import app.mumchit.core.data.Settings
 import app.mumchit.core.data.SettingsStore
@@ -78,7 +79,7 @@ fun HomeScreen(
     val store = remember { SettingsStore(context) }
     val settings by store.settings.collectAsState(initial = Settings())
     val apps by db.restrictedApps().observeAll().collectAsState(initial = emptyList())
-    val dayKey = runtime.todayKey()
+    val dayKey by runtime.todayKeys.collectAsStateWithLifecycle(runtime.todayKey())
     val attempts by remember(dayKey) { db.attempts().observeDay(dayKey) }.collectAsState(initial = emptyList())
     var accessibilityOn by remember { mutableStateOf(AccessibilityStatus.isEnabled(context)) }
     var stuck by remember { mutableStateOf(false) }

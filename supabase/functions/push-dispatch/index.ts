@@ -15,7 +15,7 @@ Deno.serve(async (req) => {
     const failed: number[] = [];
     let sent = 0;
     for (const row of (data ?? []) as Row[]) {
-      const payload: Record<string, string> = { type: row.type };
+      const payload: Record<string, string> = { type: row.type, notify_id: String(row.id) }; // 같은 알림이 두 번 가도 앱이 하나로 보여줘요
       for (const [k, v] of Object.entries(row.payload ?? {})) if (v !== null && v !== undefined) payload[k] = String(v);
       if (row.actor_nickname) payload.actor_nickname = row.actor_nickname;
       try {

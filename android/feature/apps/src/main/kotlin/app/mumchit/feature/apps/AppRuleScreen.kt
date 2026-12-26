@@ -32,6 +32,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.mumchit.core.data.MumchitDatabase
 import app.mumchit.core.data.RestrictedAppEntity
 import app.mumchit.core.data.RuleDiff
@@ -89,7 +90,8 @@ fun AppRuleScreen(pkg: String, onBack: () -> Unit, onWindows: () -> Unit, onRemo
     }
     val saved by db.restrictedApps().observe(pkg).collectAsState(initial = null)
     val windows by db.timeWindows().observeFor(pkg).collectAsState(initial = emptyList())
-    val attempts by remember { db.attempts().observeDay(runtime.todayKey()) }.collectAsState(initial = emptyList())
+    val dayKey by runtime.todayKeys.collectAsStateWithLifecycle(runtime.todayKey())
+    val attempts by remember(dayKey) { db.attempts().observeDay(dayKey) }.collectAsState(initial = emptyList())
     val apps by db.restrictedApps().observeAll().collectAsState(initial = emptyList())
     val mine by db.sentences().observeAll().collectAsState(initial = emptyList())
     val packs = SentencePackId.enabled(settings.sentencePacks, apps, AppLanguage.of(context))

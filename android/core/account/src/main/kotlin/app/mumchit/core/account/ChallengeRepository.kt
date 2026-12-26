@@ -147,7 +147,7 @@ class ChallengeRepository private constructor(private val context: Context) {
 
     /** 최근 도전(끝난 것 포함 30일) */
     suspend fun list(): List<Challenge> {
-        runCatching { account.syncLanguage() }
+        runCatching { account.syncLocale() }
         val sb = account.requireSupabase()
         val rows = sb.from("challenges").select().decodeList<ChallengeRow>()
         if (rows.isEmpty()) {
@@ -296,7 +296,7 @@ class ChallengeRepository private constructor(private val context: Context) {
 
     /**
      * 도전 앱의 하루 연 횟수 올리기(8.2). 오늘과 지난 날을 모두 다시 올려서 늦게 온 값도 맞춰요.
-     * 같은 날은 서버가 마지막 값으로 덮어써요.
+     * 같은 날은 서버가 가장 큰 값을 남겨요. 기록을 초기화해도 올린 횟수는 줄지 않아요.
      */
     suspend fun uploadDayCounts() {
         val me = myId() ?: return
@@ -311,23 +311,26 @@ class ChallengeRepository private constructor(private val context: Context) {
             val last = minOf(today, first.plus(DatePeriod(days = c.days - 1)))
             if (last < first) return@forEach
             val attempts = db.attempts().forApp(app, first.toString(), last.toString())
-            var d = first
-            while (d <= last) {
-                val key = d.toString()
-                val opens = attempts.count { it.dayKey == key && it.outcome in Outcomes.OPENED }
+            val opens = attempts.filter { it.outcome in Outcomes.OPENED }.groupingBy { it.dayKey }.eachCount()
+            DayCounts.toUpload(first, last, installedDay(), opens).forEach { (day, n) ->
                 runCatching {
                     account.invoke("day-count", buildJsonObject {
-                        put("challenge_id", c.id); put("day_key", key); put("opens", opens); put("device_id", device)
+                        put("challenge_id", c.id); put("day_key", day.toString()); put("opens", n); put("device_id", device)
                     })
                 }
-                d = d.plus(DatePeriod(days = 1))
             }
         }
     }
 
-    private suspend fun today(): LocalDate {
+    private suspend fun today(): LocalDate = dayOf(Clock.System.now())
+
+    /** 이 휴대폰에 멈칫을 설치한 날 */
+    private suspend fun installedDay(): LocalDate =
+        dayOf(Instant.fromEpochMilliseconds(context.packageManager.getPackageInfo(context.packageName, 0).firstInstallTime))
+
+    private suspend fun dayOf(at: Instant): LocalDate {
         val s = store.settings.first()
-        return dayKey(Clock.System.now(), TimeZone.of(s.zoneId), s.dayStartMin)
+        return dayKey(at, TimeZone.of(s.zoneId), s.dayStartMin)
     }
 
     companion object {

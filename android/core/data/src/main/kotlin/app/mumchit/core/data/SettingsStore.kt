@@ -16,7 +16,6 @@ import kotlinx.serialization.json.Json
 data class Settings(
     /** 하루 시작 시간(분). 기본 오전 4시 */
     val dayStartMin: Int = 240,
-    val zoneId: String = java.util.TimeZone.getDefault().id,
     val onboardingDone: Boolean = false,
     /** 급한 일 바로 열기 하루 횟수. 0이면 쓰지 않기 */
     val emergencyPerDay: Int = 2,
@@ -29,7 +28,10 @@ data class Settings(
     val unlockGrants: Map<String, Long> = emptyMap(),
     /** 켜둔 문장 모음. 문장 탭에서 아직 고르지 않았으면 null이에요(SentencePackId.enabled로 읽어요). */
     val sentencePacks: Set<String>? = null,
-)
+) {
+    /** 휴대폰의 지금 시간대. 여행하면 바뀌니까 담아 두지 않고 쓸 때마다 읽어요. */
+    val zoneId: String get() = java.util.TimeZone.getDefault().id
+}
 
 /**
  * 잠시 쉬기. 벽시계와 부팅 후 경과 시간을 함께 저장해서, 시계를 바꿔도 늘어나지 않게 해요(개발 스펙 4.4).

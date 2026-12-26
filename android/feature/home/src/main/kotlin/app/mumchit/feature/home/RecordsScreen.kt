@@ -30,6 +30,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.mumchit.core.data.MumchitDatabase
 import app.mumchit.core.design.Gap
 import app.mumchit.core.design.MumchitColors
@@ -72,7 +73,8 @@ private fun SoloRecords(onApp: (String) -> Unit) {
     val context = LocalContext.current
     val db = remember { MumchitDatabase.get(context) }
     val runtime = remember { EngineRuntime.get(context) }
-    val today = LocalDate.parse(runtime.todayKey())
+    val dayKey by runtime.todayKeys.collectAsStateWithLifecycle(runtime.todayKey())
+    val today = LocalDate.parse(dayKey)
     val days = remember(today) { (6 downTo 0).map { today.minus(DatePeriod(days = it)) } }
     val attempts by remember(today) { db.attempts().observeRange(days.first().toString(), today.toString()) }.collectAsState(initial = emptyList())
     val apps by db.restrictedApps().observeAll().collectAsState(initial = emptyList())

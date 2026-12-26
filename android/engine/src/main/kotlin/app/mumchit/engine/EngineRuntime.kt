@@ -12,16 +12,25 @@ import app.mumchit.core.model.TimeWindow
 import app.mumchit.core.data.Settings
 import app.mumchit.core.data.SettingsStore
 import app.mumchit.core.model.dayKey
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Clock
 import kotlinx.datetime.TimeZone
 import java.util.UUID
@@ -30,6 +39,7 @@ import java.util.UUID
  * 엔진의 상태를 들고 있는 곳. 네트워크를 부르지 않아요.
  * 접근성 서비스와 멈칫 화면이 같은 인스턴스를 써요.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class EngineRuntime private constructor(private val appContext: Context) {
 
     private val db = MumchitDatabase.get(appContext)
@@ -53,10 +63,14 @@ class EngineRuntime private constructor(private val appContext: Context) {
     private var session = SnapshotState.Session()
     private val repeat = RepeatGuard()
 
+    /** 저장된 앱 목록, 시간대, 설정을 처음 읽었는지. 프로세스가 막 켜졌을 때 기본값으로 판정하지 않게 기다려요. */
+    private val loading = List(3) { CompletableDeferred<Unit>() }
+    private var prepared = false
+
     init {
-        db.restrictedApps().observeAll().onEach { list -> apps.value = list.associateBy { it.pkg } }.launchIn(scope)
-        settingsStore.settings.onEach { settings.value = it }.launchIn(scope)
-        db.timeWindows().observeAll().onEach { list -> windows.value = list.groupBy({ it.pkg }, { it.toModel() }) }.launchIn(scope)
+        db.restrictedApps().observeAll().onEach { list -> apps.value = list.associateBy { it.pkg }; loading[0].complete(Unit) }.launchIn(scope)
+        settingsStore.settings.onEach { settings.value = it; loading[1].complete(Unit) }.launchIn(scope)
+        db.timeWindows().observeAll().onEach { list -> windows.value = list.groupBy({ it.pkg }, { it.toModel() }); loading[2].complete(Unit) }.launchIn(scope)
         db.sentences().observeAll().onEach { sentences.value = it }.launchIn(scope)
         settingsStore.cheers.onEach { cheers.value = it }.launchIn(scope)
         // 멈칫 화면이 뜰 때 파일을 읽느라 늦지 않게 미리 불러 둬요.
@@ -64,6 +78,11 @@ class EngineRuntime private constructor(private val appContext: Context) {
     }
 
     fun now() = Now(wallMs = System.currentTimeMillis(), elapsedMs = SystemClock.elapsedRealtime())
+
+    /** 오늘 날짜 키. 화면을 켜 둔 채로 하루가 바뀌거나 하루 시작 시간을 바꿔도 따라가요. */
+    val todayKeys: Flow<String> = settings.flatMapLatest {
+        flow { while (true) { emit(todayKey()); delay(DAY_CHECK_MS) } }
+    }.distinctUntilChanged()
 
     fun todayKey(): String {
         val s = settings.value
@@ -73,8 +92,17 @@ class EngineRuntime private constructor(private val appContext: Context) {
     fun label(pkg: String): String = apps.value[pkg]?.label ?: pkg
     fun app(pkg: String): RestrictedAppEntity? = apps.value[pkg]
 
+    /** 이 프로세스에서 처음 판정하기 전에 한 번. 읽기가 늦어도 멈칫이 멈추지 않게 기다리는 시간에 끝을 둬요. */
+    private suspend fun prepare() {
+        if (prepared) return
+        withTimeoutOrNull(LOAD_WAIT_MS) { loading.awaitAll() }
+        db.attempts().closePending()
+        prepared = true
+    }
+
     /** 오늘 날짜 키가 바뀌었으면 시도 수를 DB에서 다시 읽어요. 하루 경계에서 되돌리는 작업이 따로 필요 없어요. */
     private suspend fun ensureCounts(): String {
+        prepare()
         val key = todayKey()
         if (countsDay != key) {
             counts.clear()
@@ -232,6 +260,8 @@ class EngineRuntime private constructor(private val appContext: Context) {
     fun launch(block: suspend CoroutineScope.() -> Unit) = scope.launch(block = block)
 
     companion object {
+        private const val LOAD_WAIT_MS = 2_000L
+        private const val DAY_CHECK_MS = 30_000L
         @Volatile private var instance: EngineRuntime? = null
         fun get(context: Context): EngineRuntime =
             instance ?: synchronized(this) {

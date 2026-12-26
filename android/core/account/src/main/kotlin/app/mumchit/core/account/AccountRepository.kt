@@ -101,6 +101,7 @@ class AccountRepository private constructor(private val context: Context) {
     private val fcmKey = stringPreferencesKey("fcm_token")
     private val visibilityKey = stringPreferencesKey("visibility")
     private val sentLangKey = stringPreferencesKey("sent_lang")
+    private val sentTzKey = stringPreferencesKey("sent_tz")
     private val under14Key = booleanPreferencesKey("under14")
     private val guardianIdKey = stringPreferencesKey("guardian_id")
     private val guardianSecretKey = stringPreferencesKey("guardian_secret")
@@ -148,12 +149,18 @@ class AccountRepository private constructor(private val context: Context) {
         if (visibility != null) context.accountStore.edit { it[visibilityKey] = visibility }
     }
 
-    /** 앱 언어가 바뀌었으면 서버에도 알려요. 언어에 따라 주고받을 수 있는 표현이 달라요. */
-    suspend fun syncLanguage() {
+    /**
+     * 앱 언어나 휴대폰 시간대가 바뀌었으면 서버에도 알려요. 언어에 따라 주고받을 수 있는 표현이 다르고,
+     * 시간대에 따라 도전의 하루와 알림 시간이 달라요.
+     */
+    suspend fun syncLocale() {
+        if (!isLoggedIn) return
         val lang = AppLanguage.of(context)
-        if (!isLoggedIn || context.accountStore.data.first()[sentLangKey] == lang) return
-        call("settings-update", buildJsonObject { put("lang", lang) })
-        context.accountStore.edit { it[sentLangKey] = lang }
+        val tz = java.util.TimeZone.getDefault().id
+        val sent = context.accountStore.data.first()
+        if (sent[sentLangKey] == lang && sent[sentTzKey] == tz) return
+        call("settings-update", buildJsonObject { put("lang", lang); put("tz", tz) })
+        context.accountStore.edit { it[sentLangKey] = lang; it[sentTzKey] = tz }
     }
 
     /** 혜택 소식(광고성 알림) 받기. 서버에 남긴 마지막 동의나 철회를 기기에도 둬요. */
@@ -222,6 +229,7 @@ class AccountRepository private constructor(private val context: Context) {
     suspend fun heartbeat(accessibilityOn: Boolean) {
         try {
             call("heartbeat", buildJsonObject { put("device_id", deviceId()); put("accessibility_on", accessibilityOn) })
+            clearOtherDevice()
         } catch (e: ApiException) {
             if (e.code == "NOT_RECORD_DEVICE") context.accountStore.edit { it[otherDeviceKey] = true } else throw e
         }
@@ -400,6 +408,7 @@ class AccountRepository private constructor(private val context: Context) {
             it.remove(marketingKey)
             it.remove(under14Key)
             it.remove(sentLangKey)
+            it.remove(sentTzKey)
         }
     }
 
@@ -432,7 +441,12 @@ class AccountRepository private constructor(private val context: Context) {
         if (isLoggedIn) runCatching { registerDevice() }
     }
 
-    suspend fun markOtherDevice() { context.accountStore.edit { it[otherDeviceKey] = true } }
+    /** 다른 휴대폰에서 로그인했다는 알림은 새 휴대폰에도 와요. 물러난 기기([previous])가 이 기기일 때만 표시해요. */
+    suspend fun markOtherDevice(previous: String?): Boolean {
+        if (previous != null && previous != deviceId()) return false
+        context.accountStore.edit { it[otherDeviceKey] = true }
+        return true
+    }
 
     /** 초대 링크로 앱이 열렸을 때 받은 코드. 로그인과 닉네임을 마친 뒤 보여줘요. */
     val pendingInvite: Flow<String?> = context.accountStore.data.map { it[inviteKey] }
