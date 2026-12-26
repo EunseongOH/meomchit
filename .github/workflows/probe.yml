@@ -6,8 +6,14 @@ jobs:
   device:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: { engine: [old, fixed] }
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - if: matrix.engine == 'old'
+        run: git checkout 1db7728 -- android/engine/src/main android/core/data/src/main && rm android/engine/src/main/kotlin/app/mumchit/engine/RepeatGuard.kt android/engine/src/test/kotlin/app/mumchit/engine/RepeatGuardTest.kt
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
@@ -28,5 +34,5 @@ jobs:
           script: |
             adb install -r app/build/outputs/apk/debug/app-debug.apk
             adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-            adb shell am instrument -w -r -e class app.mumchit.RepeatE2ETest app.mumchit.test/androidx.test.runner.AndroidJUnitRunner | tee instrument.txt
-            grep -q "OK (" instrument.txt
+            for t in peekingWindowDoesNotStartALoop sleepingScreenIsNotCounted; do echo "##### $t"; timeout 100 adb shell am instrument -w -r -e class app.mumchit.RepeatE2ETest#$t app.mumchit.test/androidx.test.runner.AndroidJUnitRunner | tee -a instrument.txt; echo "##### diag"; adb shell run-as app.mumchit cat files/diag.txt; adb shell am force-stop app.mumchit.test; adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; adb shell am force-stop app.mumchit; done
+            test $(grep -c "OK (" instrument.txt) -eq 2

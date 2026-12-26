@@ -33,6 +33,9 @@ class RepeatE2ETest {
         return android.os.ParcelFileDescriptor.AutoCloseInputStream(pfd).use { String(it.readBytes()) }
     }
 
+    private fun top() = shell("dumpsys activity activities").lines()
+        .filter { "ResumedActivity" in it || "KeyguardShowing" in it || "isSleeping" in it || "ActivityRecord{" in it }.take(20).joinToString("\n")
+
     private fun attempts() = runBlocking {
         val today = EngineRuntime.get(ctx).todayKey()
         MumchitDatabase.get(ctx).attempts().forApp(NOISY, today, today)
@@ -86,7 +89,8 @@ class RepeatE2ETest {
         assertEquals("화면이 꺼진 동안은 세지 않아요\n${DiagLog.report(ctx)}", 1, attempts().size - before)
         shell("input keyevent KEYCODE_WAKEUP")
         shell("wm dismiss-keyguard")
-        assertNotNull("다시 켜면 멈칫 화면이 떠요\n${DiagLog.report(ctx)}", device.wait(Until.findObject(giveUp), 10_000))
+        val shown = device.wait(Until.findObject(giveUp), 10_000)
+        assertNotNull("다시 켜면 멈칫 화면이 떠요\n${DiagLog.report(ctx)}\n[맨 위 화면]\n${top()}", shown)
     }
 
     private companion object { const val NOISY = "app.mumchit.test" }
