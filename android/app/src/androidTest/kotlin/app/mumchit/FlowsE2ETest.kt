@@ -202,7 +202,7 @@ class FlowsE2ETest {
         waitText(s(app.mumchit.core.design.R.string.legal_beta))
         Thread.sleep(1_500)
         shot("beta_full")
-        back()
+        backFrom(s(app.mumchit.core.design.R.string.legal_beta))
         tap(s(Onb.string.beta_agree))
         waitText(s(Onb.string.beta_secret))
         tap(s(Onb.string.beta_check))
