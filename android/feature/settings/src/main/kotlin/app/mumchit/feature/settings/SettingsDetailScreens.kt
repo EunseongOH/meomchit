@@ -196,10 +196,11 @@ fun SupportScreen(onBack: () -> Unit, versionName: String) {
     }
 }
 
-/** VersionInfo: 현재 버전과 오픈소스 라이선스. 최신 여부는 Play 스토어에서 확인해요. */
+/** VersionInfo: 현재 버전과 업데이트, 오픈소스 라이선스. 최신인지 알 수 없을 때만 Play 스토어에서 직접 확인하는 줄을 보여줘요. */
 @Composable
 fun VersionInfoScreen(onBack: () -> Unit, versionName: String) {
     val context = LocalContext.current
+    val update = rememberUpdateState()
     val names = stringArrayResource(R.array.oss_names)
     val licenses = stringArrayResource(R.array.oss_licenses)
     Column(Modifier.fillMaxSize()) {
@@ -210,8 +211,21 @@ fun VersionInfoScreen(onBack: () -> Unit, versionName: String) {
                 Text(stringResource(R.string.app_name_mumchit), fontSize = MumchitType.Title2, fontWeight = FontWeight.Bold)
                 Gap(4)
                 Text(stringResource(R.string.version_now, versionName), fontSize = MumchitType.Body2, color = MumchitColors.FgSecondary)
+                when (update) {
+                    UpdateState.AVAILABLE -> {
+                        Gap(12)
+                        Text(stringResource(R.string.update_available), fontSize = MumchitType.Body1, fontWeight = FontWeight.Bold, color = MumchitColors.SkyText)
+                        Gap(16)
+                        UiButton(stringResource(R.string.update_do), { context.openPlayStore() })
+                    }
+                    UpdateState.LATEST -> {
+                        Gap(12)
+                        Text(stringResource(R.string.update_latest), fontSize = MumchitType.Body1, fontWeight = FontWeight.Medium)
+                    }
+                    UpdateState.UNKNOWN -> Unit
+                }
             }
-            UiListRow(stringResource(R.string.version_check), onClick = { context.openUrl("https://play.google.com/store/apps/details?id=${context.packageName}") })
+            if (update == UpdateState.UNKNOWN) UiListRow(stringResource(R.string.version_check), onClick = { context.openPlayStore() })
             UiSectionDivider()
             Text(stringResource(R.string.oss_title), Modifier.padding(horizontal = 16.dp).semantics { heading() },
                 fontSize = MumchitType.Title3, fontWeight = FontWeight.Bold)

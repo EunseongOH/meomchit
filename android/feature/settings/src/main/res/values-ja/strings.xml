@@ -85,6 +85,11 @@
     <string name="support_device_line">Restnote %1$s, %2$s %3$s, Android SDK %4$d</string>
     <string name="version_now">現在のバージョン %1$s</string>
     <string name="version_check">Google Playで最新版を確認する</string>
+    <string name="update_available">新しいバージョンがあります</string>
+    <string name="update_where">Google Playで更新できます</string>
+    <string name="update_short">更新</string>
+    <string name="update_do">Google Playで更新する</string>
+    <string name="update_latest">最新バージョンです</string>
     <string name="oss_title">オープンソースライセンス</string>
     <string name="battery_guide_title">電池の設定</string>
     <string name="battery_guide_heading">スマホがRestnoteを\n止めないようにしましょう</string>
@@ -133,6 +138,7 @@
         <item>supabase-kt</item>
         <item>Firebase Android SDK</item>
         <item>Google Play Billing Library</item>
+        <item>Google Play In-App Updates</item>
         <item>Kakao SDK for Android</item>
         <item>NAVERログインSDK</item>
     </string-array>
@@ -145,6 +151,7 @@
         <item>MIT License</item>
         <item>Apache License 2.0</item>
         <item>Android Software Development Kit License</item>
+        <item>Play Core Software Development Kit Terms of Service</item>
         <item>Apache License 2.0</item>
         <item>Apache License 2.0</item>
     </string-array>

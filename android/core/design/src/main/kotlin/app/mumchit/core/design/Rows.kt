@@ -33,16 +33,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** 설정 목록 한 줄. 오른쪽에 값과 › 가 붙어요. */
+/** 설정 목록 한 줄. 오른쪽에 값과 › 가 붙어요. [highlightDetail]은 새 버전처럼 지금 알아야 할 설명을 눈에 띄게 해요. */
 @Composable
-fun UiListRow(title: String, detail: String? = null, value: String? = null, onClick: (() -> Unit)? = null, titleColor: androidx.compose.ui.graphics.Color = MumchitColors.Fg) {
+fun UiListRow(title: String, detail: String? = null, value: String? = null, onClick: (() -> Unit)? = null, titleColor: androidx.compose.ui.graphics.Color = MumchitColors.Fg, highlightDetail: Boolean = false) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 56.dp).let { if (onClick != null) it.clickable(onClick = onClick) else it }.padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, fontSize = MumchitType.Body1, fontWeight = FontWeight.Medium, color = titleColor)
-            if (detail != null) Text(detail, fontSize = MumchitType.Caption1, color = MumchitColors.FgTertiary)
+            if (detail != null) Text(detail, fontSize = MumchitType.Caption1, fontWeight = if (highlightDetail) FontWeight.Bold else null,
+                color = if (highlightDetail) MumchitColors.SkyText else MumchitColors.FgTertiary)
         }
         if (value != null) Text(value, Modifier.padding(start = 12.dp), fontSize = MumchitType.Body2, color = MumchitColors.FgSecondary)
         if (onClick != null) {
