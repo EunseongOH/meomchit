@@ -15,4 +15,4 @@ Deno.serve(handler("export-request", async ({ userId, admin }) => {
   const { data, error } = await admin.from("export_requests").insert({ user_id: userId }).select("id, status, created_at").single();
   if (error) throw error;
   return data;
-}));
+}, { limit: [20, 3600] }));

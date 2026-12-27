@@ -17,6 +17,8 @@ data class Settings(
     /** 하루 시작 시간(분). 기본 오전 4시 */
     val dayStartMin: Int = 240,
     val onboardingDone: Boolean = false,
+    /** 동의한 베타 테스트 참여 약관의 버전 */
+    val betaAgreed: String? = null,
     /** 급한 일 바로 열기 하루 횟수. 0이면 쓰지 않기 */
     val emergencyPerDay: Int = 2,
     val pause: PauseState? = null,
@@ -91,9 +93,13 @@ private data class CheerList(val items: List<CheerCache> = emptyList())
 private val Context.dataStore by preferencesDataStore(name = "settings")
 private val json = Json { ignoreUnknownKeys = true }
 
+/** 베타 테스트 참여 약관(web/beta) 버전. 본문을 바꾸면 올려요. 그러면 다시 동의를 받아요. */
+const val BETA_TERMS_VERSION = "2026-12-27"
+
 class SettingsStore(private val context: Context) {
     private val dayStartKey = intPreferencesKey("day_start_min")
     private val onboardingDoneKey = booleanPreferencesKey("onboarding_done")
+    private val betaAgreedKey = stringPreferencesKey("beta_agreed")
     private val draftKey = stringPreferencesKey("onboarding_draft")
     private val emergencyKey = intPreferencesKey("emergency_per_day")
     private val pauseKey = stringPreferencesKey("pause")
@@ -139,6 +145,7 @@ class SettingsStore(private val context: Context) {
         Settings(
             dayStartMin = p[dayStartKey] ?: Settings().dayStartMin,
             onboardingDone = p[onboardingDoneKey] ?: false,
+            betaAgreed = p[betaAgreedKey],
             emergencyPerDay = p[emergencyKey] ?: Settings().emergencyPerDay,
             strictMode = p[strictKey] ?: false,
             challengeApps = p[challengeAppsKey] ?: emptySet(),
@@ -149,6 +156,10 @@ class SettingsStore(private val context: Context) {
             pause = p[pauseKey]?.let(PauseState::decode),
             sentencePacks = p[sentencePacksKey],
         )
+    }
+
+    suspend fun agreeBeta() {
+        context.dataStore.edit { it[betaAgreedKey] = BETA_TERMS_VERSION }
     }
 
     suspend fun setDayStart(minutes: Int) {

@@ -418,7 +418,7 @@ function page(t, title, body, status, res) {
   res.setHeader("Referrer-Policy", "no-referrer");
   res.setHeader("X-Frame-Options", "DENY");
   res.setHeader("Content-Security-Policy",
-    `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'self' https://cdn.jsdelivr.net; font-src https://cdn.jsdelivr.net; img-src 'self' data:; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`);
+    `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'self' https://cdn.jsdelivr.net/gh/orioncactus/; font-src https://cdn.jsdelivr.net/gh/orioncactus/; img-src 'self' data:; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`);
   res.status(status).send(`<!DOCTYPE html>
 <html lang="${t.lang}">
 <head>

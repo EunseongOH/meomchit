@@ -115,4 +115,16 @@
     <string name="battery_more">電池の設定が別にある機種ですか？くわしく見る</string>
     <string name="done_body_invited">招待が届いています。見に行きましょう。</string>
     <string name="start_invited">招待を見る</string>
+    <string name="beta_title">ベータテストを始める前に\nご確認ください</string>
+    <string name="beta_sub">公開前のアプリのため、守っていただきたいことがあります。</string>
+    <string name="beta_secret">テストの内容は秘密にしてください</string>
+    <string name="beta_secret_body">まだ公開していない機能や画面を、撮影して投稿したり、ほかの人に伝えたりしないでください。</string>
+    <string name="beta_copy">複製や解析はしないでください</string>
+    <string name="beta_copy_body">Restnoteの複製やリバースエンジニアリング、似たサービスを作るための利用は禁止です。</string>
+    <string name="beta_liable">違反すると責任が生じます</string>
+    <string name="beta_liable_body">テストへの参加が終了し、損害賠償や刑事罰の対象になることがあります。</string>
+    <string name="beta_full">規約の全文を見る</string>
+    <string name="beta_check">規約を読み、同意します</string>
+    <string name="beta_agree">同意して続ける</string>
+    <string name="beta_note">同意しない場合は、アプリを削除すると参加をやめられます。</string>
 </resources>

@@ -23,6 +23,9 @@ enum class LegalDoc(@StringRes val title: Int, private val file: String) {
     Terms(R.string.legal_terms, "terms"),
     Privacy(R.string.legal_privacy, "privacy"),
 
+    /** 베타 테스트 참여 약관. 테스트 기간에만 보여 줘요. */
+    Beta(R.string.legal_beta, "beta"),
+
     /** 특정상거래법에 따른 판매자 표시. 일본어 화면에만 있어요. */
     Commerce(R.string.legal_commerce, "commerce");
 

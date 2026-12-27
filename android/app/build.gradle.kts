@@ -15,6 +15,8 @@ android {
         // CI가 실행 번호로 올려요. Play는 같은 versionCode를 두 번 받지 않아요.
         versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 1
         versionName = "0.1.0"
+        // 테스트 기간의 빌드예요. 처음 켤 때 베타 테스트 참여 약관에 동의를 받아요. 정식 출시 빌드를 만들기 전에 false로 바꿔요(docs/release.md).
+        buildConfigField("boolean", "BETA", "true")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // 라이브러리의 네이티브 코드가 비정상 종료될 때 Play Console에서 원인을 볼 수 있게 기호 표를 AAB에 넣어요.
         ndk { debugSymbolLevel = "SYMBOL_TABLE" }
@@ -48,7 +50,7 @@ android {
     androidResources { localeFilters += listOf("en", "ko", "ja") }
     // Play는 휴대폰 언어의 문구만 골라 설치해요. 앱에서 다른 언어를 고를 수 있게 세 언어를 모두 넣어요.
     bundle { language { enableSplit = false } }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -68,7 +70,7 @@ abstract class CopyLegalDocs : DefaultTask() {
     fun run() {
         val legal = outputDir.get().asFile.resolve("legal").apply { deleteRecursively(); mkdirs() }
         val web = webDir.get().asFile
-        for (lang in listOf("ko", "en", "ja")) for (name in listOfNotNull("terms", "privacy", "commerce".takeIf { lang == "ja" })) {
+        for (lang in listOf("ko", "en", "ja")) for (name in listOfNotNull("terms", "privacy", "beta", "commerce".takeIf { lang == "ja" })) {
             val out = legal.resolve(lang).apply { mkdirs() }
             val prefix = if (lang == "ko") "" else "/$lang"
             web.resolve("legal.css").copyTo(out.resolve("legal.css"), overwrite = true)
@@ -77,6 +79,7 @@ abstract class CopyLegalDocs : DefaultTask() {
                 .replace("href=\"$prefix/terms/\"", "href=\"terms.html\"")
                 .replace("href=\"$prefix/privacy/\"", "href=\"privacy.html\"")
                 .replace("href=\"$prefix/commerce/\"", "href=\"commerce.html\"")
+                .replace("href=\"/beta/\"", "href=\"../ko/beta.html\"")
                 .replace(Regex("<a class=\"brand\"[^>]*>.*?</a>"), "")
                 .replace(Regex("<nav class=\"links\">.*?</nav>", RegexOption.DOT_MATCHES_ALL), "")
                 .replace("</head>", "<style>main{padding-top:4px} h1{display:none} .meta{margin-top:4px}</style>\n</head>")

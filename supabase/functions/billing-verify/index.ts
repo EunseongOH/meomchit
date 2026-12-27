@@ -13,4 +13,4 @@ Deno.serve(handler("billing-verify", async ({ userId, admin, body }) => {
   });
   sqlError(error, { PURCHASE_INVALID: 422 });
   return { status: sub.status, expires_at: sub.expiresAt, in_trial: sub.inTrial, entitlements: data };
-}));
+}, { limit: [120, 3600] }));

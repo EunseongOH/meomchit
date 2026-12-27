@@ -115,4 +115,16 @@
     <string name="battery_more">Does your phone have its own battery settings? See how</string>
     <string name="done_body_invited">An invitation is waiting for you. Let’s go see it.</string>
     <string name="start_invited">See the invitation</string>
+    <string name="beta_title">Before you join the beta</string>
+    <string name="beta_sub">This version hasn’t been released yet, so we ask you to agree to a few things.</string>
+    <string name="beta_secret">Keep it to yourself</string>
+    <string name="beta_secret_body">Please don’t share screenshots or details of features that aren’t public yet.</string>
+    <string name="beta_copy">Don’t copy it or take it apart</string>
+    <string name="beta_copy_body">Don’t copy or reverse engineer Restnote, or use what you see here to build something similar.</string>
+    <string name="beta_liable">You’re responsible if you break this</string>
+    <string name="beta_liable_body">Your beta access ends, and you may have to pay for the damage or face legal penalties.</string>
+    <string name="beta_full">Read the full agreement</string>
+    <string name="beta_check">I’ve read the agreement and accept it</string>
+    <string name="beta_agree">Agree and continue</string>
+    <string name="beta_note">If you don’t agree, you can leave the beta by deleting the app.</string>
 </resources>

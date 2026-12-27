@@ -6,6 +6,10 @@ on:
     branches: [main]
     paths: ["android/**", ".github/workflows/release.yml"]
   workflow_dispatch:
+# 코드를 읽는 권한만 있으면 돼요.
+permissions:
+  contents: read
+
 jobs:
   bundle:
     runs-on: ubuntu-latest
@@ -29,17 +33,19 @@ jobs:
       HAS_KEY: ${{ secrets.UPLOAD_KEYSTORE_BASE64 != '' }}
       HAS_PLAY: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with:
           distribution: temurin
           java-version: "17"
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
       - run: for i in 1 2 3; do ./gradlew --version && break; sleep 20; done
       - name: 업로드 키 풀기
         if: env.HAS_KEY == 'true'
+        env:
+          UPLOAD_KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
         run: |
-          echo "${{ secrets.UPLOAD_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          echo "$UPLOAD_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
           echo "MUMCHIT_KEYSTORE_PATH=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
       - name: AAB 만들기
         env:
@@ -58,17 +64,17 @@ jobs:
           done
           aab=app/build/outputs/bundle/release/app-release.aab
           keytool -printcert -jarfile "$aab" | grep -E "SHA256:|소유자|Owner" || echo "::warning::서명 정보가 없어요"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: mumchit-release-aab
           path: android/app/build/outputs/bundle/release/app-release.aab
           retention-days: 14
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: mumchit-mapping
           path: android/app/build/outputs/mapping/release/mapping.txt
           retention-days: 90
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: env.HAS_KEY == 'true'
         with:
           name: mumchit-test-apk
@@ -76,7 +82,7 @@ jobs:
           retention-days: 14
       - name: Play 내부 테스트에 올리기
         if: env.HAS_KEY == 'true' && env.HAS_PLAY == 'true'
-        uses: r0adkll/upload-google-play@v1
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: app.mumchit

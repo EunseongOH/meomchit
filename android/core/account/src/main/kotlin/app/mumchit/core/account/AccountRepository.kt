@@ -7,9 +7,13 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import app.mumchit.core.data.AppLanguage
+import app.mumchit.core.data.SettingsStore
 import io.github.jan.supabase.SupabaseClient
+import io.github.jan.supabase.annotations.SupabaseInternal
 import io.github.jan.supabase.auth.Auth
+import io.github.jan.supabase.auth.SettingsSessionManager
 import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.auth.createDefaultSettingsKey
 import io.github.jan.supabase.auth.providers.Google
 import io.github.jan.supabase.auth.providers.Kakao
 import io.github.jan.supabase.auth.providers.builtin.IDToken
@@ -36,6 +40,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -83,6 +88,12 @@ enum class LoginProvider { KAKAO, NAVER, GOOGLE }
 
 private val Context.accountStore by preferencesDataStore(name = "account")
 
+/** supabase-kt가 기본으로 쓰는 저장소. 예전 버전의 로그인 정보가 여기 있어요. */
+@OptIn(SupabaseInternal::class)
+private fun plainSessions(url: String) = SettingsSessionManager(
+    key = "${createDefaultSettingsKey(url.substringAfter("//"))}-${SettingsSessionManager.SETTINGS_KEY}",
+)
+
 /**
  * 계정과 서버 쓰기. 멈칫 판정(engine)은 이 클래스를 부르지 않아요.
  * 서버 쓰기는 모두 Edge Function으로 하고, 요청마다 x-request-id를 붙여 중복을 막아요.
@@ -102,6 +113,7 @@ class AccountRepository private constructor(private val context: Context) {
     private val visibilityKey = stringPreferencesKey("visibility")
     private val sentLangKey = stringPreferencesKey("sent_lang")
     private val sentTzKey = stringPreferencesKey("sent_tz")
+    private val sentBetaKey = stringPreferencesKey("sent_beta")
     private val under14Key = booleanPreferencesKey("under14")
     private val guardianIdKey = stringPreferencesKey("guardian_id")
     private val guardianSecretKey = stringPreferencesKey("guardian_secret")
@@ -112,7 +124,7 @@ class AccountRepository private constructor(private val context: Context) {
     /** 설정값이 없으면 null. 화면은 "준비 중"을 보여줘요. */
     val client: SupabaseClient? = if (AccountConfig.serverReady) {
         createSupabaseClient(AccountConfig.supabaseUrl, AccountConfig.supabaseAnonKey) {
-            install(Auth)
+            install(Auth) { sessionManager = EncryptedSessionManager(context, plainSessions(AccountConfig.supabaseUrl)) }
             install(Postgrest)
         }
     } else null
@@ -161,6 +173,15 @@ class AccountRepository private constructor(private val context: Context) {
         if (sent[sentLangKey] == lang && sent[sentTzKey] == tz) return
         call("settings-update", buildJsonObject { put("lang", lang); put("tz", tz) })
         context.accountStore.edit { it[sentLangKey] = lang; it[sentTzKey] = tz }
+    }
+
+    /** 이 휴대폰에서 동의한 베타 테스트 참여 약관을 계정에도 남겨요. */
+    suspend fun syncBeta() {
+        val version = SettingsStore(context).settings.first().betaAgreed ?: return
+        client?.auth?.awaitInitialization()
+        if (!isLoggedIn || context.accountStore.data.first()[sentBetaKey] == version) return
+        call("settings-update", buildJsonObject { put("beta_terms", version) })
+        context.accountStore.edit { it[sentBetaKey] = version }
     }
 
     /** 혜택 소식(광고성 알림) 받기. 서버에 남긴 마지막 동의나 철회를 기기에도 둬요. */
@@ -397,10 +418,15 @@ class AccountRepository private constructor(private val context: Context) {
         res["marketing"]?.jsonPrimitive?.contentOrNull?.toBooleanStrictOrNull()?.let { m -> context.accountStore.edit { it[marketingKey] = m } }
         res["under14"]?.jsonPrimitive?.contentOrNull?.toBooleanStrictOrNull()?.let { u -> context.accountStore.edit { it[under14Key] = u } }
         context.accountStore.edit { it.remove(otherDeviceKey); it[sentLangKey] = AppLanguage.of(context) }
+        runCatching { syncBeta() }
         return AfterLogin.Ready(backup)
     }
 
     suspend fun signOut() {
+        // 로그아웃한 휴대폰에는 알림이 오지 않게 해요. 연결이 안 돼도 로그아웃은 해요.
+        if (isLoggedIn) runCatching {
+            withTimeoutOrNull(3_000) { call("device-signout", buildJsonObject { put("device_id", deviceId()) }) }
+        }
         runCatching { client?.auth?.signOut() }
         context.accountStore.edit {
             it.remove(providerKey)
@@ -408,6 +434,7 @@ class AccountRepository private constructor(private val context: Context) {
             it.remove(marketingKey)
             it.remove(under14Key)
             it.remove(sentLangKey)
+            it.remove(sentBetaKey)
             it.remove(sentTzKey)
         }
     }

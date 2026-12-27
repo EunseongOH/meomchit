@@ -9,4 +9,4 @@ Deno.serve(handler("backup-download-url", async ({ userId, admin }) => {
   const { data, error } = await admin.storage.from("backups").createSignedUrl(row.object_path, TEN_MINUTES);
   if (error || !data) throw new ApiError("NO_BACKUP", 404);
   return { signed_url: data.signedUrl, created_at: row.created_at, days: row.days, apps: row.apps };
-}));
+}, { limit: [60, 3600], store: false }));

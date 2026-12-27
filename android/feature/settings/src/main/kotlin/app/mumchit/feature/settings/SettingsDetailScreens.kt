@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -55,6 +56,7 @@ import app.mumchit.core.design.UiSwitchRow
 import app.mumchit.core.design.UiStepNumber
 import app.mumchit.core.design.UiTopNav
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 
 /** 웹에 둔 약관과 정책. 앱에는 공개 값만 둬요. */
 object LegalLinks {
@@ -131,6 +133,8 @@ fun VisibilityScreen(onBack: () -> Unit, inChallenge: Boolean) {
 @Composable
 fun TermsListScreen(onBack: () -> Unit) {
     var viewing by remember { mutableStateOf<app.mumchit.core.design.LegalDoc?>(null) }
+    val context = LocalContext.current
+    val beta by produceState(false) { value = app.mumchit.core.data.SettingsStore(context).settings.first().betaAgreed != null }
     viewing?.let { app.mumchit.core.design.LegalDocScreen(it) { viewing = null }; return }
     Column(Modifier.fillMaxSize()) {
         UiTopNav(onBack = onBack, title = stringResource(R.string.terms_title))
@@ -138,6 +142,7 @@ fun TermsListScreen(onBack: () -> Unit) {
             Gap(8)
             UiListRow(stringResource(R.string.terms_service), onClick = { viewing = app.mumchit.core.design.LegalDoc.Terms })
             UiListRow(stringResource(R.string.terms_privacy), onClick = { viewing = app.mumchit.core.design.LegalDoc.Privacy })
+            if (beta) UiListRow(stringResource(app.mumchit.core.design.R.string.legal_beta), onClick = { viewing = app.mumchit.core.design.LegalDoc.Beta })
             if (AppLanguage.of(LocalContext.current) == AppLanguage.JAPANESE) {
                 UiListRow(stringResource(app.mumchit.core.design.R.string.legal_commerce), onClick = { viewing = app.mumchit.core.design.LegalDoc.Commerce })
             }
