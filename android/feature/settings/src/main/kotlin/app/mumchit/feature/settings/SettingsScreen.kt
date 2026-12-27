@@ -95,6 +95,7 @@ fun SettingsScreen(
     var confirmReset by remember { mutableStateOf(false) }
     var accessibilityOn by remember { mutableStateOf(AccessibilityStatus.isEnabled(context)) }
     var batteryOk by remember { mutableStateOf(ignoresBattery(context)) }
+    val update = rememberUpdateState()
     LifecycleResumeEffect(Unit) {
         accessibilityOn = AccessibilityStatus.isEnabled(context)
         batteryOk = ignoresBattery(context)
@@ -146,6 +147,10 @@ fun SettingsScreen(
                     UiButton(stringResource(R.string.battery_fix), onBattery, variant = ButtonVariant.WEAK)
                 }
             }
+            if (update == UpdateState.AVAILABLE) {
+                if (!batteryOk) Gap(8)
+                UpdateBanner { context.openPlayStore() }
+            }
             Gap(8)
             UiSectionLabel(stringResource(R.string.section_limit))
             UiSwitchRow(stringResource(R.string.strict), stringResource(R.string.strict_detail), settings.strictMode) { on ->
@@ -196,7 +201,11 @@ fun SettingsScreen(
             UiSectionLabel(stringResource(R.string.section_info))
             UiListRow(stringResource(R.string.terms_title), onClick = onTerms)
             UiListRow(stringResource(R.string.support_title), onClick = onSupport)
-            UiListRow(stringResource(R.string.version), value = versionName, onClick = onVersion)
+            UiListRow(
+                stringResource(R.string.version),
+                detail = if (update == UpdateState.AVAILABLE) stringResource(R.string.update_available) else null,
+                value = versionName, onClick = onVersion, highlightDetail = true,
+            )
             // 테스트 기간 진단: 판정 기록과 오류 기록을 복사해서 전해 줄 수 있어요.
             val ctx = androidx.compose.ui.platform.LocalContext.current
             val copied = stringResource(R.string.error_log_copied)

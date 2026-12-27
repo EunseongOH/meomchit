@@ -85,6 +85,11 @@
     <string name="support_device_line">Restnote %1$s, %2$s %3$s, Android SDK %4$d</string>
     <string name="version_now">Version %1$s</string>
     <string name="version_check">Check for updates on Google Play</string>
+    <string name="update_available">Update available</string>
+    <string name="update_where">Get the latest version on Google Play</string>
+    <string name="update_short">Update</string>
+    <string name="update_do">Update</string>
+    <string name="update_latest">You’re up to date</string>
     <string name="oss_title">Open source licenses</string>
     <string name="battery_guide_title">Battery settings</string>
     <string name="battery_guide_heading">Keep your phone from\nclosing Restnote</string>
@@ -133,6 +138,7 @@
         <item>supabase-kt</item>
         <item>Firebase Android SDK</item>
         <item>Google Play Billing Library</item>
+        <item>Google Play In-App Updates</item>
         <item>Kakao SDK for Android</item>
         <item>Naver Login SDK</item>
     </string-array>
@@ -145,6 +151,7 @@
         <item>MIT License</item>
         <item>Apache License 2.0</item>
         <item>Android Software Development Kit License</item>
+        <item>Play Core Software Development Kit Terms of Service</item>
         <item>Apache License 2.0</item>
         <item>Apache License 2.0</item>
     </string-array>
