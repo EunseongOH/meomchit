@@ -120,7 +120,6 @@ fun TimeWindowsScreen(pkg: String, onBack: () -> Unit) {
             if (windowsMode) {
                 Gap(20)
                 UiSectionLabel(stringResource(R.string.windows_list))
-                Text(stringResource(R.string.windows_merge), fontSize = 13.sp, color = MumchitColors.FgTertiary, modifier = Modifier.padding(horizontal = 16.dp))
                 windows.forEach { w ->
                     val m = w.toModel()
                     Row(Modifier.fillMaxWidth().padding(start = 16.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
