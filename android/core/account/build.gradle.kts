@@ -37,6 +37,7 @@ dependencies {
     api(platform(libs.supabase.bom))
     api(libs.supabase.auth)
     api(libs.supabase.postgrest)
+    implementation(libs.androidx.core.ktx)
     implementation(libs.ktor.client.okhttp)
     implementation(libs.kotlinx.serialization.json)
     testImplementation(libs.junit)
