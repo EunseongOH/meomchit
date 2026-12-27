@@ -32,6 +32,10 @@ object InstalledApps {
             .sortedWith(compareByDescending<InstalledApp> { it.dailyAvgMinutes ?: -1 }.thenBy { it.label })
     }
 
+    /** 한 앱의 지난 7일 하루 평균 사용 시간(분). 권한이 없거나 쓴 적이 없으면 null */
+    fun dailyAvgMinutes(context: Context, pkg: String): Int? =
+        if (hasUsageAccess(context)) weeklyMinutes(context)[pkg]?.let { it / 7 }?.takeIf { it > 0 } else null
+
     fun hasUsageAccess(context: Context): Boolean {
         val ops = context.getSystemService(AppOpsManager::class.java)
         val mode = if (Build.VERSION.SDK_INT >= 29) {

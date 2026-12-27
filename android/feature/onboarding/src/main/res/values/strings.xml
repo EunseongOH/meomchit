@@ -15,8 +15,8 @@
     <string name="intro2_title">Not a block, just a breather</string>
     <string name="intro2_body">Type out a line, or breathe with Shimi\nfor a minute. Then decide.</string>
     <string name="intro3_bubble">I’ll keep count for you, too</string>
-    <string name="intro3_title">A few opens are fine</string>
-    <string name="intro3_body">Set how many times you can open an app freely.\nAfter that, I’ll show up</string>
+    <string name="intro3_title">A little is fine</string>
+    <string name="intro3_body">Set how many times or how long you can use an app.\nAfter that, I’ll show up</string>
     <string name="goal_title">What would you like\nmore time for?</string>
     <string name="goal_sub">Pick as many as you like, or skip this</string>
     <string name="goal_sleep">Winding down for bed</string>
@@ -115,4 +115,8 @@
     <string name="battery_more">Does your phone have its own battery settings? See how</string>
     <string name="done_body_invited">An invitation is waiting for you. Let’s go see it.</string>
     <string name="start_invited">See the invitation</string>
+    <string name="rule_time">After a set time</string>
+    <string name="rule_time_detail">Use it freely until then. The pause can come while you’re in the app</string>
+    <string name="rule_time_n">Free time per day</string>
+    <string name="done_rule_time">Free time a day: %1$s</string>
 </resources>

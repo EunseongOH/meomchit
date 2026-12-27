@@ -12,6 +12,7 @@ import app.mumchit.core.data.OnboardingDraft
 import app.mumchit.core.data.RestrictedAppEntity
 import app.mumchit.core.data.SettingsStore
 import app.mumchit.core.model.entitlement.Feature
+import app.mumchit.core.model.entitlement.GateResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -49,6 +50,8 @@ class OnboardingViewModel(app: Application) : AndroidViewModel(app) {
     /** 제한 앱 한도. 숫자는 기능 권한에서 받아요(코드에 쓰지 않아요). */
     fun appLimit(): Int? = entitlements.gate().limitOf(Feature.RESTRICTED_APPS)
 
+    fun canUseTimeLimit(): Boolean = entitlements.gate().check(Feature.TIME_LIMIT) == GateResult.Allowed
+
     fun toggleApp(app: InstalledApp) = update { d ->
         val selected = d.apps.any { it.pkg == app.pkg }
         d.copy(apps = if (selected) d.apps.filterNot { it.pkg == app.pkg } else d.apps + DraftApp(app.pkg, app.label))
@@ -65,7 +68,7 @@ class OnboardingViewModel(app: Application) : AndroidViewModel(app) {
             }
             d.apps.forEach { a ->
                 db.restrictedApps().upsert(
-                    RestrictedAppEntity(pkg = a.pkg, label = a.label, rule = d.rule, freeN = d.freeN, method = method, escalate = d.escalate),
+                    RestrictedAppEntity(pkg = a.pkg, label = a.label, rule = d.rule, freeN = d.freeN, timeMin = d.timeMin, method = method, escalate = d.escalate),
                 )
             }
             settings.finishOnboarding()

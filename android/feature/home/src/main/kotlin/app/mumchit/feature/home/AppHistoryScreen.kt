@@ -31,6 +31,7 @@ import app.mumchit.core.data.AttemptEntity
 import app.mumchit.core.data.EntitlementRepository
 import app.mumchit.core.data.MumchitDatabase
 import app.mumchit.core.data.Outcomes
+import app.mumchit.core.data.TimeLimit
 import app.mumchit.core.design.Gap
 import app.mumchit.core.design.MumchitColors
 import app.mumchit.core.design.MumchitType
@@ -41,6 +42,7 @@ import app.mumchit.core.design.UiSectionDivider
 import app.mumchit.core.design.UiTopNav
 import app.mumchit.core.model.entitlement.Feature
 import app.mumchit.engine.EngineRuntime
+import app.mumchit.engine.durationText
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
@@ -65,6 +67,8 @@ fun AppHistoryScreen(pkg: String, onBack: () -> Unit, onPlus: () -> Unit) {
     val locked by produceState(false, pkg, from) {
         value = days != null && (db.attempts().firstDay(pkg)?.let { it < from } ?: false)
     }
+    // 시간을 재기 전의 날은 비워 둬요. 0분으로 보이면 쓰지 않은 날로 읽혀요.
+    val usage by remember(pkg, from, dayKey) { db.usage().observeFor(pkg, from, today.toString()) }.collectAsState(initial = emptyList())
     val opened = attempts.count { it.outcome in Outcomes.OPENED }
     val gaveUp = attempts.count { it.outcome == "GAVE_UP" }
 
@@ -88,6 +92,10 @@ fun AppHistoryScreen(pkg: String, onBack: () -> Unit, onPlus: () -> Unit) {
                 Stat(stringResource(R.string.history_gave_up), stringResource(R.string.n_times, gaveUp), Modifier.weight(1f))
                 Stat(stringResource(R.string.history_opened), stringResource(R.string.n_times, opened), Modifier.weight(1f))
             }
+            if (usage.isNotEmpty()) {
+                Gap(8)
+                Stat(stringResource(R.string.history_time), context.durationText(TimeLimit.usedMin(usage.sumOf { it.ms })), Modifier.padding(horizontal = 16.dp).fillMaxWidth())
+            }
             if (locked) {
                 Gap(12)
                 Column(Modifier.padding(horizontal = 16.dp)) {
@@ -104,7 +112,8 @@ fun AppHistoryScreen(pkg: String, onBack: () -> Unit, onPlus: () -> Unit) {
                 val g = list.count { it.outcome == "GAVE_UP" }
                 Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp)) {
                     Text(dayLabel(day), Modifier.weight(1f), fontSize = MumchitType.Body2, fontWeight = FontWeight.Bold)
-                    Text(stringResource(R.string.history_day_line, o, g), fontSize = MumchitType.Caption1, color = MumchitColors.FgSecondary)
+                    val time = usage.firstOrNull { it.dayKey == day }?.let { context.durationText(TimeLimit.usedMin(it.ms)) }
+                    Text(if (time != null) stringResource(R.string.history_day_line_time, time, o, g) else stringResource(R.string.history_day_line, o, g), fontSize = MumchitType.Caption1, color = MumchitColors.FgSecondary)
                 }
                 list.forEach { a ->
                     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {

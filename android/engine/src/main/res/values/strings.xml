@@ -58,4 +58,14 @@
     <string name="pack_world">World classics</string>
     <string name="pack_english">Classic books</string>
     <string name="pack_japanese">Japanese classics</string>
+    <string name="duration_m">%1$d min</string>
+    <string name="duration_h">%1$dh</string>
+    <string name="duration_hm">%1$dh %2$dm</string>
+    <string name="pass_toast_time_title">%1$s: %2$s today</string>
+    <string name="pass_toast_time_left">Free time left: %1$s</string>
+    <string name="pass_toast_time_soon">I’ll drop by in %1$s</string>
+    <string name="limit_up_bubble">That’s your %1$s for today</string>
+    <string name="limit_spent_bubble">You’ve used your %1$s for today</string>
+    <string name="limit_used_today">Used today: %1$s</string>
+    <string name="time_up_body">Take a breath. Do you really need more time?</string>
 </resources>

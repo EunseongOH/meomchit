@@ -41,6 +41,7 @@ import app.mumchit.core.data.AppLocale
 import app.mumchit.core.data.InstalledApp
 import app.mumchit.core.data.OnboardingDraft
 import app.mumchit.core.data.RestrictedAppEntity
+import app.mumchit.core.data.TimeLimit
 import app.mumchit.core.model.Josa
 import app.mumchit.core.design.BrandLogo
 import app.mumchit.core.design.BottomArea
@@ -69,6 +70,7 @@ import app.mumchit.core.design.UiStepNumber
 import app.mumchit.core.design.UiTopNav
 import app.mumchit.engine.InterventionActivity
 import app.mumchit.engine.Method
+import app.mumchit.engine.durationText
 import kotlinx.coroutines.launch
 
 private val skyGradient = Brush.verticalGradient(listOf(MumchitColors.GradientTop, MumchitColors.GradientMid, MumchitColors.White))
@@ -267,7 +269,7 @@ private fun AppRow(app: InstalledApp, on: Boolean, disabled: Boolean, onClick: (
 }
 
 @Composable
-fun RuleFirstScreen(draft: OnboardingDraft, onChange: ((OnboardingDraft) -> OnboardingDraft) -> Unit, onBack: () -> Unit, onNext: () -> Unit) {
+fun RuleFirstScreen(draft: OnboardingDraft, onChange: ((OnboardingDraft) -> OnboardingDraft) -> Unit, onBack: () -> Unit, canUseTime: Boolean = true, onNext: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         UiTopNav(onBack = onBack, step = "4/5")
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
@@ -277,6 +279,14 @@ fun RuleFirstScreen(draft: OnboardingDraft, onChange: ((OnboardingDraft) -> Onbo
                     detail = stringResource(R.string.rule_every_detail), on = draft.rule == RestrictedAppEntity.RULE_EVERY)
                 UiSelectCard(stringResource(R.string.rule_n), { onChange { it.copy(rule = RestrictedAppEntity.RULE_N_FREE) } },
                     detail = stringResource(R.string.rule_n_detail), on = draft.rule == RestrictedAppEntity.RULE_N_FREE)
+                if (canUseTime) {
+                    UiSelectCard(stringResource(R.string.rule_time), { onChange { it.copy(rule = RestrictedAppEntity.RULE_TIME) } },
+                        detail = stringResource(R.string.rule_time_detail), on = draft.rule == RestrictedAppEntity.RULE_TIME)
+                }
+                if (draft.rule == RestrictedAppEntity.RULE_TIME) {
+                    UiStepper(stringResource(R.string.rule_time_n), draft.timeMin, { n -> onChange { it.copy(timeMin = n) } }, TimeLimit.MIN_MIN, TimeLimit.MAX_MIN,
+                        step = TimeLimit.STEP_MIN, text = LocalContext.current.durationText(draft.timeMin))
+                }
                 if (draft.rule == RestrictedAppEntity.RULE_N_FREE) {
                     UiStepper(stringResource(R.string.rule_free_count), draft.freeN, { n -> onChange { it.copy(freeN = n) } }, min = 1, max = 10)
                     Text(stringResource(R.string.rule_goal_note), fontSize = 13.sp, color = MumchitColors.FgTertiary)
@@ -354,8 +364,11 @@ fun DoneScreen(draft: OnboardingDraft, invited: Boolean = false, onStart: () -> 
             Text(stringResource(if (invited) R.string.done_body_invited else R.string.done_body), fontSize = 16.sp, color = MumchitColors.FgSecondary, textAlign = TextAlign.Center)
             Gap(20)
             draft.apps.forEach { a ->
-                UiSelectCard(a.label, {}, detail = if (draft.rule == RestrictedAppEntity.RULE_EVERY) stringResource(R.string.rule_every)
-                    else stringResource(R.string.done_rule_n, draft.freeN), mode = SelectMode.NONE, leading = { UiAppInitial(a.label) },
+                UiSelectCard(a.label, {}, detail = when (draft.rule) {
+                    RestrictedAppEntity.RULE_EVERY -> stringResource(R.string.rule_every)
+                    RestrictedAppEntity.RULE_TIME -> stringResource(R.string.done_rule_time, LocalContext.current.durationText(draft.timeMin))
+                    else -> stringResource(R.string.done_rule_n, draft.freeN)
+                }, mode = SelectMode.NONE, leading = { UiAppInitial(a.label) },
                     modifier = Modifier.padding(vertical = 3.dp))
             }
         }

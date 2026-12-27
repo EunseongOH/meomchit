@@ -99,4 +99,10 @@
     <string name="keep_note">도전 중인 앱은 도전이 끝날 때까지 빠지지 않아요.</string>
     <string name="keep_confirm">이 %1$d개로 계속하기</string>
     <string name="keep_plus">플러스 다시 시작하기</string>
+    <string name="rule_time">정한 시간이 지나면</string>
+    <string name="rule_time_detail">그 전까지는 그냥 쓰고, 쓰던 중에도 멈칫해요</string>
+    <string name="rule_time_n">하루에 그냥 쓸 시간</string>
+    <string name="rule_today_time">오늘 %1$s 썼고 %2$d번 참았어요</string>
+    <string name="rule_notify_time">남은 시간 알려주기</string>
+    <string name="rule_notify_time_detail">열 때와 5분 남았을 때 위에 멈칫 알림이 떠요</string>
 </resources>

@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
@@ -58,6 +59,33 @@ interface SentenceDao {
     suspend fun delete(id: String)
 
     @Query("DELETE FROM sentence")
+    suspend fun deleteAll()
+}
+
+@Dao
+interface UsageDao {
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insert(usage: UsageDayEntity): Long
+
+    @Query("UPDATE usage_day SET ms = ms + :ms WHERE pkg = :pkg AND dayKey = :dayKey")
+    suspend fun increase(pkg: String, dayKey: String, ms: Long)
+
+    @Transaction
+    suspend fun add(pkg: String, dayKey: String, ms: Long) {
+        if (insert(UsageDayEntity(pkg, dayKey, ms)) == -1L) increase(pkg, dayKey, ms)
+    }
+
+    @Query("SELECT * FROM usage_day WHERE dayKey = :dayKey")
+    suspend fun forDay(dayKey: String): List<UsageDayEntity>
+
+    @Query("SELECT * FROM usage_day WHERE dayKey = :dayKey")
+    fun observeDay(dayKey: String): Flow<List<UsageDayEntity>>
+
+    @Query("SELECT * FROM usage_day WHERE pkg = :pkg AND dayKey BETWEEN :from AND :to")
+    fun observeFor(pkg: String, from: String, to: String): Flow<List<UsageDayEntity>>
+
+    /** 기록 초기화(ResetDialog)에 써요. */
+    @Query("DELETE FROM usage_day")
     suspend fun deleteAll()
 }
 

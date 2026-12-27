@@ -128,6 +128,7 @@ fun SettingsScreen(
                 confirmReset = false
                 scope.launch {
                     MumchitDatabase.get(context).attempts().deleteAll()
+                    MumchitDatabase.get(context).usage().deleteAll()
                     EngineRuntime.get(context).invalidateCounts()
                 }
             },

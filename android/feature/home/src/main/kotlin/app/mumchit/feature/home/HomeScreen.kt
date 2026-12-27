@@ -58,6 +58,7 @@ import app.mumchit.engine.AccessibilityStatus
 import app.mumchit.engine.AccessibilitySettings
 import app.mumchit.engine.EngineRuntime
 import app.mumchit.engine.TypeToConfirm
+import app.mumchit.engine.durationText
 import java.util.Date
 
 private val sky = Brush.verticalGradient(listOf(MumchitColors.GradientTop, MumchitColors.GradientMid, MumchitColors.White))
@@ -81,6 +82,7 @@ fun HomeScreen(
     val apps by db.restrictedApps().observeAll().collectAsState(initial = emptyList())
     val dayKey by runtime.todayKeys.collectAsStateWithLifecycle(runtime.todayKey())
     val attempts by remember(dayKey) { db.attempts().observeDay(dayKey) }.collectAsState(initial = emptyList())
+    val usage by remember(dayKey) { db.usage().observeDay(dayKey) }.collectAsState(initial = emptyList())
     var accessibilityOn by remember { mutableStateOf(AccessibilityStatus.isEnabled(context)) }
     var stuck by remember { mutableStateOf(false) }
     var moreLeft by remember { mutableStateOf(0) }
@@ -117,7 +119,7 @@ fun HomeScreen(
     val now = runtime.now()
     val pause = settings.pause?.takeIf { it.isActive(now.wallMs, now.elapsedMs) }
     val totals = HomeModel.totals(attempts)
-    val rows = HomeModel.rows(apps, attempts)
+    val rows = HomeModel.rows(apps, attempts, usage)
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Column(Modifier.fillMaxWidth().background(sky).padding(bottom = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -209,12 +211,21 @@ fun HomeScreen(
                 Column(Modifier.weight(1f)) {
                     Text(r.app.label, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     Text(
-                        if (r.freeLeft != null) stringResource(R.string.free_left, r.freeLeft) else stringResource(R.string.every_gave_up, r.gaveUp),
+                        when {
+                            r.time != null && r.time.left > 0 -> stringResource(R.string.time_left, context.durationText(r.time.left))
+                            r.time != null -> stringResource(R.string.time_spent)
+                            r.freeLeft != null -> stringResource(R.string.free_left, r.freeLeft)
+                            else -> stringResource(R.string.every_gave_up, r.gaveUp)
+                        },
                         fontSize = 13.sp, color = MumchitColors.FgTertiary,
                     )
                 }
                 Text(
-                    if (r.freeLeft != null) "${r.opened}/${r.app.freeN}" else stringResource(R.string.times, r.opened),
+                    when {
+                        r.time != null -> stringResource(R.string.time_used_of, r.time.used, r.app.timeMin)
+                        r.freeLeft != null -> "${r.opened}/${r.app.freeN}"
+                        else -> stringResource(R.string.times, r.opened)
+                    },
                     fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MumchitColors.Fg,
                 )
             }

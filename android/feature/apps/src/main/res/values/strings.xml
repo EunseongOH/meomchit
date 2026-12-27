@@ -105,4 +105,10 @@
     <string name="keep_note">Apps in a challenge stay on until it ends.</string>
     <string name="keep_confirm">Continue with these %1$d</string>
     <string name="keep_plus">Restart Plus</string>
+    <string name="rule_time">After a set time</string>
+    <string name="rule_time_detail">Use it freely until then. The pause can come while you’re in the app</string>
+    <string name="rule_time_n">Free time per day</string>
+    <string name="rule_today_time">Today: %1$s used, %2$d skipped</string>
+    <string name="rule_notify_time">Show time left</string>
+    <string name="rule_notify_time_detail">A small note appears at the top when you open it and when 5 minutes are left</string>
 </resources>
