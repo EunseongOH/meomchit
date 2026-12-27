@@ -58,7 +58,7 @@ class MumchitAccessibilityService : AccessibilityService() {
             addAction(Intent.ACTION_USER_PRESENT) // 잠금을 풀었을 때
         }, ContextCompat.RECEIVER_NOT_EXPORTED)
         keyboards = readKeyboards()
-        app.mumchit.core.data.DiagLog.add(this, "service connected")
+        app.mumchit.core.data.DiagLog.add(this, "service connected ${app.mumchit.core.data.AppVersion.text(this)}")
         PermissionWatch.onAccessibilityConnected(this)
     }
 

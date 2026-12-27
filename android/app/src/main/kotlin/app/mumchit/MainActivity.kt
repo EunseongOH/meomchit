@@ -46,6 +46,7 @@ import app.mumchit.feature.account.NicknameEditScreen
 import app.mumchit.feature.account.PaywallScreen
 import app.mumchit.feature.apps.KeepAppsScreen
 import app.mumchit.core.data.AppLocale
+import app.mumchit.core.data.AppVersion
 import app.mumchit.core.data.EntitlementRepository
 import app.mumchit.core.data.MumchitDatabase
 import app.mumchit.core.data.Overflow
@@ -244,7 +245,7 @@ private fun MainTabs(inviteSignal: Int) {
             composable("Paywall") { PaywallScreen(onBack = { nav.popBackStack() }) }
             composable("Settings") {
                 val context = LocalContext.current
-                val version = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty() }
+                val version = remember { AppVersion.text(context) }
                 SettingsScreen(
                     onBack = { nav.popBackStack() }, versionName = version, onPlus = {
                         // 구독 중이면 관리 화면, 아니면 안내 화면. 요금제 이름 대신 유효 기간으로 봐요.
@@ -314,5 +315,5 @@ private fun MainTabs(inviteSignal: Int) {
 @Composable
 private fun appVersion(): String {
     val context = LocalContext.current
-    return remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty() }
+    return remember { AppVersion.text(context) }
 }
