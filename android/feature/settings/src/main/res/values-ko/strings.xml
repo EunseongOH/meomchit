@@ -85,6 +85,11 @@
     <string name="support_device_line">멈칫 %1$s, %2$s %3$s, Android SDK %4$d</string>
     <string name="version_now">현재 버전 %1$s</string>
     <string name="version_check">Play 스토어에서 최신 버전 확인하기</string>
+    <string name="update_available">새 버전이 나왔어요</string>
+    <string name="update_where">Play 스토어로 바로 이동해요</string>
+    <string name="update_short">업데이트</string>
+    <string name="update_do">업데이트하기</string>
+    <string name="update_latest">최신 버전이에요</string>
     <string name="oss_title">오픈소스 라이선스</string>
     <string name="battery_guide_title">배터리 설정 안내</string>
     <string name="battery_guide_heading">휴대폰이 멈칫을\n끄지 않게 해 주세요</string>
@@ -133,6 +138,7 @@
         <item>supabase-kt</item>
         <item>Firebase Android SDK</item>
         <item>Google Play Billing Library</item>
+        <item>Google Play In-App Updates</item>
         <item>Kakao SDK for Android</item>
         <item>네이버 아이디로 로그인 SDK</item>
     </string-array>
@@ -145,6 +151,7 @@
         <item>MIT License</item>
         <item>Apache License 2.0</item>
         <item>Android Software Development Kit License</item>
+        <item>Play Core Software Development Kit Terms of Service</item>
         <item>Apache License 2.0</item>
         <item>Apache License 2.0</item>
     </string-array>

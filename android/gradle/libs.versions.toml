@@ -24,6 +24,7 @@ work = "2.12.0"
 firebaseBom = "35.3.0"
 installReferrer = "2.2"
 billing = "9.2.1"
+appUpdate = "2.1.0"
 
 [libraries]
 androidx-compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
@@ -67,6 +68,7 @@ firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.r
 firebase-messaging = { group = "com.google.firebase", name = "firebase-messaging" }
 install-referrer = { group = "com.android.installreferrer", name = "installreferrer", version.ref = "installReferrer" }
 play-billing = { group = "com.android.billingclient", name = "billing", version.ref = "billing" }
+play-app-update = { group = "com.google.android.play", name = "app-update", version.ref = "appUpdate" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
