@@ -33,6 +33,7 @@ object DiagLog {
 
     /** 오류 기록과 판정 기록을 한 번에 복사할 수 있게 묶어요. */
     fun report(context: Context): String = buildString {
+        append("[버전] ").append(AppVersion.text(context)).append("\n\n")
         append("[판정 기록]\n").append(read(context).ifBlank { "(없음)" })
         CrashLog.read(context)?.let { append("\n\n[오류 기록]\n").append(it) }
     }
