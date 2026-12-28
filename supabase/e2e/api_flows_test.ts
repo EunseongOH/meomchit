@@ -171,9 +171,6 @@ Deno.test("서버 흐름 E2E", async (t) => {
     assertEquals(ok(await fn("settings-update", a.token, { marketing: true }), "혜택 소식 켜기").marketing, true);
     assertEquals(ok(await fn("device-register", a.token, { device_id: devA, platform: "android", app_version: "e2e" }), "다시 등록").marketing, true);
     assertEquals(ok(await fn("settings-update", a.token, { marketing: false }), "혜택 소식 끄기").marketing, false);
-    ok(await fn("settings-update", a.token, { beta_terms: "2026-12-27" }), "베타 약관 동의");
-    const [beta] = (await http(`/rest/v1/consents?select=version,agreed&item=eq.beta&user_id=eq.${a.id}`, { key: SERVICE })).body;
-    assertEquals([beta.version, beta.agreed], ["2026-12-27", true]);
     fails(await fn("settings-update", a.token, { marketing: "yes" }), 400, "BAD_REQUEST", "참거짓 아님");
   });
 

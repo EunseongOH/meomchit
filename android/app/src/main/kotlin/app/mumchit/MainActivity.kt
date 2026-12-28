@@ -23,7 +23,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -69,8 +68,6 @@ import androidx.navigation.compose.rememberNavController
 import app.mumchit.core.data.Settings
 import app.mumchit.core.data.SettingsStore
 import app.mumchit.core.design.MumchitTheme
-import app.mumchit.core.data.BETA_TERMS_VERSION
-import app.mumchit.feature.onboarding.BetaAgreeScreen
 import app.mumchit.feature.onboarding.OnboardingFlow
 import app.mumchit.feature.onboarding.missingRecommended
 import app.mumchit.feature.onboarding.PermissionStatus
@@ -103,7 +100,6 @@ class MainActivity : ComponentActivity() {
         // 언어를 바꾸면 이 화면을 새로 만들어요. 알림 이름과 서버에 둔 언어도 이때 맞춰요.
         Push.createChannels(applicationContext)
         lifecycleScope.launch { runCatching { AccountRepository.get(this@MainActivity).syncLocale() } }
-        lifecycleScope.launch { runCatching { AccountRepository.get(this@MainActivity).syncBeta() } }
         setContent { MumchitTheme { MumchitRoot(inviteSignal.intValue) } }
     }
 
@@ -144,14 +140,9 @@ private fun MumchitRoot(inviteSignal: Int) {
             sentences.firstOrNull { it.id == id }?.let { db.sentences().upsert(it.copy(enabled = false)) }
         }
     }
-    val scope = rememberCoroutineScope()
-    val onBetaAgree: (() -> Unit)? = if (BuildConfig.BETA && s.betaAgreed != BETA_TERMS_VERSION) {
-        { scope.launch { store.agreeBeta(); runCatching { AccountRepository.get(context).syncBeta() } } }
-    } else null
     when {
-        s.onboardingDone && onBetaAgree != null -> BetaAgreeScreen(onBetaAgree)
         paywall -> PaywallScreen(onBack = { paywall = false })
-        !s.onboardingDone -> OnboardingFlow(onFinished = {}, onPaywall = { paywall = true }, invited = inviteSignal > 0, onBetaAgree = onBetaAgree)
+        !s.onboardingDone -> OnboardingFlow(onFinished = {}, onPaywall = { paywall = true }, invited = inviteSignal > 0)
         // 남길 앱을 고르기 전까지는 모든 앱이 그대로 멈칫해요(기능 명세 8장).
         appLimit != null && Overflow.needsAppChoice(apps, s.challengeApps, appLimit) -> KeepAppsScreen(appLimit, onPlus = { paywall = true })
         else -> MainTabs(inviteSignal)

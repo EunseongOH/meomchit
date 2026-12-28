@@ -195,18 +195,6 @@ class FlowsE2ETest {
         // 1. 온보딩
         shot("splash")
         tap(s(Onb.string.start))                       // Splash
-        // BetaAgree: 체크해야 다음으로 가고, 약관 전체도 열려요
-        waitText(s(Onb.string.beta_secret))
-        shot("beta")
-        tap(s(Onb.string.beta_full))
-        waitText(s(app.mumchit.core.design.R.string.legal_beta))
-        Thread.sleep(1_500)
-        shot("beta_full")
-        backFrom(s(app.mumchit.core.design.R.string.legal_beta))
-        tap(s(Onb.string.beta_agree))
-        waitText(s(Onb.string.beta_secret))
-        tap(s(Onb.string.beta_check))
-        tap(s(Onb.string.beta_agree))
         waitText(s(Onb.string.skip))
         shot("intro")
         tap(s(Onb.string.skip))                        // Intro

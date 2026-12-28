@@ -31,15 +31,13 @@ object OnboardingRoutes {
     val resumable = listOf(SPLASH, INTRO, GOAL, PERMISSION, PERMISSION_MORE, APP_SELECT, RULE_FIRST, METHOD_PICK, PREVIEW, DONE)
 }
 
-/** onBetaAgree가 있으면 베타 테스트 참여 약관에 아직 동의하지 않았어요. 언어를 고를 수 있는 첫 화면(Splash) 바로 다음에 물어봐요. */
 @Composable
-fun OnboardingFlow(onFinished: () -> Unit, onPaywall: () -> Unit, invited: Boolean = false, onBetaAgree: (() -> Unit)? = null) {
+fun OnboardingFlow(onFinished: () -> Unit, onPaywall: () -> Unit, invited: Boolean = false) {
     val vm: OnboardingViewModel = viewModel()
     val draft by vm.draft.collectAsState()
     val d = draft ?: return Box(Modifier.fillMaxSize())
     val nav = rememberNavController()
     val start = d.route.takeIf { it in OnboardingRoutes.resumable } ?: OnboardingRoutes.SPLASH
-    if (onBetaAgree != null && start != OnboardingRoutes.SPLASH) { BetaAgreeScreen(onBetaAgree); return }
 
     fun go(route: String) {
         if (route in OnboardingRoutes.resumable) vm.update { it.copy(route = route) }

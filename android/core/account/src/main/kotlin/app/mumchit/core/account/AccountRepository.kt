@@ -7,7 +7,6 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import app.mumchit.core.data.AppLanguage
-import app.mumchit.core.data.SettingsStore
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.annotations.SupabaseInternal
 import io.github.jan.supabase.auth.Auth
@@ -113,7 +112,6 @@ class AccountRepository private constructor(private val context: Context) {
     private val visibilityKey = stringPreferencesKey("visibility")
     private val sentLangKey = stringPreferencesKey("sent_lang")
     private val sentTzKey = stringPreferencesKey("sent_tz")
-    private val sentBetaKey = stringPreferencesKey("sent_beta")
     private val under14Key = booleanPreferencesKey("under14")
     private val guardianIdKey = stringPreferencesKey("guardian_id")
     private val guardianSecretKey = stringPreferencesKey("guardian_secret")
@@ -166,6 +164,7 @@ class AccountRepository private constructor(private val context: Context) {
      * 시간대에 따라 도전의 하루와 알림 시간이 달라요.
      */
     suspend fun syncLocale() {
+        client?.auth?.awaitInitialization() // 저장된 로그인 정보를 다 읽은 뒤에 봐요
         if (!isLoggedIn) return
         val lang = AppLanguage.of(context)
         val tz = java.util.TimeZone.getDefault().id
@@ -173,15 +172,6 @@ class AccountRepository private constructor(private val context: Context) {
         if (sent[sentLangKey] == lang && sent[sentTzKey] == tz) return
         call("settings-update", buildJsonObject { put("lang", lang); put("tz", tz) })
         context.accountStore.edit { it[sentLangKey] = lang; it[sentTzKey] = tz }
-    }
-
-    /** 이 휴대폰에서 동의한 베타 테스트 참여 약관을 계정에도 남겨요. */
-    suspend fun syncBeta() {
-        val version = SettingsStore(context).settings.first().betaAgreed ?: return
-        client?.auth?.awaitInitialization()
-        if (!isLoggedIn || context.accountStore.data.first()[sentBetaKey] == version) return
-        call("settings-update", buildJsonObject { put("beta_terms", version) })
-        context.accountStore.edit { it[sentBetaKey] = version }
     }
 
     /** 혜택 소식(광고성 알림) 받기. 서버에 남긴 마지막 동의나 철회를 기기에도 둬요. */
@@ -418,7 +408,6 @@ class AccountRepository private constructor(private val context: Context) {
         res["marketing"]?.jsonPrimitive?.contentOrNull?.toBooleanStrictOrNull()?.let { m -> context.accountStore.edit { it[marketingKey] = m } }
         res["under14"]?.jsonPrimitive?.contentOrNull?.toBooleanStrictOrNull()?.let { u -> context.accountStore.edit { it[under14Key] = u } }
         context.accountStore.edit { it.remove(otherDeviceKey); it[sentLangKey] = AppLanguage.of(context) }
-        runCatching { syncBeta() }
         return AfterLogin.Ready(backup)
     }
 
@@ -434,7 +423,6 @@ class AccountRepository private constructor(private val context: Context) {
             it.remove(marketingKey)
             it.remove(under14Key)
             it.remove(sentLangKey)
-            it.remove(sentBetaKey)
             it.remove(sentTzKey)
         }
     }

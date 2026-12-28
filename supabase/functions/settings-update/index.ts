@@ -50,18 +50,9 @@ Deno.serve(handler("settings-update", async ({ userId, admin, body }) => {
     if (error?.code === "23503") throw new ApiError("PROFILE_REQUIRED", 409);
     if (error) throw error;
   }
-  // 베타 테스트 참여 약관: 처음 동의한 시각을 남겨요.
-  const beta = body.beta_terms;
-  if (beta !== undefined) {
-    if (typeof beta !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(beta)) throw new ApiError("BAD_REQUEST", 400, { field: "beta_terms" });
-    const { error } = await admin.from("consents").upsert({ user_id: userId, item: "beta", version: beta, agreed: true },
-      { onConflict: "user_id,item,version", ignoreDuplicates: true });
-    if (error?.code === "23503") throw new ApiError("PROFILE_REQUIRED", 409);
-    if (error) throw error;
-  }
   if (Object.keys(patch).length === 0) {
-    if (marketing === undefined && beta === undefined) throw new ApiError("BAD_REQUEST", 400);
-    return marketing === undefined ? {} : { marketing };
+    if (marketing === undefined) throw new ApiError("BAD_REQUEST", 400);
+    return { marketing };
   }
 
   const { data, error } = await admin.from("profiles").update(patch).eq("id", userId).select("visibility, day_start_min, tz").maybeSingle();
