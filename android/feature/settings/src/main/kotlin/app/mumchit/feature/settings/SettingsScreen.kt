@@ -239,8 +239,8 @@ fun SettingsScreen(
             scope.launch {
                 store.setDayStart(m)
                 Track.log(Event.SETTING_CHANGE, "key" to "day_start", "value" to m)
-                // 도전 시작 시각은 서버가 정해서 하루 시작 시간을 서버에도 알려요. 실패해도 기기 설정은 그대로예요.
-                if (loggedIn) runCatching { account.updateSettings(dayStartMin = m, tz = java.util.TimeZone.getDefault().id) }
+                // 도전 시작 시각은 서버가 정해서 하루 시작 시간을 서버에도 알려요. 실패하면 다음에 앱을 열 때 다시 알려요.
+                if (loggedIn) runCatching { account.syncSettings() }
             }
             sheet = null
         }

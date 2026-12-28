@@ -147,7 +147,7 @@ class ChallengeRepository private constructor(private val context: Context) {
 
     /** 최근 도전(끝난 것 포함 30일) */
     suspend fun list(): List<Challenge> {
-        runCatching { account.syncLocale() }
+        runCatching { account.syncSettings() }
         val sb = account.requireSupabase()
         val rows = sb.from("challenges").select().decodeList<ChallengeRow>()
         if (rows.isEmpty()) {

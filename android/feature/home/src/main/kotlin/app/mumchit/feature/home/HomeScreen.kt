@@ -60,7 +60,7 @@ import app.mumchit.engine.AccessibilityStatus
 import app.mumchit.engine.AccessibilitySettings
 import app.mumchit.engine.EngineRuntime
 import app.mumchit.engine.TypeToConfirm
-import java.util.Date
+import kotlinx.datetime.LocalDate
 
 private val sky = Brush.verticalGradient(listOf(MumchitColors.GradientTop, MumchitColors.GradientMid, MumchitColors.White))
 
@@ -174,7 +174,8 @@ fun HomeScreen(
                 }
                 Gap(12)
             }
-            Text(AppLanguage.format(context, "MMMMEEEEd", Date()), fontSize = 14.sp, color = MumchitColors.FgSecondary)
+            // 아래 숫자와 같은 하루예요. 하루 시작 시간이 지나야 날짜도 바뀌어요.
+            Text(AppLanguage.date(context, "MMMMEEEEd", LocalDate.parse(dayKey)), fontSize = 14.sp, color = MumchitColors.FgSecondary)
             Gap(4)
             Text(
                 when {
