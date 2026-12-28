@@ -10,7 +10,7 @@
 2. 저장소의 마이그레이션 올리기: 컴퓨터에서 `supabase link --project-ref <ref>` 후 `supabase db push`.
 3. Database > Extensions에서 **pg_cron**, **pg_net**을 켜요. 켠 뒤 `supabase db push`를 한 번 더 하면 예약 작업이 등록돼요.
 4. Edge Function 올리기: `supabase functions deploy` (모든 함수).
-   - 로그인 없이 부르는 함수는 JWT 확인을 꺼요: `auth-naver`, `invite-preview`, `push-dispatch`, `storage-jobs`, `billing-rtdn`, `guardian-request`, `guardian-answer`, `guardian-manage`, `events-ingest`
+   - 로그인 없이 부르는 함수는 JWT 확인을 꺼요: `auth-naver`, `auth-review`, `invite-preview`, `push-dispatch`, `storage-jobs`, `billing-rtdn`, `guardian-request`, `guardian-answer`, `guardian-manage`, `events-ingest`
      (`supabase functions deploy <이름> --no-verify-jwt`).
 5. Authentication > Sign In / Providers
    - **Kakao**: 켜고 REST API 키와 Client Secret을 넣어요. "Allow users without an email"을 켜요.
@@ -29,6 +29,18 @@
 | `INVITE_BASE_URL` | `https://meomchit.sortify.kr/i/` |
 | `RESEND_API_KEY` | Resend에서 만든 API 키(권한은 Sending access면 돼요) |
 | `GUARDIAN_MAIL_DOMAIN` | 메일을 보내는 도메인. 예: `mail.meomchit.sortify.kr` |
+
+### 앱 심사자 로그인
+
+구글은 심사할 때 새 계정을 만들지 않아서, 본인 확인 없이 들어갈 수 있는 계정이 필요해요. 소셜 계정 대신 우리 서버에 있는 심사자 계정 하나로 들어가요.
+
+1. 비밀번호 관리자로 **20자가 넘는 임의의 비밀번호**를 만들어요. 다른 곳에서 쓰는 비밀번호는 쓰지 않아요.
+2. Supabase 비밀 값에 `REVIEW_LOGIN_ID`(예: `reviewer`)와 `REVIEW_LOGIN_PASSWORD`를 넣어요. 비밀번호가 20자보다 짧으면 켜지지 않아요.
+3. Play Console > 앱 콘텐츠 > 로그인 세부정보에 같은 값을 넣고, 추가 안내에 이렇게 써요.
+   `Open the Together tab and tap the sign-in button if you see one. On the sign-in screen, press and hold the character image for a second, then enter the username and password. All paid features are unlocked for this account.`
+4. 비밀 값을 지우면 바로 꺼져요. 심사는 업데이트마다 다시 하니, 앱을 올리는 동안에는 켜 둬요.
+
+이 계정은 일반 이용자와 권한이 같고 다른 사람의 정보를 볼 수 없어요. 비밀번호가 새면 비밀 값과 Play Console의 값을 함께 바꿔요.
 
 ### 보호자 동의 메일 (Resend)
 

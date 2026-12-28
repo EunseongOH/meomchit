@@ -395,3 +395,17 @@ Deno.test("이용 기록: 로그인 없이 보내고, 두 번 보내도 한 번�
   ok(await fn("events-ingest", ANON, { install, action: "forget" }), "모두 지우기");
   assertEquals(await count(), 0);
 });
+
+Deno.test("심사자 로그인: 맞는 값으로만 들어가고, 유료 기능이 열려 있어요", async () => {
+  const id = Deno.env.get("REVIEW_LOGIN_ID"), password = Deno.env.get("REVIEW_LOGIN_PASSWORD");
+  assert(id && password, "REVIEW_LOGIN_ID와 REVIEW_LOGIN_PASSWORD가 필요해요");
+  fails(await fn("auth-review", ANON, { id, password: `${password}x` }), 401, "REVIEW_LOGIN_INVALID", "틀린 비밀번호");
+  fails(await fn("auth-review", ANON, {}), 401, "REVIEW_LOGIN_INVALID", "빈 값");
+  const first = ok(await fn("auth-review", ANON, { id, password }), "첫 로그인");
+  const again = ok(await fn("auth-review", ANON, { id, password }), "다시 로그인");
+  const me = async (token: string) => (await http("/auth/v1/user", { token })).body.id;
+  assertEquals(await me(again.access_token), await me(first.access_token), "늘 같은 계정이에요");
+  const device = ok(await fn("device-register", again.access_token, { device_id: crypto.randomUUID(), platform: "android", app_version: "e2e" }), "기기 등록");
+  const features = Object.values(device.entitlements.features) as { enabled: boolean; limit: number | null }[];
+  assert(features.length > 0 && features.every((f) => f.enabled && f.limit === null), JSON.stringify(features));
+});

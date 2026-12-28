@@ -42,6 +42,11 @@ jobs:
       - run: test -f supabase/config.toml || supabase init --force
       # 로컬에서는 메일을 실제로 보내지 않아요(_shared/mail.ts).
       - run: echo "MAIL_DRY_RUN=1" > supabase/functions/.env
+      # 심사자 로그인도 시험해요. 이 실행에서만 쓰는 임의의 값이에요.
+      - run: |
+          REVIEW_LOGIN_PASSWORD=$(openssl rand -hex 16)
+          echo "::add-mask::$REVIEW_LOGIN_PASSWORD"
+          printf 'REVIEW_LOGIN_ID=reviewer\nREVIEW_LOGIN_PASSWORD=%s\n' "$REVIEW_LOGIN_PASSWORD" | tee -a supabase/functions/.env >> "$GITHUB_ENV"
       - run: supabase start -x studio,imgproxy,logflare,vector,supavisor
       - name: E2E
         run: |

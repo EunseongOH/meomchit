@@ -259,7 +259,18 @@ class AccountRepository private constructor(private val context: Context) {
     /** 네이버: auth-naver 함수가 만들어 준 세션을 가져와요(개발 스펙 8.1의 2안). */
     suspend fun signInWithNaver(accessToken: String): AfterLogin {
         val c = requireClient()
-        val res = call("auth-naver", buildJsonObject { put("access_token", accessToken) }, authorized = false)
+        importSession(c, call("auth-naver", buildJsonObject { put("access_token", accessToken) }, authorized = false))
+        return afterLogin(LoginProvider.NAVER)
+    }
+
+    /** 앱 심사자 전용 계정(auth-review 함수). 서버에 비밀 값이 없으면 늘 실패해요. */
+    suspend fun signInForReview(id: String, password: String): AfterLogin {
+        val c = requireClient()
+        importSession(c, call("auth-review", buildJsonObject { put("id", id); put("password", password) }, authorized = false))
+        return afterLogin(null)
+    }
+
+    private suspend fun importSession(c: SupabaseClient, res: JsonObject) {
         val session = UserSession(
             accessToken = res.string("access_token")!!,
             refreshToken = res.string("refresh_token")!!,
@@ -269,11 +280,10 @@ class AccountRepository private constructor(private val context: Context) {
         )
         c.auth.importSession(session)
         c.auth.retrieveUserForCurrentSession(updateSession = true)
-        return afterLogin(LoginProvider.NAVER)
     }
 
-    private suspend fun afterLogin(provider: LoginProvider): AfterLogin {
-        context.accountStore.edit { it[providerKey] = provider.name }
+    private suspend fun afterLogin(provider: LoginProvider?): AfterLogin {
+        context.accountStore.edit { if (provider != null) it[providerKey] = provider.name else it.remove(providerKey) }
         return try {
             registerDevice()
         } catch (e: ApiException) {
