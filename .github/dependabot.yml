@@ -1,0 +1,10 @@
+# 워크플로는 액션을 커밋 번호로 고정해서 써요(태그가 바뀌어도 모르는 코드가 돌지 않게). 새 버전은 한 달에 한 번 풀 리퀘스트로 받아요.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

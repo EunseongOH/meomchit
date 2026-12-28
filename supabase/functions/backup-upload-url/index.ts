@@ -16,4 +16,4 @@ Deno.serve(handler("backup-upload-url", async ({ userId, admin, body }) => {
   });
   if (rowError) throw rowError;
   return { signed_url: data.signedUrl, token: data.token, path };
-}));
+}, { limit: [60, 3600], store: false }));

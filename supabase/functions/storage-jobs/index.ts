@@ -6,7 +6,7 @@ import { strToU8, zipSync } from "npm:fflate@0.8.2";
 import { adminClient, ApiError } from "../_shared/http.ts";
 import { appLang } from "../_shared/lang.ts";
 import { presetText } from "../_shared/presets.ts";
-import { emptyFolder, PAGE } from "../_shared/storage.ts";
+import { emptyFolder, PAGE, removeInviteCards } from "../_shared/storage.ts";
 
 async function buildExport(admin: SupabaseClient, id: string, userId: string) {
   const { data, error } = await admin.rpc("export_data", { p_user: userId });
@@ -72,6 +72,13 @@ async function cleanupJob(admin: SupabaseClient) {
     }
   }
 
+  try {
+    files += await removeInviteCards(admin);
+  } catch (e) {
+    failed++;
+    console.error("storage-jobs cards", e instanceof Error ? e.message : "unknown");
+  }
+
   const { data: ids, error: idsError } = await admin.rpc("accounts_to_purge");
   if (idsError) throw idsError;
   for (const id of (ids ?? []) as string[]) {
@@ -79,6 +86,7 @@ async function cleanupJob(admin: SupabaseClient) {
     try {
       await emptyFolder(admin, "backups", id);
       await emptyFolder(admin, "exports", id);
+      await removeInviteCards(admin, id);
       const { data: purged, error: purgeError } = await admin.rpc("purge_account", { p_user: id });
       if (purgeError) throw purgeError;
       if (purged) accounts++;

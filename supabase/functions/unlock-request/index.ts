@@ -9,9 +9,11 @@ Deno.serve(handler("unlock-request", async ({ userId, admin, body }) => {
   const kind = String(body.kind ?? "unlock");
   const duration = String(body.duration ?? "1h");
   if (!KINDS.includes(kind) || !DURATIONS.includes(duration)) throw new ApiError("BAD_REQUEST", 400);
+  const app = String(body.app ?? "");
+  if (!/^[a-zA-Z0-9_.]{3,200}$/.test(app)) throw new ApiError("BAD_REQUEST", 400, { field: "app" });
   const reason = body.reason ? String(body.reason).slice(0, 40) : null;
   const { data, error } = await admin.rpc("unlock_request", {
-    p_user: userId, p_challenge: String(body.challenge_id ?? ""), p_app: String(body.app ?? ""),
+    p_user: userId, p_challenge: String(body.challenge_id ?? ""), p_app: app,
     p_kind: kind, p_duration: duration, p_reason: reason,
   });
   sqlError(error, CHALLENGE_ERRORS);

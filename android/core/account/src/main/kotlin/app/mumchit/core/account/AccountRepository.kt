@@ -10,8 +10,11 @@ import app.mumchit.core.data.AppLanguage
 import app.mumchit.core.data.Event
 import app.mumchit.core.data.Track
 import io.github.jan.supabase.SupabaseClient
+import io.github.jan.supabase.annotations.SupabaseInternal
 import io.github.jan.supabase.auth.Auth
+import io.github.jan.supabase.auth.SettingsSessionManager
 import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.auth.createDefaultSettingsKey
 import io.github.jan.supabase.auth.providers.Google
 import io.github.jan.supabase.auth.providers.Kakao
 import io.github.jan.supabase.auth.providers.builtin.IDToken
@@ -38,6 +41,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -85,6 +89,12 @@ enum class LoginProvider { KAKAO, NAVER, GOOGLE }
 
 private val Context.accountStore by preferencesDataStore(name = "account")
 
+/** supabase-kt가 기본으로 쓰는 저장소. 예전 버전의 로그인 정보가 여기 있어요. */
+@OptIn(SupabaseInternal::class)
+private fun plainSessions(url: String) = SettingsSessionManager(
+    key = "${createDefaultSettingsKey(url.substringAfter("//"))}-${SettingsSessionManager.SETTINGS_KEY}",
+)
+
 /**
  * 계정과 서버 쓰기. 멈칫 판정(engine)은 이 클래스를 부르지 않아요.
  * 서버 쓰기는 모두 Edge Function으로 하고, 요청마다 x-request-id를 붙여 중복을 막아요.
@@ -114,7 +124,7 @@ class AccountRepository private constructor(private val context: Context) {
     /** 설정값이 없으면 null. 화면은 "준비 중"을 보여줘요. */
     val client: SupabaseClient? = if (AccountConfig.serverReady) {
         createSupabaseClient(AccountConfig.supabaseUrl, AccountConfig.supabaseAnonKey) {
-            install(Auth)
+            install(Auth) { sessionManager = EncryptedSessionManager(context, plainSessions(AccountConfig.supabaseUrl)) }
             install(Postgrest)
         }
     } else null
@@ -156,6 +166,7 @@ class AccountRepository private constructor(private val context: Context) {
      * 시간대에 따라 도전의 하루와 알림 시간이 달라요.
      */
     suspend fun syncLocale() {
+        client?.auth?.awaitInitialization() // 저장된 로그인 정보를 다 읽은 뒤에 봐요
         if (!isLoggedIn) return
         val lang = AppLanguage.of(context)
         val tz = java.util.TimeZone.getDefault().id
@@ -413,6 +424,10 @@ class AccountRepository private constructor(private val context: Context) {
     }
 
     suspend fun signOut() {
+        // 로그아웃한 휴대폰에는 알림이 오지 않게 해요. 연결이 안 돼도 로그아웃은 해요.
+        if (isLoggedIn) runCatching {
+            withTimeoutOrNull(3_000) { call("device-signout", buildJsonObject { put("device_id", deviceId()) }) }
+        }
         runCatching { client?.auth?.signOut() }
         context.accountStore.edit {
             it.remove(providerKey)

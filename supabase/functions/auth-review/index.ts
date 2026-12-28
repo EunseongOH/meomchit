@@ -1,13 +1,14 @@
 // 앱 심사자 전용 로그인. 구글이 심사할 때 소셜 계정의 본인 확인 없이 모든 기능을 볼 수 있게 해요.
 // 비밀 값 REVIEW_LOGIN_ID, REVIEW_LOGIN_PASSWORD가 맞으면 정해진 계정 하나의 세션만 돌려줘요.
 // 두 값을 지우면 바로 꺼져요. 권한은 일반 이용자와 같고, 유료 기능만 결제 없이 열어 둬요.
-import { ApiError, publicHandler } from "../_shared/http.ts";
+import { ApiError, clientIp, peppered, publicHandler, rateLimit } from "../_shared/http.ts";
 import { generateNickname } from "../_shared/nickname.ts";
 import { checkReviewLogin } from "../_shared/review.ts";
 
 const EMAIL = "app-review@users.invalid";
 
-Deno.serve(publicHandler("auth-review", async (admin, body) => {
+Deno.serve(publicHandler("auth-review", async (admin, body, req) => {
+  await rateLimit(admin, `auth-review:${await peppered(clientIp(req))}`, [10, 60]);
   await checkReviewLogin(
     { id: body.id, password: body.password },
     { id: Deno.env.get("REVIEW_LOGIN_ID"), password: Deno.env.get("REVIEW_LOGIN_PASSWORD") },
