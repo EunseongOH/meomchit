@@ -31,7 +31,6 @@ interface EventDao {
     @Query("SELECT * FROM event ORDER BY seq LIMIT :limit") fun oldest(limit: Int): List<EventEntity>
     @Query("DELETE FROM event WHERE seq <= :seq") fun deleteUpTo(seq: Long)
     @Query("DELETE FROM event WHERE seq <= (SELECT MAX(seq) FROM event) - :keep") fun trim(keep: Int)
-    @Query("DELETE FROM event WHERE at < :at") fun deleteBefore(at: Long)
     @Query("DELETE FROM event WHERE name IN (:names)") fun deleteNamed(names: List<String>)
     @Query("DELETE FROM event") fun clear()
 }

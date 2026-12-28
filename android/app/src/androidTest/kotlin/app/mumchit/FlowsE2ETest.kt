@@ -152,7 +152,7 @@ class FlowsE2ETest {
     private var shots = 0
 
     /** 휴대폰에 모아 둔 이용 기록 */
-    private fun events() = runBlocking { Track.batch(limit = 5_000, since = 0)?.events.orEmpty() }
+    private fun events() = runBlocking { Track.batch(limit = 5_000)?.events.orEmpty() }
 
     private fun back() { device.pressBack(); device.waitForIdle(); Thread.sleep(600) }
 

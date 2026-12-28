@@ -212,9 +212,8 @@ object Track {
         prefs.edit().putStringSet("forget", pending - if (f.pauseOnly) "${f.install}:pause" else f.install).apply()
     }
 
-    /** 가장 오래된 것부터 [limit]개. [since]보다 앞선 기록은 보내지 않고 지워요. */
-    suspend fun batch(limit: Int, since: Long): Batch? = onThread(null) {
-        dao.deleteBefore(since)
+    /** 가장 오래된 것부터 [limit]개 */
+    suspend fun batch(limit: Int): Batch? = onThread(null) {
         dao.oldest(limit).takeIf { it.isNotEmpty() }?.let { Batch(installId(), it) }
     }
 

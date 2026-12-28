@@ -9,13 +9,9 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
-import kotlin.time.Clock
-import kotlin.time.Instant
 
 /** 모아 둔 이용 기록을 서버로 보내요. 로그인하지 않아도 보내고, 로그인했어도 계정을 알 수 있는 값은 보내지 않아요. */
 object EventUpload {
-    /** 이용 기록을 담은 개인정보처리방침의 시행일. 그 전에 생긴 기록은 보내지 않아요. */
-    private val SINCE = Instant.parse("2027-01-05T00:00:00+09:00")
     private const val BATCH = 200
     private val mutex = Mutex()
 
@@ -28,10 +24,9 @@ object EventUpload {
                 repo.sendEvents(buildJsonObject { put("action", "forget"); put("install", f.install); put("pause_only", f.pauseOnly) })
                 Track.forgotten(f)
             }
-            if (Clock.System.now() < SINCE) return true
             val plus = EntitlementRepository.get(context).current.value.validUntil != null
             while (true) {
-                val batch = Track.batch(BATCH, SINCE.toEpochMilliseconds()) ?: break
+                val batch = Track.batch(BATCH) ?: break
                 val body = buildJsonObject {
                     put("install", batch.install)
                     put("os", android.os.Build.VERSION.SDK_INT)
