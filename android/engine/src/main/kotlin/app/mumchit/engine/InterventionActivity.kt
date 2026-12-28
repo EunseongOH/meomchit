@@ -292,7 +292,7 @@ private fun InterventionFlow(
         when (step) {
             Step.ENTRY -> {
                 Gap(24)
-                val nth = today?.let { it.attempts }
+                val nth = today?.let { it.attempts + 1 } // 지금 이 화면까지
                 val spentMin = today?.timeLimitMin
                 UiBubble(when {
                     timeUp && limitMin != null -> stringResource(R.string.limit_up_bubble, context.durationText(limitMin))

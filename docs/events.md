@@ -28,7 +28,7 @@
 | `onboarding_preview` | 미리 해보기에서 고를 때 | `tried`(건너뛰면 false) |
 | `onboarding_done` | 온보딩을 마칠 때 | `goals`(쉼표로 이음), `apps`(개수), `rule`, `free_n`, `typing`, `meditation`, `escalate`, `invited` |
 | `permission_change` | 권한이 지난번과 달라졌을 때 | `kind`(accessibility, usage, notifications, battery), `on` |
-| `intervention_shown` | 멈칫 화면이 뜰 때 | `attempt`(한 시도를 잇는 값), `method`, `nth`(오늘 몇 번째), `challenge`(도전 중인 앱인지) |
+| `intervention_shown` | 멈칫 화면이 뜰 때 | `attempt`(한 시도를 잇는 값), `method`, `nth`(오늘 몇 번째. 고르지 않고 나간 것도 세서 화면에 보이는 숫자보다 클 수 있어요), `challenge`(도전 중인 앱인지) |
 | `intervention_step` | 멈칫 화면에서 다음 단계로 갈 때 | `attempt`, `step`(emergency, task, time), `sentences`(문장 수), `cheer`(친구 응원이 나왔는지) |
 | `intervention_result` | 멈칫 화면이 끝날 때 | `attempt`, `method`, `outcome`(GAVE_UP, PASSED, EMERGENCY, LEFT), `seconds`, `minutes`(고른 시간), `reason`(급한 일), `challenge` |
 | `time_up_result` | 고른 시간이나 하루에 정한 시간이 끝나 뜬 화면이 끝날 때 | `method`, `outcome`, `seconds`, `minutes` |

@@ -155,7 +155,7 @@ class EngineRuntime private constructor(private val appContext: Context) {
         }
     }
 
-    /** 오늘 이 앱을 연 횟수. 부르기 전에 오늘 숫자를 읽어 둬야 해요. */
+    /** 이용 기록에 남길 순서. 고르지 않고 나간 것도 세서 화면에 쓰는 숫자([today])보다 클 수 있어요. 부르기 전에 오늘 숫자를 읽어 둬야 해요. */
     private fun triesToday(pkg: String) = Outcome.entries.sumOf { counts[pkg to it] ?: 0 }
 
     /** 멈칫 화면을 띄울 시도. 고르지 않은 화면이 곧바로 다시 뜨는 것이면 새로 세지 않고 그 시도를 이어 가요. */
@@ -255,7 +255,7 @@ class EngineRuntime private constructor(private val appContext: Context) {
 
     fun freeOpensLeftNow(pkg: String): Int = snapshot().freeOpensLeft(pkg, now())
 
-    /** 멈칫 화면에 보여줄 오늘 숫자 */
+    /** 멈칫 화면에 보여줄 오늘 숫자. 시도 = 참음 + 열림이라 지금 떠 있는 멈칫 화면은 아직 들어가지 않아요. */
     data class Today(val attempts: Int, val gaveUp: Int, val opened: Int, val emergencyLeft: Int, val emergencyPerDay: Int,
         val usedMs: Long = 0,
         /** 시간 규칙인 앱의 하루에 그냥 쓸 시간(분). 다른 규칙이면 null */
@@ -269,7 +269,7 @@ class EngineRuntime private constructor(private val appContext: Context) {
         // 급한 일 횟수는 앱마다가 아니라 하루 전체로 세요.
         val usedEmergency = counts.filterKeys { it.second == Outcome.EMERGENCY }.values.sum()
         Today(
-            attempts = Outcome.entries.sumOf { n(it) },
+            attempts = n(Outcome.GAVE_UP) + opened,
             gaveUp = n(Outcome.GAVE_UP),
             opened = opened,
             emergencyLeft = (perDay - usedEmergency).coerceAtLeast(0),
