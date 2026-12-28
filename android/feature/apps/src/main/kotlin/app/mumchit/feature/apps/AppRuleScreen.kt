@@ -130,7 +130,7 @@ fun AppRuleScreen(pkg: String, onBack: () -> Unit, onWindows: () -> Unit, onRemo
         return
     }
 
-    val todayAttempts = attempts.filter { it.pkg == pkg && it.outcome != "PENDING" }
+    val todayAttempts = attempts.filter { it.pkg == pkg && it.outcome in app.mumchit.core.data.Outcomes.COUNTED }
     Column(Modifier.fillMaxSize()) {
         UiTopNav(onBack = onBack, title = label)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
