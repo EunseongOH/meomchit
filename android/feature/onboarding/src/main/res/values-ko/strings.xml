@@ -4,7 +4,6 @@
     <string name="next">다음</string>
     <string name="skip">건너뛰기</string>
     <string name="later">나중에</string>
-    <string name="agree_continue">동의하고 계속</string>
     <string name="loading">불러오는 중이에요</string>
     <string name="splash_title">멈칫</string>
     <string name="splash_sub">열기 전에, 한 박자</string>
@@ -43,8 +42,6 @@
     <string name="perm_cta_next">%1$s 켜기</string>
     <string name="perm_skip">나머지는 나중에 할게요</string>
     <string name="perm_left">필수 권한 %1$d개 남았어요</string>
-    <string name="disclosure_nav">접근성 권한 안내</string>
-    <string name="disclosure_title">접근성 권한을 쓰는 이유</string>
     <string name="disclosure_body">멈칫은 접근성 서비스로 지금 어떤 앱이 열렸는지만 확인해요. 제한한 앱이 열리면 그 위에 멈칫 화면을 띄우기 위해서예요.</string>
     <string name="disclosure_not_title">확인하지 않는 것</string>
     <string name="disclosure_not_body">화면 속 글자, 입력한 내용, 메시지, 비밀번호</string>

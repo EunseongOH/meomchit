@@ -4,7 +4,6 @@
     <string name="next">次へ</string>
     <string name="skip">スキップ</string>
     <string name="later">あとで</string>
-    <string name="agree_continue">同意して続ける</string>
     <string name="loading">読み込み中です</string>
     <string name="splash_title">Restnote</string>
     <string name="splash_sub">開く前に、ひと呼吸</string>
@@ -43,8 +42,6 @@
     <string name="perm_cta_next">%1$sをオンにする</string>
     <string name="perm_skip">残りはあとでやる</string>
     <string name="perm_left">必須の権限があと%1$d件あります</string>
-    <string name="disclosure_nav">ユーザー補助について</string>
-    <string name="disclosure_title">ユーザー補助を使う理由</string>
     <string name="disclosure_body">Restnoteは、Androidのユーザー補助サービスを使って、いまどのアプリが開いたかだけを確認します。制限したアプリが開いたときに、その上に「ひと呼吸」の画面を出すためです。</string>
     <string name="disclosure_not_title">確認しないもの</string>
     <string name="disclosure_not_body">画面の文字、入力した内容、メッセージ、パスワード</string>

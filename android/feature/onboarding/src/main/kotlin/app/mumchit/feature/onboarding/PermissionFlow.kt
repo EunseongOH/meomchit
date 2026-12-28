@@ -100,9 +100,13 @@ fun AccessSetupScreen(onBack: () -> Unit, step: String?, onGranted: () -> Unit) 
     Column(Modifier.fillMaxSize()) {
         UiTopNav(onBack = onBack, step = step)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            UiPageHeading(stringResource(R.string.access_title), stringResource(R.string.access_sub))
+            // 무엇을 왜 확인하는지는 스크롤하지 않아도 보이게 제목 바로 아래에 둬요(Play 접근성 정책).
+            UiPageHeading(stringResource(R.string.access_title), stringResource(R.string.disclosure_body))
             Gap(16)
             AccessGuide(samsung)
+            Gap(8)
+            Text(stringResource(R.string.access_sub), Modifier.padding(horizontal = 16.dp),
+                fontSize = MumchitType.Caption1, color = MumchitColors.FgSecondary)
             Gap(24)
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (tried && !status.accessibility) {

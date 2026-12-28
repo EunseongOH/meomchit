@@ -20,7 +20,7 @@
 | `Goal` | 목표 1/5 |
 | `Permission` | 권한 2/5: 필수 권한(접근성) 하나와 켜는 방법 그림, 공개 안내, 멈칫 화면 기록 동의 |
 | `PermissionMore` | 권장 권한 한 번에 켜기(알림, 사용 기록, 배터리). 홈 "준비 마저 하기"에서도 열어요 |
-| `AccessDisclosure` | 접근성 권한 사전 안내 |
+| `AccessDisclosure` | 접근성 권한 안내. 홈과 설정에서 열어요. `Permission`과 같은 화면이에요 |
 | `PermissionSheet` | 권한 안내 시트 |
 | `AppSelect` | 앱 선택 3/5 |
 | `RuleFirst` | 첫 규칙 4/5 |

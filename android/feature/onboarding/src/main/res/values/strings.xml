@@ -4,7 +4,6 @@
     <string name="next">Next</string>
     <string name="skip">Skip</string>
     <string name="later">Later</string>
-    <string name="agree_continue">Agree and continue</string>
     <string name="loading">Loading…</string>
     <string name="splash_title">Restnote</string>
     <string name="splash_sub">A breath before you open</string>
@@ -43,8 +42,6 @@
     <string name="perm_cta_next">Turn on: %1$s</string>
     <string name="perm_skip">I’ll do the rest later</string>
     <string name="perm_left">Required permissions left: %1$d</string>
-    <string name="disclosure_nav">About Accessibility access</string>
-    <string name="disclosure_title">Why we need Accessibility access</string>
     <string name="disclosure_body">Restnote uses Android’s Accessibility service only to check which app you’ve just opened. When it’s an app you limited, Restnote shows the pause screen on top of it.</string>
     <string name="disclosure_not_title">What we never check</string>
     <string name="disclosure_not_body">Text on your screen, what you type, messages, passwords</string>

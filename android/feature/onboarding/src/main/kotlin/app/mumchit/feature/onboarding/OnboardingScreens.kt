@@ -46,7 +46,6 @@ import app.mumchit.core.data.Track
 import app.mumchit.core.model.Josa
 import app.mumchit.core.design.BrandLogo
 import app.mumchit.core.design.BottomArea
-import app.mumchit.core.design.ButtonVariant
 import app.mumchit.core.design.Gap
 import app.mumchit.core.design.MIcon
 import app.mumchit.core.design.Mascot
@@ -158,27 +157,6 @@ fun GoalScreen(draft: OnboardingDraft, onChange: ((OnboardingDraft) -> Onboardin
             }
         }
         BottomArea { UiButton(stringResource(R.string.next), onNext) }
-    }
-}
-
-
-@Composable
-fun AccessDisclosureScreen(onLater: () -> Unit, onAgree: () -> Unit) {
-    Column(Modifier.fillMaxSize()) {
-        UiTopNav(onBack = onLater, title = stringResource(R.string.disclosure_nav))
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-            Text(stringResource(R.string.disclosure_title), fontSize = 24.sp, fontWeight = FontWeight.Bold)
-            Gap(12)
-            Text(stringResource(R.string.disclosure_body), fontSize = 14.sp, lineHeight = 23.sp, color = MumchitColors.FgSecondary)
-            Gap(20)
-            UiCallout(stringResource(R.string.disclosure_not_title), stringResource(R.string.disclosure_not_body), icon = app.mumchit.core.design.MIcon.EyeOff)
-            Gap(8)
-            UiCallout(stringResource(R.string.disclosure_keep_title), stringResource(R.string.disclosure_keep_body), icon = app.mumchit.core.design.MIcon.Phone)
-        }
-        BottomArea {
-            UiButton(stringResource(R.string.agree_continue), onAgree)
-            UiButton(stringResource(R.string.later), onLater, variant = ButtonVariant.GHOST, large = false)
-        }
     }
 }
 
