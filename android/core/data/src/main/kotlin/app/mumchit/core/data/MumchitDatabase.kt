@@ -47,9 +47,19 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
     }
 }
 
+/** 5 → 6: 직접 쓴 이유, 쓰기로 한 시간, 잠시 쉬기 기록 */
+val MIGRATION_5_6 = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE attempt ADD COLUMN reasonNote TEXT")
+        db.execSQL("ALTER TABLE attempt ADD COLUMN passMinutes INTEGER")
+        db.execSQL("CREATE TABLE IF NOT EXISTS snooze (id TEXT PRIMARY KEY NOT NULL, startedAt INTEGER NOT NULL, dayKey TEXT NOT NULL, option TEXT NOT NULL, until INTEGER NOT NULL, endedAt INTEGER, reason TEXT, reasonNote TEXT)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_snooze_dayKey ON snooze (dayKey)")
+    }
+}
+
 @Database(
-    entities = [RestrictedAppEntity::class, AttemptEntity::class, TimeWindowEntity::class, SentenceEntity::class],
-    version = 5,
+    entities = [RestrictedAppEntity::class, AttemptEntity::class, TimeWindowEntity::class, SentenceEntity::class, SnoozeEntity::class],
+    version = 6,
     exportSchema = false,
 )
 abstract class MumchitDatabase : RoomDatabase() {
@@ -57,6 +67,7 @@ abstract class MumchitDatabase : RoomDatabase() {
     abstract fun attempts(): AttemptDao
     abstract fun timeWindows(): TimeWindowDao
     abstract fun sentences(): SentenceDao
+    abstract fun snoozes(): SnoozeDao
 
     companion object {
         @Volatile private var instance: MumchitDatabase? = null
@@ -64,7 +75,7 @@ abstract class MumchitDatabase : RoomDatabase() {
         fun get(context: Context): MumchitDatabase =
             instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(context.applicationContext, MumchitDatabase::class.java, "mumchit.db")
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                     .build().also { instance = it }
             }
     }

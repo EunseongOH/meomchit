@@ -49,6 +49,7 @@
 | `EntryChallenge` | 개입 · 도전 중 |
 | `Typing` | 문장 따라 쓰기 |
 | `Wait` | 1분 명상 |
+| `OpenReason` | 그래도 열기를 누른 뒤 이유 고르기 (선택, 기타는 직접 쓰기) |
 | `TimeSelect` | 사용 시간 |
 | `Success` | 그만두기 성공 |
 | `PassToast` | 그냥 열림 알림 |
@@ -59,8 +60,8 @@
 
 | 이름 | 화면 |
 |---|---|
-| `PauseSheet` | 잠시 쉬기 시트 |
-| `AppHistory` | 앱별 기록 |
+| `PauseSheet` | 잠시 쉬기 시트 (시간과 이유) |
+| `AppHistory` | 앱별 기록 (쓰기로 한 시간과 이유 포함) |
 | `SentenceWrite` | 내 문장 쓰기 |
 | `PackDetail` | 문장 모음 상세 |
 | `ResetDialog` | 기록 초기화. 닉네임(없으면 확인 문구)을 똑같이 써야 지워져요 |

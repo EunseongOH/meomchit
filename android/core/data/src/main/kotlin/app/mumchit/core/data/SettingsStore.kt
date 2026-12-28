@@ -46,6 +46,10 @@ data class PauseState(
     fun isActive(wallMs: Long, elapsedMs: Long): Boolean =
         wallMs < untilWall && elapsedMs >= startedElapsed && elapsedMs - startedElapsed < durationMs
 
+    /** 끝날 때까지 남은 시간(ms). 이미 끝났으면 0 */
+    fun leftMs(wallMs: Long, elapsedMs: Long): Long =
+        if (isActive(wallMs, elapsedMs)) minOf(untilWall - wallMs, startedElapsed + durationMs - elapsedMs) else 0
+
     /** 설정 저장용 글자. 직렬화 라이브러리를 거치지 않아 설정 읽기가 늘 가벼워요. */
     fun encode(): String = "v1|$untilWall|$startedElapsed|$durationMs"
 

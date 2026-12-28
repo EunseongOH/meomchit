@@ -43,7 +43,7 @@ import kotlinx.datetime.minus
 
 /**
  * AppHistory: 앱별 기록. 볼 수 있는 기간은 Gate(history.days)가 정하고, 그보다 오래된 기록은 지우지 않고 잠가 둬요.
- * 날짜마다 열림과 참음, 그 아래에 그날의 시도를 시각 순서로 보여줘요. 고르지 않고 나간 것은 세지 않아서 목록에도 없어요.
+ * 날짜마다 열림과 참음, 그 아래에 그날의 시도를 시각 순서로, 쓰기로 한 시간과 이유까지 보여줘요. 고르지 않고 나간 것은 세지 않아서 목록에도 없어요.
  */
 @Composable
 fun AppHistoryScreen(pkg: String, onBack: () -> Unit, onPlus: () -> Unit) {
@@ -58,6 +58,7 @@ fun AppHistoryScreen(pkg: String, onBack: () -> Unit, onPlus: () -> Unit) {
     val attempts by produceState(emptyList<AttemptEntity>(), pkg, from, dayKey) {
         value = db.attempts().forApp(pkg, from, today.toString()).filter { it.outcome in Outcomes.COUNTED }.sortedByDescending { it.startedAt }
     }
+    val snoozes by remember(from, dayKey) { db.snoozes().observeRange(from, today.toString()) }.collectAsState(initial = emptyList())
     val locked by produceState(false, pkg, from) {
         value = days != null && (db.attempts().firstDay(pkg)?.let { it < from } ?: false)
     }
@@ -93,11 +94,14 @@ fun AppHistoryScreen(pkg: String, onBack: () -> Unit, onPlus: () -> Unit) {
                     Text(stringResource(R.string.history_day_line, t.opened, t.gaveUp), fontSize = MumchitType.Caption1, color = MumchitColors.FgSecondary)
                 }
                 list.forEach { a ->
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(AppLanguage.time(context, a.startedAt), Modifier.width(76.dp), fontSize = MumchitType.Caption1, color = MumchitColors.FgSecondary)
-                        Text(stringResource(outcomeLabel(a.outcome)), fontSize = MumchitType.Body2,
-                            color = if (a.outcome == "GAVE_UP") MumchitColors.SkyText else MumchitColors.Fg,
-                            fontWeight = if (a.outcome == "GAVE_UP") FontWeight.Bold else FontWeight.Normal)
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                        Text(AppLanguage.time(context, a.startedAt), Modifier.width(76.dp).alignByBaseline(), fontSize = MumchitType.Caption1, color = MumchitColors.FgSecondary)
+                        Column(Modifier.weight(1f).alignByBaseline()) {
+                            Text(stringResource(outcomeLabel(a.outcome)), fontSize = MumchitType.Body2,
+                                color = if (a.outcome == "GAVE_UP") MumchitColors.SkyText else MumchitColors.Fg,
+                                fontWeight = if (a.outcome == "GAVE_UP") FontWeight.Bold else FontWeight.Normal)
+                            AttemptDetail(a, HomeModel.snoozeOf(a, snoozes))
+                        }
                     }
                 }
             }

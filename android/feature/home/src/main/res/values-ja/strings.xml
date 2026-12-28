@@ -80,4 +80,10 @@
     <string name="outcome_other">記録</string>
     <string name="records_solo">自分</string>
     <string name="records_together">いっしょに</string>
+    <string name="pause_reason">停止する理由（任意）</string>
+    <string name="history_use_minutes">%1$d分使うことにしました</string>
+    <string name="history_reason">理由：%1$s</string>
+    <string name="snooze_chosen">%1$s停止することにしました</string>
+    <string name="snooze_when">%1$s %2$s〜%3$s</string>
+    <string name="snooze_ended_early">%1$sに再開しました</string>
 </resources>

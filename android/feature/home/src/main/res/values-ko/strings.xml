@@ -80,4 +80,10 @@
     <string name="outcome_other">기록</string>
     <string name="records_solo">혼자</string>
     <string name="records_together">같이</string>
+    <string name="pause_reason">쉬는 이유 (선택)</string>
+    <string name="history_use_minutes">%1$d분 쓰기로 했어요</string>
+    <string name="history_reason">이유: %1$s</string>
+    <string name="snooze_chosen">%1$s 쉬기로 했어요</string>
+    <string name="snooze_when">%1$s %2$s~%3$s</string>
+    <string name="snooze_ended_early">%1$s에 다시 켰어요</string>
 </resources>

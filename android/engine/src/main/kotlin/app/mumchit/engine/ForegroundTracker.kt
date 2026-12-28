@@ -32,6 +32,8 @@ class ForegroundTracker(private val onLeft: (String) -> Unit) {
     private data class Opened(val until: Long? = null, val basis: Outcome? = null)
 
     private var opened = Opened()
+    /** 지금 앞에 있는 앱이 끝이 있는 이유로 열려 있으면 그 이유 */
+    val basis: Outcome? get() = opened.basis.takeIf { isOpen }
     /** 나갔다가 봐주기 시간 안에 돌아오면 열린 이유를 이어 가요. 다시 연다고 시간이 늘지 않아요. */
     private val lastOpened = HashMap<String, Opened>()
     /** 멈칫 화면이 맨 앞에서 가리고 있는 앱 */

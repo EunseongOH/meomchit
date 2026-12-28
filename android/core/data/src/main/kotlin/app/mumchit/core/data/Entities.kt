@@ -59,9 +59,30 @@ data class AttemptEntity(
     val outcome: String,
     val method: String? = null,
     val durationMs: Long? = null,
-    /** 급한 일로 열 때 고른 이유(선택). 기록에만 남아요 */
+    /** 그래도 열거나 급한 일로 열 때 고른 이유의 키(선택). 처음에는 급한 일에만 있어서 이름이 이래요. */
     val emergencyReason: String? = null,
     val synced: Boolean = false,
+    /** 이유로 "기타"를 고르고 직접 쓴 글. 이용 기록(Track)에는 넣지 않아요. */
+    val reasonNote: String? = null,
+    /** 멈칫 화면을 지나 열 때 쓰기로 한 시간(분) */
+    val passMinutes: Int? = null,
+)
+
+/** 잠시 쉬기 한 번. 얼마나 쉬기로 했고 왜 쉬었는지 기록에서 보여줘요. */
+@Entity(tableName = "snooze", indices = [Index("dayKey")])
+data class SnoozeEntity(
+    @PrimaryKey val id: String,
+    val startedAt: Long,
+    /** yyyy-MM-dd, dayKey()로만 계산해요 */
+    val dayKey: String,
+    /** 고른 시간의 키(15m, 1h, today) */
+    val option: String,
+    /** 끝나기로 한 시각 */
+    val until: Long,
+    /** 끝나기 전에 다시 켠 시각 */
+    val endedAt: Long? = null,
+    val reason: String? = null,
+    val reasonNote: String? = null,
 )
 
 /** 앱별 적용 시간대. days 비트는 core.model.TimeWindow와 같아요. */

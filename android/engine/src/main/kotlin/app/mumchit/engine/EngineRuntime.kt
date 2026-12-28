@@ -178,15 +178,17 @@ class EngineRuntime private constructor(private val appContext: Context) {
     }
 
     /** 멈칫 화면의 결과로 시도를 고쳐요. 나갔다가 이어 간 시도는 LEFT에서 고른 결과로 바뀌어요. */
-    suspend fun finish(id: String, pkg: String, outcome: Outcome, durationMs: Long, minutes: Int? = null, reason: String? = null) = mutex.withLock {
+    suspend fun finish(id: String, pkg: String, outcome: Outcome, durationMs: Long, minutes: Int? = null, reason: Reason? = null) = mutex.withLock {
         val key = ensureCounts()
         val before = db.attempts().byId(id) ?: return@withLock
         repeat.onFinished(id, outcome, SystemClock.elapsedRealtime())
         // 늦게 끝난 화면의 "나감"이 이미 고른 결과를 덮지 않게 해요.
         if (outcome == Outcome.LEFT && before.outcome != Outcome.PENDING.name) return@withLock
         db.attempts().finish(id, outcome.name, durationMs)
+        if (minutes != null || reason != null) db.attempts().setDetail(id, reason?.key, reason?.savedNote, minutes)
+        // 이유는 급한 일로 열 때 고른 키만 남겨요. 직접 쓴 글은 넣지 않아요.
         Track.log(Event.INTERVENTION_RESULT, "attempt" to short(id), "method" to before.method, "outcome" to outcome.name, "seconds" to durationMs / 1000,
-            "minutes" to minutes, "reason" to reason, "challenge" to (pkg in settings.value.challengeApps))
+            "minutes" to minutes, "reason" to reason?.key?.takeIf { outcome == Outcome.EMERGENCY }, "challenge" to (pkg in settings.value.challengeApps))
         // 하루 시작 시간을 넘겨서 고른 시도는 어제 기록이라 오늘 숫자를 바꾸지 않아요.
         if (before.dayKey != key) return@withLock
         val old = pkg to Outcome.valueOf(before.outcome)
@@ -232,11 +234,6 @@ class EngineRuntime private constructor(private val appContext: Context) {
     /** 멈칫 화면 더보기: 신고하기. 기기에 모아 두고 계정 모듈이 보내요. */
     fun reportCheer(c: app.mumchit.core.data.CheerCache) { Track.log(Event.CHEER_ACTION, "what" to "report"); scope.launch { settingsStore.queueCheerReport(c.id, c.fromId) } }
 
-    suspend fun finishEmergency(id: String, pkg: String, reason: String?, durationMs: Long) {
-        finish(id, pkg, Outcome.EMERGENCY, durationMs, reason = reason)
-        if (reason != null) db.attempts().setEmergencyReason(id, reason)
-    }
-
     fun freeOpensLeftNow(pkg: String): Int = snapshot().freeOpensLeft(pkg, now())
 
     /** 멈칫 화면에 보여줄 오늘 숫자. 시도 = 참음 + 열림이라 지금 떠 있는 멈칫 화면은 아직 들어가지 않아요. */
@@ -260,6 +257,16 @@ class EngineRuntime private constructor(private val appContext: Context) {
 
     fun grantPass(pkg: String, minutes: Int) {
         session = session.copy(passUntil = session.passUntil + (pkg to now().elapsedMs + minutes * 60_000L))
+    }
+
+    /** 잠시 쉬기나 허락으로 열린 앱이 그 이유로 더 열려 있을 수 있는 시간(ms). 끝을 모르는 이유면 null */
+    fun basisLeftMs(pkg: String, basis: Outcome): Long? {
+        val n = now()
+        return when (basis) {
+            Outcome.PAUSED_OPEN -> settings.value.pause?.leftMs(n.wallMs, n.elapsedMs) ?: 0
+            Outcome.UNLOCKED_OPEN -> ((settings.value.unlockGrants[pkg] ?: 0) - n.wallMs).coerceAtLeast(0)
+            else -> null
+        }
     }
 
     fun passUntil(pkg: String): Long? = session.passUntil[pkg]

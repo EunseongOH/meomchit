@@ -80,4 +80,10 @@
     <string name="outcome_other">Recorded</string>
     <string name="records_solo">Just me</string>
     <string name="records_together">Together</string>
+    <string name="pause_reason">Why? (optional)</string>
+    <string name="history_use_minutes">Planned to use it for %1$d min</string>
+    <string name="history_reason">Reason: %1$s</string>
+    <string name="snooze_chosen">Snoozed: %1$s</string>
+    <string name="snooze_when">%1$s, %2$s – %3$s</string>
+    <string name="snooze_ended_early">Turned back on at %1$s</string>
 </resources>
