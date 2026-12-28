@@ -225,7 +225,7 @@
     <string name="share_kakao_desc_bet">%1$s。負けた人は「%2$s」</string>
     <string name="share_kakao_button">チャレンジを見る</string>
     <string name="wait_title">%1$sさんとのチャレンジが決まりました</string>
-    <string name="wait_body">次の日の始まりにスタートします。それまでに開いた回数は数えません</string>
+    <string name="wait_body">%1$sにスタートします。それまでに開いた回数は数えません</string>
     <string name="wait_cancel_note">始まる前なら取り消せます</string>
     <string name="live_left">残り%1$d日。%2$sが勝ちです</string>
     <string name="me">自分</string>
@@ -312,7 +312,7 @@
     <string name="link_share_text">Restnoteで「%1$s」を減らす%2$d日間チャレンジをしませんか？</string>
     <string name="group_gathered">%1$d人中%2$d人が参加</string>
     <string name="group_wait_note">3人以上集まると、作った人が先に始められます。返事をしていない人は外れます</string>
-    <string name="group_waiting_start">チャレンジが決まりました。次の日の始まりにスタートします</string>
+    <string name="group_waiting_start">チャレンジが決まりました</string>
     <string name="group_live_line">%1$d人で挑戦中、残り%2$d日。%3$sから順位をつけます</string>
     <string name="my_rank">いま%1$d位です</string>
     <string name="group_first">1位になったよ！</string>
@@ -531,4 +531,9 @@
     <string name="invite_link">招待を送る</string>
     <string name="under14_title">「いっしょに」は16歳から使えます</string>
     <string name="under14_body">18歳未満の方は、保護者の同意を得てから始めてください。ひとりで使う機能は、ログインしなくてもすべて使えます。</string>
+    <string name="create_day_start">回数は全員、あなたの一日の始まり（%1$s）に切り替わります</string>
+    <string name="ch_day_start">一日の始まり</string>
+    <string name="ch_midnight">午前0時</string>
+    <string name="ch_day_start_same">全員の回数がこの時刻に切り替わります</string>
+    <string name="ch_day_start_differs">このチャレンジでは全員この時刻にそろえます。ホームと記録は自分の設定のままです</string>
 </resources>

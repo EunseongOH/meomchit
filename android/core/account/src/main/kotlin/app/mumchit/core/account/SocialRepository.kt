@@ -10,6 +10,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import kotlin.time.Instant
 
 data class Friend(val id: String, val nickname: String)
 
@@ -20,6 +21,8 @@ data class InvitePreview(
     val state: String = "open",
     /** 지금까지 모인 사람 수(만든 사람 포함) */
     val gathered: Int? = null,
+    /** 도전에서 다음 하루가 시작되는 시각 */
+    val dayStartAt: Instant? = null,
 )
 
 data class Invite(val code: String, val url: String)
@@ -72,6 +75,7 @@ class SocialRepository private constructor(private val context: Context, private
             appLabel = res.str("app_label"), appPackage = res.str("app_package"),
             days = res.str("days")?.toIntOrNull(), criterion = res.str("criterion"), bet = res.str("bet")?.let { Presets.BET.decode(context, it) },
             state = res.str("state") ?: "open", gathered = res.str("gathered")?.toIntOrNull(),
+            dayStartAt = res.str("day_start_at")?.let(Instant::parse),
         )
     }
 

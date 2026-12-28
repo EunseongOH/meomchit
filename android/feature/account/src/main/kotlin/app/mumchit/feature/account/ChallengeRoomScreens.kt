@@ -68,6 +68,7 @@ import app.mumchit.core.model.Josa
 import app.mumchit.core.model.entitlement.Feature
 import app.mumchit.core.model.entitlement.GateResult
 import kotlinx.coroutines.launch
+import kotlin.time.Instant
 
 /** 나를 포함해 한 도전에 모일 수 있는 사람 수(기능 명세 8장). 요금제와는 상관없어요. */
 private const val ROOM_SEATS = 6
@@ -305,6 +306,8 @@ private fun ChallengeMemberSheet(m: Member, line: String, onDismiss: () -> Unit,
 /** 받은 도전에 보여줄 내용. 알림으로 왔든 링크로 왔든 같은 화면이에요. */
 internal data class JoinInfo(
     val maker: String, val app: String?, val label: String, val days: Int, val criterion: String, val bet: String?, val gathered: Int,
+    /** 도전에서 다음 하루가 시작되는 시각 */
+    val dayStartAt: Instant?,
 )
 
 /**
@@ -358,6 +361,7 @@ internal fun ChallengeInviteScreen(
             Gap(12)
             UiListRow(stringResource(R.string.create_criterion), value = criterionName(info.criterion))
             info.bet?.let { UiListRow(stringResource(R.string.bet), value = stringResource(R.string.bet_loser, it)) }
+            DayStartRow(info.dayStartAt)
             UiListRow(stringResource(R.string.visible), value = stringResource(R.string.visible_value, label))
             UiListRow(stringResource(R.string.visible_who), value = stringResource(R.string.visible_who_value))
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -225,7 +225,7 @@
     <string name="share_kakao_desc_bet">%1$s. 진 사람은 %2$s</string>
     <string name="share_kakao_button">도전 보기</string>
     <string name="wait_title">%1$s님과 도전이 정해졌어요</string>
-    <string name="wait_body">다음 하루 시작 때 시작해요. 그 전까지 연 횟수는 세지 않아요</string>
+    <string name="wait_body">%1$s에 시작해요. 그 전까지 연 횟수는 세지 않아요</string>
     <string name="wait_cancel_note">시작 전에는 취소할 수 있어요</string>
     <string name="live_left">%1$d일 남았어요. 이기는 기준은 %2$s이에요</string>
     <string name="me">나</string>
@@ -306,7 +306,7 @@
     <string name="link_share_text">멈칫에서 %1$s %2$d일 도전을 보냈어요. 같이 덜 열어봐요.</string>
     <string name="group_gathered">%1$d명 중 %2$d명이 모였어요</string>
     <string name="group_wait_note">3명 이상 모이면 만든 사람이 먼저 시작할 수 있어요. 답하지 않은 사람은 빠져요</string>
-    <string name="group_waiting_start">도전이 정해졌어요. 다음 하루 시작 때 시작해요</string>
+    <string name="group_waiting_start">도전이 정해졌어요</string>
     <string name="group_live_line">%1$d명, %2$d일 남았어요. %3$s 순서로 순위를 매겨요</string>
     <string name="my_rank">지금 내 순위 %1$d위</string>
     <string name="group_first">내가 1등이야!</string>
@@ -525,4 +525,9 @@
     <string name="invite_link">초대 보내기</string>
     <string name="under14_title">같이 줄이기는 만 14세부터 할 수 있어요</string>
     <string name="under14_body">혼자 쓰는 기능은 로그인 없이 모두 쓸 수 있어요.</string>
+    <string name="create_day_start">모두 내 하루 시작 시간인 %1$s에 횟수가 새로 시작돼요</string>
+    <string name="ch_day_start">하루 시작 시간</string>
+    <string name="ch_midnight">자정</string>
+    <string name="ch_day_start_same">모두 이 시각에 횟수가 새로 시작돼요</string>
+    <string name="ch_day_start_differs">이 도전에서는 모두 이 시각에 맞춰요. 홈과 기록은 내 설정 그대로예요</string>
 </resources>
