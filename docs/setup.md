@@ -10,7 +10,7 @@
 2. 저장소의 마이그레이션 올리기: 컴퓨터에서 `supabase link --project-ref <ref>` 후 `supabase db push`.
 3. Database > Extensions에서 **pg_cron**, **pg_net**을 켜요. 켠 뒤 `supabase db push`를 한 번 더 하면 예약 작업이 등록돼요.
 4. Edge Function 올리기: `supabase functions deploy` (모든 함수).
-   - 로그인 없이 부르는 함수는 JWT 확인을 꺼요: `auth-naver`, `invite-preview`, `push-dispatch`, `storage-jobs`, `billing-rtdn`, `guardian-request`, `guardian-answer`, `guardian-manage`
+   - 로그인 없이 부르는 함수는 JWT 확인을 꺼요: `auth-naver`, `invite-preview`, `push-dispatch`, `storage-jobs`, `billing-rtdn`, `guardian-request`, `guardian-answer`, `guardian-manage`, `events-ingest`
      (`supabase functions deploy <이름> --no-verify-jwt`).
 5. Authentication > Sign In / Providers
    - **Kakao**: 켜고 REST API 키와 Client Secret을 넣어요. "Allow users without an email"을 켜요.

@@ -48,6 +48,7 @@ import app.mumchit.feature.apps.KeepAppsScreen
 import app.mumchit.core.data.AppLocale
 import app.mumchit.core.data.AppVersion
 import app.mumchit.core.data.EntitlementRepository
+import app.mumchit.core.data.Event
 import app.mumchit.core.data.MumchitDatabase
 import app.mumchit.core.data.Overflow
 import app.mumchit.core.model.entitlement.Feature
@@ -67,6 +68,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import app.mumchit.core.data.Settings
 import app.mumchit.core.data.SettingsStore
+import app.mumchit.core.data.Track
 import app.mumchit.core.design.MumchitTheme
 import app.mumchit.feature.onboarding.OnboardingFlow
 import app.mumchit.feature.onboarding.missingRecommended
@@ -83,6 +85,8 @@ import app.mumchit.core.design.NavItem
 class MainActivity : ComponentActivity() {
     /** 초대 링크로 열리면 올라가요. 친구 탭으로 옮겨요. */
     private val inviteSignal = mutableIntStateOf(0)
+    /** 무엇을 눌러 앱이 열렸는지: icon, invite, push. 한 번 남기면 icon으로 돌아가요. */
+    private var openedFrom = "icon"
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(newBase)
@@ -94,8 +98,9 @@ class MainActivity : ComponentActivity() {
         // 흰 배경에 맞춰 상태 표시줄 아이콘을 어둡게 해요.
         enableEdgeToEdge(SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT))
         AccountWork.schedule(this)
+        if (savedInstanceState == null) noteOpen(intent)
         handleInvite(intent)
-        Referrer.check(this) { code -> savePendingInvite(code) }
+        Referrer.check(this) { code -> Track.log(Event.INVITE_OPEN, "from" to "store"); savePendingInvite(code) }
         Billing.get(this).restore()
         // 언어를 바꾸면 이 화면을 새로 만들어요. 알림 이름과 서버에 둔 언어도 이때 맞춰요.
         Push.createChannels(applicationContext)
@@ -105,7 +110,34 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        noteOpen(intent)
         handleInvite(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        Track.open(openedFrom)
+        openedFrom = "icon"
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (isChangingConfigurations) return
+        Track.leave()
+        AccountWork.sendEvents(this)
+    }
+
+    private fun noteOpen(intent: Intent) {
+        // 최근 앱 목록에서 다시 열면 예전에 누른 알림이나 링크가 그대로 와요.
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        val push = intent.getStringExtra(Push.EXTRA_TYPE)
+        if (push != null) {
+            openedFrom = "push"
+            Track.log(Event.PUSH_OPEN, "type" to push)
+        } else if (SocialRepository.codeFromLink(intent.data?.path) != null) {
+            openedFrom = "invite"
+            Track.log(Event.INVITE_OPEN, "from" to "link")
+        }
     }
 
     private fun handleInvite(intent: Intent?) {
@@ -140,6 +172,8 @@ private fun MumchitRoot(inviteSignal: Int) {
             sentences.firstOrNull { it.id == id }?.let { db.sentences().upsert(it.copy(enabled = false)) }
         }
     }
+    val choosing = s.onboardingDone && appLimit != null && Overflow.needsAppChoice(apps, s.challengeApps, appLimit)
+    LaunchedEffect(paywall, choosing) { if (paywall) Track.screen("Paywall") else if (choosing) Track.screen("PlusExpired") }
     when {
         paywall -> PaywallScreen(onBack = { paywall = false })
         !s.onboardingDone -> OnboardingFlow(onFinished = {}, onPaywall = { paywall = true }, invited = inviteSignal > 0)
@@ -163,6 +197,8 @@ private fun MainTabs(inviteSignal: Int) {
         if (inviteSignal > 0) nav.navigate(Tab.Friends.route) { launchSingleTop = true }
     }
     val current = nav.currentBackStackEntryAsState().value?.destination?.route
+    // 같이 탭의 화면은 탭이 직접 남겨요(TrackScreen).
+    LaunchedEffect(current) { if (current != null && current != Tab.Friends.route) Track.screen(current) }
     // 같이 탭은 약관, 만들기, 동의 같은 화면을 탭 안에서 바꿔 보여줘요. 라우트로는 알 수 없어서 탭이 직접 알려요.
     var insideFriends by remember { mutableStateOf(false) }
     Scaffold(

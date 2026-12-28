@@ -44,6 +44,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.mumchit.core.data.InstalledApps
+import app.mumchit.core.data.Track
 import app.mumchit.core.design.BottomArea
 import app.mumchit.core.design.ButtonVariant
 import app.mumchit.core.design.Gap
@@ -92,6 +93,8 @@ fun AccessSetupScreen(onBack: () -> Unit, step: String?, onGranted: () -> Unit) 
         onPauseOrDispose { }
     }
     LaunchedEffect(status.accessibility) { if (status.accessibility) onGranted() }
+    // 멈칫 화면 기록을 보낼지 아직 동의하지 않았으면 여기서 함께 물어봐요. 고르는 동안 안내가 사라지지 않게 처음 값을 써요.
+    val askShare = remember { Track.sharing.value.let { it.basic && !it.pause } }
     val samsung = Build.MANUFACTURER.equals("samsung", ignoreCase = true)
 
     Column(Modifier.fillMaxSize()) {
@@ -108,15 +111,22 @@ fun AccessSetupScreen(onBack: () -> Unit, step: String?, onGranted: () -> Unit) 
                 }
                 UiCallout(stringResource(R.string.disclosure_not_title), stringResource(R.string.disclosure_not_body), icon = MIcon.EyeOff)
                 UiCallout(stringResource(R.string.disclosure_keep_title), stringResource(R.string.disclosure_keep_body), icon = MIcon.Phone)
+                if (askShare) UiCallout(stringResource(R.string.disclosure_share_title), stringResource(R.string.disclosure_share_body), icon = MIcon.Info)
             }
             Gap(16)
         }
         BottomArea {
             // 공개 안내에 동의하는 버튼이에요(Play 접근성 정책). 누르면 설정의 멈칫 항목이 열려요.
             UiButton(stringResource(if (tried) R.string.access_cta_again else R.string.access_cta), {
+                if (askShare && !tried) Track.setPause(true, "disclosure")
                 tried = true
                 AccessibilitySettings.open(context)
             })
+            // 멈칫 화면 기록을 보내지 않아도 접근성은 똑같이 켤 수 있어요.
+            if (askShare && !tried) UiButton(stringResource(R.string.access_cta_no_share), {
+                tried = true
+                AccessibilitySettings.open(context)
+            }, variant = ButtonVariant.GHOST, large = false)
         }
     }
 }

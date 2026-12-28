@@ -1,6 +1,7 @@
 package app.mumchit.feature.apps
 
 import app.mumchit.core.data.AppLanguage
+import app.mumchit.core.data.Event
 import app.mumchit.core.design.MumchitSheet
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -39,6 +40,7 @@ import app.mumchit.core.data.RuleDiff
 import app.mumchit.core.data.SentencePackId
 import app.mumchit.core.data.Settings
 import app.mumchit.core.data.SettingsStore
+import app.mumchit.core.data.Track
 import app.mumchit.core.design.Gap
 import app.mumchit.core.design.MumchitColors
 import app.mumchit.core.design.SelectMode
@@ -109,6 +111,9 @@ fun AppRuleScreen(pkg: String, onBack: () -> Unit, onWindows: () -> Unit, onRemo
         val toSave = d.copy(windowMode = windowMode)
         scope.launch {
             db.restrictedApps().upsert(toSave)
+            Track.log(Event.RULE_CHANGE, "rule" to toSave.rule, "free_n" to toSave.freeN, "method" to toSave.method, "meditation_sec" to toSave.meditationSec,
+                "pass_min" to toSave.passMinutes, "reentry_sec" to toSave.reentrySec, "escalate" to toSave.escalate, "notify" to toSave.notifyFree,
+                "packs_off" to toSave.packsOffSet.size, "looser" to (saved?.let { RuleDiff.isLooser(it, toSave) } ?: false))
             onBack()
         }
     }

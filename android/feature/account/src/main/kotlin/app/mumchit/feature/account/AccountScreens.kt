@@ -59,8 +59,10 @@ import app.mumchit.core.account.ApiException
 import app.mumchit.core.account.Consent
 import app.mumchit.core.account.LoginProvider
 import app.mumchit.core.data.AppLanguage
+import app.mumchit.core.data.Event
 import app.mumchit.core.data.MumchitDatabase
 import app.mumchit.core.data.SettingsStore
+import app.mumchit.core.data.Track
 import app.mumchit.core.design.ButtonVariant
 import app.mumchit.core.design.Gap
 import app.mumchit.core.design.Mascot
@@ -93,6 +95,7 @@ internal tailrec fun Context.activity(): Activity? = when (this) {
  */
 @Composable
 fun FriendStartScreen(inviter: String?, onUnder14: () -> Unit, onResult: (AfterLogin) -> Unit) {
+    TrackScreen("FriendStart")
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Gap(48)
         Mascot(Mood.CHEER2, 128)
@@ -143,10 +146,13 @@ internal fun LoginButtons(onResult: (AfterLogin) -> Unit) {
                     LoginProvider.GOOGLE -> repo.signInWithIdToken(provider, LoginSdks.googleIdToken(activity))
                     LoginProvider.NAVER -> repo.signInWithNaver(LoginSdks.naverAccessToken(activity))
                 }
+                Track.log(Event.LOGIN, "provider" to provider.name.lowercase(), "result" to "ok")
                 onResult(result)
             } catch (_: LoginCanceled) {
+                Track.log(Event.LOGIN, "provider" to provider.name.lowercase(), "result" to "canceled")
                 // 창을 닫았으면 아무 말도 하지 않아요.
             } catch (e: Exception) {
+                Track.log(Event.LOGIN, "provider" to provider.name.lowercase(), "result" to "failed")
                 // 테스트 중 원인을 알 수 있게 오류 종류를 작게 덧붙여요. 토큰이나 개인정보는 들어 있지 않아요.
                 error = failed + "\n(" + (e::class.simpleName ?: "Error") + (e.message?.let { ": " + it.take(80) } ?: "") + ")" +
                     // 카카오 키 해시가 등록되지 않았으면 이 기기에 깔린 앱의 실제 값을 보여 줘요(공개 값이에요).
@@ -263,6 +269,7 @@ private fun RoundProvider(label: String, mark: BrandMark, enabled: Boolean, onCl
  */
 @Composable
 fun TermsAgreeScreen(onBack: () -> Unit, child: Boolean, onUnder14: () -> Unit, onAgree: (List<Consent>) -> Unit) {
+    TrackScreen("TermsAgree")
     val context = LocalContext.current
     var marketing by remember { mutableStateOf(false) }
     var viewing by remember { mutableStateOf<LegalDoc?>(null) }
@@ -350,6 +357,7 @@ internal fun PrivacyLine(key: String, value: String, keyWidth: Int = 64) {
 /** NicknameSetup, NicknameError: 닉네임 정하기. 서버가 정한 겹치지 않는 닉네임을 미리 채워요(기능 명세 7.1). */
 @Composable
 fun NicknameSetupScreen(onBack: () -> Unit, onSubmit: suspend (String) -> String?) {
+    TrackScreen("NicknameSetup")
     val context = LocalContext.current
     val repo = remember { AccountRepository.get(context) }
     var suggested by remember { mutableStateOf<String?>(null) }
@@ -600,6 +608,8 @@ fun DeleteAccountScreen(onBack: () -> Unit, onDone: () -> Unit) {
 private suspend fun wipeDevice(context: Context) = withContext(Dispatchers.IO) {
     MumchitDatabase.get(context).clearAllTables()
     SettingsStore(context).clearAll()
+    Track.reset()
+    AccountWork.sendEvents(context)
 }
 
 /** DeleteDone: 탈퇴 완료 */

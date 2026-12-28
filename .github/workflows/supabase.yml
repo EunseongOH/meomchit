@@ -27,6 +27,7 @@ jobs:
           deno-version: v2.x
       # Edge Function 타입 검사. 배포 전에 깨진 함수를 잡아요.
       - run: deno check supabase/functions/*/index.ts
+      - run: deno test supabase/functions/_shared
   # 서버 흐름 E2E: 로컬 Supabase 전체(DB, 인증, Edge Function)를 띄우고 실제 사용자로 함수를 차례로 불러요.
   api-e2e:
     runs-on: ubuntu-latest

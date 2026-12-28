@@ -11,6 +11,8 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import app.mumchit.core.account.AccountConfig
 import app.mumchit.core.account.AccountRepository
+import app.mumchit.core.data.Event
+import app.mumchit.core.data.Track
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
 import com.google.firebase.messaging.FirebaseMessaging
@@ -28,6 +30,8 @@ object Push {
     const val CH_CHALLENGE = "challenge"
     const val CH_CHEER = "cheer"
     const val CH_SYSTEM = "system"
+    /** 알림을 눌러 열었을 때 어떤 알림이었는지 */
+    const val EXTRA_TYPE = "push_type"
 
     fun init(context: Context) {
         createChannels(context)
@@ -79,14 +83,15 @@ class PushService : FirebaseMessagingService() {
     }
 
     private fun showPush(type: String, data: Map<String, String>) {
-        PushText.build(applicationContext, type, data)?.let { (channel, title, body) -> show(channel, title, body, data["notify_id"]) }
+        PushText.build(applicationContext, type, data)?.let { (channel, title, body) -> show(type, channel, title, body, data["notify_id"]) }
     }
 
     /** 서버가 같은 알림([notifyId])을 다시 보내면 새로 쌓지 않고 그 자리를 바꿔요. */
-    private fun show(channel: String, title: String, body: String, notifyId: String?) {
+    private fun show(type: String, channel: String, title: String, body: String, notifyId: String?) {
         if (!NotificationManagerCompat.from(this).areNotificationsEnabled()) return
-        val launch = packageManager.getLaunchIntentForPackage(packageName)?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) ?: return
-        val pi = PendingIntent.getActivity(this, 0, launch, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val launch = packageManager.getLaunchIntentForPackage(packageName)?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)?.putExtra(Push.EXTRA_TYPE, type) ?: return
+        // 요청 번호가 같으면 나중 알림의 종류가 먼저 온 알림까지 바꿔요.
+        val pi = PendingIntent.getActivity(this, type.hashCode(), launch, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val n = NotificationCompat.Builder(this, channel)
             .setSmallIcon(android.R.drawable.stat_notify_chat)
             .setContentTitle(title)
@@ -97,6 +102,7 @@ class PushService : FirebaseMessagingService() {
             .build()
         try {
             NotificationManagerCompat.from(this).notify(notifyId, if (notifyId == null) System.currentTimeMillis().toInt() else 0, n)
+            Track.log(Event.PUSH_SHOWN, "type" to type)
         } catch (_: SecurityException) {
             // 알림 권한이 없으면 홈 상단에 받은 요청을 보여줘요(개발 스펙 8.3).
         }

@@ -374,3 +374,24 @@ Deno.test("서버 흐름 E2E", async (t) => {
     assertEquals(left.length, 2, "상대의 지난 도전은 남아요");
   });
 });
+
+Deno.test("이용 기록: 로그인 없이 보내고, 두 번 보내도 한 번만 저장되고, 끄면 지워져요", async () => {
+  const install = crypto.randomUUID();
+  const count = async () => {
+    const out = await new Deno.Command("psql", {
+      args: [Deno.env.get("DB_URL")!, "-Atc", `select count(*) from analytics.events where install_id = '${install}'`],
+    }).output();
+    assert(out.success, new TextDecoder().decode(out.stderr));
+    return Number(new TextDecoder().decode(out.stdout));
+  };
+  const event = (name: string, props: Record<string, unknown>) => ({ id: crypto.randomUUID(), name, at: Date.now(), session: null, app: "0.1.0 (1)", lang: "ko", props });
+  const events = [event("app_open", { from: "icon" }), event("intervention_result", { outcome: "GAVE_UP", pkg: "com.instagram.android" }), event("unknown", {})];
+  assertEquals(ok(await fn("events-ingest", ANON, { install, os: 34, events }), "보내기").stored, 2);
+  assertEquals(ok(await fn("events-ingest", ANON, { install, os: 34, events }), "다시 보내기").stored, 0);
+  fails(await fn("events-ingest", ANON, { install: "x", events }), 400, "BAD_REQUEST", "잘못된 값");
+  assert((await http(`/rest/v1/events?select=*`, { key: ANON })).status >= 400, "API로는 읽을 수 없어요");
+  ok(await fn("events-ingest", ANON, { install, action: "forget", pause_only: true }), "멈칫 화면 기록만 지우기");
+  assertEquals(await count(), 1);
+  ok(await fn("events-ingest", ANON, { install, action: "forget" }), "모두 지우기");
+  assertEquals(await count(), 0);
+});

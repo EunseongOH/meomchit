@@ -7,6 +7,8 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import app.mumchit.core.data.AppLanguage
+import app.mumchit.core.data.Event
+import app.mumchit.core.data.Track
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.auth.auth
@@ -395,7 +397,7 @@ class AccountRepository private constructor(private val context: Context) {
         }
         res.string("nickname")?.let { n -> context.accountStore.edit { it[nicknameKey] = n } }
         res["marketing"]?.jsonPrimitive?.contentOrNull?.toBooleanStrictOrNull()?.let { m -> context.accountStore.edit { it[marketingKey] = m } }
-        res["under14"]?.jsonPrimitive?.contentOrNull?.toBooleanStrictOrNull()?.let { u -> context.accountStore.edit { it[under14Key] = u } }
+        res["under14"]?.jsonPrimitive?.contentOrNull?.toBooleanStrictOrNull()?.let { u -> context.accountStore.edit { it[under14Key] = u }; if (u) Track.stopForChild() }
         context.accountStore.edit { it.remove(otherDeviceKey); it[sentLangKey] = AppLanguage.of(context) }
         return AfterLogin.Ready(backup)
     }
@@ -454,8 +456,29 @@ class AccountRepository private constructor(private val context: Context) {
         context.accountStore.edit { if (code == null) it.remove(inviteKey) else it[inviteKey] = code }
     }
 
+    /** 이용 기록 보내기(EventUpload). 로그인했어도 계정 토큰을 붙이지 않아서 누구의 기록인지 서버도 몰라요. */
+    internal suspend fun sendEvents(body: JsonObject) { post("events-ingest", body, authorized = false) }
+
+    private suspend fun call(fn: String, body: JsonObject, authorized: Boolean = true): JsonObject = try {
+        post(fn, body, authorized).also { trackCall(fn, body, "ok") }
+    } catch (e: ApiException) {
+        trackCall(fn, body, e.code)
+        throw e
+    } catch (e: java.io.IOException) {
+        trackCall(fn, body, "NETWORK")
+        throw e
+    }
+
+    /** 이용자가 눌러서 부른 요청만 남겨요. 보낸 내용은 남기지 않고, 수락했는지와 도전의 기간, 기준만 남겨요. */
+    private fun trackCall(fn: String, body: JsonObject, result: String) {
+        if (fn !in TRACKED) return
+        val accept = (body["accept"] ?: body["approve"])?.jsonPrimitive?.contentOrNull?.toBooleanStrictOrNull()
+        Track.log(Event.SERVER_ACTION, "action" to fn, "result" to result, "accept" to accept,
+            "days" to body["days"]?.jsonPrimitive?.longOrNull.takeIf { fn == "challenge-create" }, "criterion" to body.string("criterion"))
+    }
+
     /** Edge Function 호출. 오류는 ApiException(code)으로 바꿔요. */
-    private suspend fun call(fn: String, body: JsonObject, authorized: Boolean = true): JsonObject {
+    private suspend fun post(fn: String, body: JsonObject, authorized: Boolean): JsonObject {
         val c = requireClient()
         val token = if (authorized) c.auth.currentAccessTokenOrNull() ?: throw ApiException("UNAUTHENTICATED", 401) else AccountConfig.supabaseAnonKey
         val res = http.post("${AccountConfig.supabaseUrl}/functions/v1/$fn") {
@@ -476,6 +499,13 @@ class AccountRepository private constructor(private val context: Context) {
         @Volatile private var instance: AccountRepository? = null
         fun get(context: Context): AccountRepository =
             instance ?: synchronized(this) { instance ?: AccountRepository(context.applicationContext).also { instance = it } }
+
+        /** 이용 기록에 남기는 요청 */
+        private val TRACKED = setOf(
+            "profile-setup", "nickname-change", "invite-create", "invite-accept", "friend-remove", "friend-block", "cheer-send", "report",
+            "challenge-create", "challenge-invite", "challenge-remove", "challenge-respond", "challenge-start", "challenge-cancel", "challenge-forfeit",
+            "unlock-request", "unlock-vote", "unlock-cancel", "backup-upload-url", "backup-download-url", "export-request", "account-delete",
+        )
 
         /** 약관 버전. 본문을 바꾸면 올려요. */
         const val TERMS_VERSION = "2026-12-25"

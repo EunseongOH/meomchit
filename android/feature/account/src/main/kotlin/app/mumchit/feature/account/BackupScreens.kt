@@ -124,6 +124,7 @@ fun BackupScreen(onBack: () -> Unit) {
 /** BackupOffer: 다시 설치한 뒤 로그인했을 때 백업 불러오기 제안 */
 @Composable
 fun BackupOfferScreen(info: BackupInfo, onDone: () -> Unit) {
+    TrackScreen("BackupOffer")
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
@@ -246,6 +247,7 @@ fun DataExportScreen(onBack: () -> Unit) {
 /** OtherDeviceLogin: 다른 휴대폰에서 로그인했어요 */
 @Composable
 fun OtherDeviceLoginScreen(onRelogin: () -> Unit, onOk: () -> Unit) {
+    TrackScreen("OtherDeviceLogin")
     Column(Modifier.fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Mascot(Mood.WORRIED, 140)
         Gap(16)

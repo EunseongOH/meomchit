@@ -34,11 +34,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.mumchit.core.data.EntitlementRepository
+import app.mumchit.core.data.Event
 import app.mumchit.core.data.MumchitDatabase
 import app.mumchit.core.data.RestrictedAppEntity
 import app.mumchit.core.data.Settings
 import app.mumchit.core.data.SettingsStore
 import app.mumchit.core.data.TimeWindowEntity
+import app.mumchit.core.data.Track
 import app.mumchit.core.design.ButtonVariant
 import app.mumchit.core.design.Gap
 import app.mumchit.core.design.MumchitColors
@@ -86,6 +88,11 @@ fun TimeWindowsScreen(pkg: String, onBack: () -> Unit) {
                 is Pending.Remove -> db.timeWindows().delete(p.id)
                 is Pending.Edit -> db.timeWindows().upsert(p.w)
             }
+            Track.log(Event.WINDOW_CHANGE, "what" to when (p) {
+                Pending.ToWindows -> "windows"
+                is Pending.Remove -> "remove"
+                is Pending.Edit -> if (p.w.id == 0L) "add" else "edit"
+            }, "count" to windows.size)
         }
     }
     /** 시간대를 줄이거나 하루 종일에서 바꾸는 건 느슨해지는 쪽이라 엄격 모드면 문장을 따라 써요. */
@@ -112,6 +119,7 @@ fun TimeWindowsScreen(pkg: String, onBack: () -> Unit) {
             UiSectionLabel(stringResource(R.string.windows_apply))
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 UiSelectCard(stringResource(R.string.windows_always), {
+                    if (windowsMode) Track.log(Event.WINDOW_CHANGE, "what" to "always", "count" to windows.size)
                     scope.launch { db.restrictedApps().upsert(a.copy(windowMode = RestrictedAppEntity.WINDOW_ALWAYS)) }
                 }, detail = stringResource(R.string.windows_always_detail), on = !windowsMode)
                 UiSelectCard(stringResource(R.string.windows_only), { if (!windowsMode) request(Pending.ToWindows, looser = true) },
