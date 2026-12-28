@@ -50,6 +50,8 @@
     <string name="disclosure_not_body">Text on your screen, what you type, messages, passwords</string>
     <string name="disclosure_keep_title">Where your history is saved</string>
     <string name="disclosure_keep_body">Your app history is saved on this phone. If you turn on backup, a copy is kept in your account. People you join a challenge with only see your open counts for the apps in it.</string>
+    <string name="disclosure_share_title">Help make Restnote better</string>
+    <string name="disclosure_share_body">If you agree, Restnote sends whether you stopped or went ahead at the pause screen, and how long it took, so we can improve it. It never sends which app it was, what you wrote, or who you are. You can turn this off anytime in Settings. If you’re under 14, please choose not to share.</string>
     <string name="usage_guide_title">How to turn on Usage access</string>
     <string name="usage_guide_link">Can’t find it in Settings?</string>
     <string name="usage_guide_sub">Once Settings opens, follow these steps</string>
@@ -103,6 +105,7 @@
     <string name="guide_allow">Confirm</string>
     <string name="guide_allow_btn">Allow</string>
     <string name="access_cta">Agree and open Settings</string>
+    <string name="access_cta_no_share">Open Settings without sharing</string>
     <string name="access_cta_again">Open Settings again</string>
     <string name="access_missed_title">It’s still off</string>
     <string name="access_missed_samsung">Go to Settings > Accessibility > Installed apps > Restnote and turn it on.</string>

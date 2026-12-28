@@ -5,6 +5,8 @@ import android.content.Context
 import app.mumchit.core.account.AccountRepository
 import app.mumchit.core.account.EntitlementSync
 import app.mumchit.core.account.PlusProduct
+import app.mumchit.core.data.Event
+import app.mumchit.core.data.Track
 import com.android.billingclient.api.AcknowledgePurchaseParams
 import com.android.billingclient.api.BillingClient
 import com.android.billingclient.api.BillingClientStateListener
@@ -49,14 +51,24 @@ class Billing private constructor(private val context: Context) {
         .setListener { result, purchases ->
             when (result.responseCode) {
                 BillingClient.BillingResponseCode.OK -> scope.launch { purchases.orEmpty().forEach { handle(it, fromFlow = true) } }
-                BillingClient.BillingResponseCode.USER_CANCELED -> _events.tryEmit(PurchaseEvent.Canceled)
-                else -> _events.tryEmit(PurchaseEvent.Failed)
+                BillingClient.BillingResponseCode.USER_CANCELED -> emit(PurchaseEvent.Canceled)
+                else -> emit(PurchaseEvent.Failed)
             }
         }
         .enablePendingPurchases(PendingPurchasesParams.newBuilder().enableOneTimeProducts().build())
         // 연결이 끊기면 다음 호출 때 Play가 다시 연결해요(8.0부터).
         .enableAutoServiceReconnection()
         .build()
+
+    /** 이용자가 구매 창에서 끝낸 결과를 화면에 알리고 이용 기록에 남겨요. */
+    private fun emit(e: PurchaseEvent) {
+        _events.tryEmit(e)
+        Track.log(Event.PURCHASE, "step" to when (e) {
+            PurchaseEvent.Done -> "done"
+            PurchaseEvent.Canceled -> "canceled"
+            PurchaseEvent.Failed -> "failed"
+        })
+    }
 
     private suspend fun connect(): Boolean {
         if (client.isReady) return true
@@ -90,6 +102,7 @@ class Billing private constructor(private val context: Context) {
     }
 
     fun buy(activity: Activity, offer: PlusOffer) {
+        Track.log(Event.PURCHASE, "step" to "start", "product" to offer.product.productId.replace('.', '_'))
         val params = BillingFlowParams.newBuilder().setProductDetailsParamsList(listOf(
             BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(offer.details).setOfferToken(offer.offerToken).build(),
         )).build()
@@ -120,12 +133,12 @@ class Billing private constructor(private val context: Context) {
                 .isSuccess
         } else true
         if (!verified) {
-            if (fromFlow) _events.tryEmit(PurchaseEvent.Failed)
+            if (fromFlow) emit(PurchaseEvent.Failed)
             return
         }
         if (!purchase.isAcknowledged) acknowledge(purchase.purchaseToken)
         if (!account.isLoggedIn) runCatching { sync.refresh() }
-        if (fromFlow) _events.tryEmit(PurchaseEvent.Done)
+        if (fromFlow) emit(PurchaseEvent.Done)
     }
 
     private suspend fun queryDetails(params: QueryProductDetailsParams): List<ProductDetails> = suspendCancellableCoroutine { cont ->

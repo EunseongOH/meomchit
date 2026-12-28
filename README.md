@@ -11,7 +11,12 @@
 | [기능 명세](https://claude.ai/artifact/7Vw6TvoVefQxLpbXphf9dR) | 화면과 기능별 규칙, 예외, 문구 규칙. 두 문서가 다르면 이쪽이 기준 |
 | [화면 디자인](https://claude.ai/artifact/QrWzGdwfiUMmW2QUFvvCST) | 전체 화면과 컴포넌트 |
 | [docs/words.md](docs/words.md) | 한국어, 영어, 일본어에서 부르는 이름 |
+| [docs/events.md](docs/events.md) | 이용 기록(이벤트) 목록과 이탈, 코호트 보는 법 |
 | [docs/screens.md](docs/screens.md) | 화면 이름 목록. 라우트와 Compose 화면 이름으로 그대로 써요 |
+
+## 권리
+
+이 저장소의 코드, 글, 그림, 디자인은 [LICENSE](LICENSE)에 적은 대로 모든 권리를 가지고 있어요. 볼 수 있다고 해서 써도 되는 것은 아니에요.
 
 ## 구조
 

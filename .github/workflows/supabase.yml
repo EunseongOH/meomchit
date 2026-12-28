@@ -5,12 +5,16 @@ on:
     paths: ["supabase/**", ".github/workflows/supabase.yml"]
   pull_request:
     paths: ["supabase/**", ".github/workflows/supabase.yml"]
+# 코드를 읽는 권한만 있으면 돼요.
+permissions:
+  contents: read
+
 jobs:
   db:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: supabase/setup-cli@v1
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1
         with:
           version: 2.67.1
       # config.toml이 없으면 만들어요(처음 한 번은 로컬에서 supabase init 후 커밋하는 걸 권해요).
@@ -21,26 +25,32 @@ jobs:
   functions:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: denoland/setup-deno@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2
         with:
           deno-version: v2.x
       # Edge Function 타입 검사. 배포 전에 깨진 함수를 잡아요.
       - run: deno check supabase/functions/*/index.ts
+      - run: deno test supabase/functions/_shared
   # 서버 흐름 E2E: 로컬 Supabase 전체(DB, 인증, Edge Function)를 띄우고 실제 사용자로 함수를 차례로 불러요.
   api-e2e:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: supabase/setup-cli@v1
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1
         with:
           version: 2.67.1
-      - uses: denoland/setup-deno@v2
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2
         with:
           deno-version: v2.x
       - run: test -f supabase/config.toml || supabase init --force
       # 로컬에서는 메일을 실제로 보내지 않아요(_shared/mail.ts).
       - run: echo "MAIL_DRY_RUN=1" > supabase/functions/.env
+      # 심사자 로그인도 시험해요. 이 실행에서만 쓰는 임의의 값이에요.
+      - run: |
+          REVIEW_LOGIN_PASSWORD=$(openssl rand -hex 16)
+          echo "::add-mask::$REVIEW_LOGIN_PASSWORD"
+          printf 'REVIEW_LOGIN_ID=reviewer\nREVIEW_LOGIN_PASSWORD=%s\n' "$REVIEW_LOGIN_PASSWORD" | tee -a supabase/functions/.env >> "$GITHUB_ENV"
       - run: supabase start -x studio,imgproxy,logflare,vector,supavisor
       - name: E2E
         run: |

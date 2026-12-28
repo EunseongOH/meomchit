@@ -50,6 +50,8 @@
     <string name="disclosure_not_body">화면 속 글자, 입력한 내용, 메시지, 비밀번호</string>
     <string name="disclosure_keep_title">기록이 저장되는 곳</string>
     <string name="disclosure_keep_body">앱 사용 기록은 이 기기에 저장돼요. 백업을 켜면 내 계정에도 보관되고, 친구에게는 같이 줄이기 중인 앱의 횟수만 보내요.</string>
+    <string name="disclosure_share_title">멈칫을 더 낫게 만드는 기록</string>
+    <string name="disclosure_share_body">동의하면 멈칫 화면에서 그만뒀는지 열었는지와 걸린 시간을 보내서 멈칫을 고치는 데 써요. 어떤 앱이었는지, 무엇을 썼는지, 누구인지는 보내지 않아요. 설정에서 언제든 끌 수 있고, 만 14세 미만이면 보내지 않기를 골라 주세요.</string>
     <string name="usage_guide_title">사용 정보 접근 켜는 법</string>
     <string name="usage_guide_link">설정 화면에서 못 찾겠다면</string>
     <string name="usage_guide_sub">설정 화면으로 이동하면 아래 순서대로 눌러 주세요</string>
@@ -103,6 +105,7 @@
     <string name="guide_allow">허용 확인</string>
     <string name="guide_allow_btn">허용</string>
     <string name="access_cta">동의하고 접근성 켜기</string>
+    <string name="access_cta_no_share">기록은 보내지 않고 켜기</string>
     <string name="access_cta_again">설정 다시 열기</string>
     <string name="access_missed_title">아직 꺼져 있어요</string>
     <string name="access_missed_samsung">설정 > 접근성 > 설치된 앱 > 멈칫에서 사용 중을 켜 주세요.</string>

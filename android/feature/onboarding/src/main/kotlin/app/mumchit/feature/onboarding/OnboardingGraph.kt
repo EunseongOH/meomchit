@@ -11,6 +11,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import app.mumchit.core.data.Track
+import androidx.navigation.compose.currentBackStackEntryAsState
 
 /** 온보딩 화면 순서. 이름은 docs/screens.md와 같아요. */
 object OnboardingRoutes {
@@ -45,6 +47,9 @@ fun OnboardingFlow(onFinished: () -> Unit, onPaywall: () -> Unit, invited: Boole
     }
     val back: () -> Unit = { nav.popBackStack() }
 
+    val current = nav.currentBackStackEntryAsState().value?.destination?.route
+    LaunchedEffect(current) { current?.let(Track::screen) }
+
     NavHost(nav, startDestination = start) {
         composable(OnboardingRoutes.SPLASH) { SplashScreen { go(OnboardingRoutes.INTRO) } }
         composable(OnboardingRoutes.INTRO) { IntroScreen { go(OnboardingRoutes.GOAL) } }
@@ -64,6 +69,6 @@ fun OnboardingFlow(onFinished: () -> Unit, onPaywall: () -> Unit, invited: Boole
         composable(OnboardingRoutes.RULE_FIRST) { RuleFirstScreen(d, vm::update, back, canUseTime = vm.canUseTimeLimit()) { go(OnboardingRoutes.METHOD_PICK) } }
         composable(OnboardingRoutes.METHOD_PICK) { MethodPickScreen(d, vm::update, back) { go(OnboardingRoutes.PREVIEW) } }
         composable(OnboardingRoutes.PREVIEW) { PreviewScreen(d, back) { go(OnboardingRoutes.DONE) } }
-        composable(OnboardingRoutes.DONE) { DoneScreen(d, invited) { vm.finish(onFinished) } }
+        composable(OnboardingRoutes.DONE) { DoneScreen(d, invited) { vm.finish(invited, onFinished) } }
     }
 }

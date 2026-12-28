@@ -38,10 +38,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.mumchit.core.data.AppLocale
+import app.mumchit.core.data.Event
 import app.mumchit.core.data.InstalledApp
 import app.mumchit.core.data.OnboardingDraft
 import app.mumchit.core.data.RestrictedAppEntity
 import app.mumchit.core.data.TimeLimit
+import app.mumchit.core.data.Track
 import app.mumchit.core.model.Josa
 import app.mumchit.core.design.BrandLogo
 import app.mumchit.core.design.BottomArea
@@ -334,7 +336,7 @@ fun PreviewScreen(draft: OnboardingDraft, onBack: () -> Unit, onNext: () -> Unit
     val first = draft.apps.firstOrNull()
     val label = first?.label ?: stringResource(R.string.preview_default_app)
     Column(Modifier.fillMaxSize().background(skyGradient)) {
-        UiTopNav(onBack = onBack, action = stringResource(R.string.skip), onAction = onNext)
+        UiTopNav(onBack = onBack, action = stringResource(R.string.skip), onAction = { Track.log(Event.ONBOARDING_PREVIEW, "tried" to false); onNext() })
         Column(Modifier.weight(1f).fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             UiBubble(stringResource(R.string.preview_bubble, Josa.eulReul(label)))
             Gap(12)
@@ -345,6 +347,7 @@ fun PreviewScreen(draft: OnboardingDraft, onBack: () -> Unit, onNext: () -> Unit
         BottomArea {
             UiButton(stringResource(R.string.preview_try), {
                 val method = if (draft.typing) Method.TYPING else Method.MEDITATION
+                Track.log(Event.ONBOARDING_PREVIEW, "tried" to true)
                 context.startActivity(InterventionActivity.preview(context, first?.pkg ?: "preview", label, method))
                 onNext()
             })

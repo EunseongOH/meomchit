@@ -43,7 +43,7 @@ Check how many times you reached for an app today and how many times you skipped
 Restnote uses the AccessibilityService API to notice when you open an app you’ve limited, so it can show the pause screen.
 - What it checks: which app is open
 - What it never checks: text on your screen, what you type, messages, passwords
-Your app history is saved on your phone. If you turn on backup, a copy is kept in your account. When you join a challenge, the number of times you open the challenge app is sent to our server.
+Your app history is saved on your phone. If you turn on backup, a copy is kept in your account. When you join a challenge, the number of times you open the challenge app is sent to our server. If you agree, whether you stopped or went ahead at the pause screen and how long it took are also sent to help improve the app, but never which app it was.
 
 [Optional permissions]
 - Usage access: shows how long you use each app

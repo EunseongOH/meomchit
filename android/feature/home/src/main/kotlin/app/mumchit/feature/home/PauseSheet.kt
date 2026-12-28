@@ -34,6 +34,8 @@ object PauseOptions {
     const val MIN_15 = 0
     const val HOUR_1 = 1
     const val TODAY = 2
+    /** 이용 기록에 남기는 이름 */
+    val keys = listOf("15m", "1h", "today")
 
     /** 오늘 하루 = 다음 하루 시작 시각까지 */
     fun nextDayStart(nowWall: Long, dayStartMin: Int, zone: TimeZone): Long {

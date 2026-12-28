@@ -16,6 +16,7 @@ import android.content.ContextWrapper
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,6 +27,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -44,9 +46,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -59,8 +64,10 @@ import app.mumchit.core.account.ApiException
 import app.mumchit.core.account.Consent
 import app.mumchit.core.account.LoginProvider
 import app.mumchit.core.data.AppLanguage
+import app.mumchit.core.data.Event
 import app.mumchit.core.data.MumchitDatabase
 import app.mumchit.core.data.SettingsStore
+import app.mumchit.core.data.Track
 import app.mumchit.core.design.ButtonVariant
 import app.mumchit.core.design.Gap
 import app.mumchit.core.design.Mascot
@@ -77,6 +84,7 @@ import app.mumchit.core.design.UiStepNumber
 import app.mumchit.core.design.UiTopNav
 import app.mumchit.engine.CopyTextField
 import app.mumchit.engine.Typing
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -93,9 +101,13 @@ internal tailrec fun Context.activity(): Activity? = when (this) {
  */
 @Composable
 fun FriendStartScreen(inviter: String?, onUnder14: () -> Unit, onResult: (AfterLogin) -> Unit) {
+    TrackScreen("FriendStart")
+    var review by remember { mutableStateOf(false) }
+    if (review) ReviewLoginDialog({ review = false }) { review = false; onResult(it) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Gap(48)
-        Mascot(Mood.CHEER2, 128)
+        // 길게 누르면 앱 심사자 로그인이 나와요. 이용자에게는 필요 없어서 따로 안내하지 않아요(docs/setup.md).
+        Mascot(Mood.CHEER2, 128, Modifier.pointerInput(Unit) { detectTapGestures(onLongPress = { review = true }) })
         Gap(16)
         Text(if (inviter != null) stringResource(R.string.invite_kakao_title, inviter) else stringResource(R.string.start_title),
             fontSize = 24.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
@@ -117,6 +129,49 @@ fun FriendStartScreen(inviter: String?, onUnder14: () -> Unit, onResult: (AfterL
         UiTextLink(stringResource(R.string.under14_link), onUnder14)
         Gap(24)
     }
+}
+
+/** 앱 심사자 전용 로그인. 비밀번호는 저장하지 않고, 이용 기록에도 남기지 않아요. */
+@Composable
+private fun ReviewLoginDialog(onDismiss: () -> Unit, onResult: (AfterLogin) -> Unit) {
+    val context = LocalContext.current
+    val repo = remember { AccountRepository.get(context) }
+    val scope = rememberCoroutineScope()
+    var id by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = { Text(stringResource(R.string.review_login)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(id, { id = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(stringResource(R.string.review_id)) })
+                OutlinedTextField(password, { password = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(stringResource(R.string.review_password)) },
+                    visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
+                if (failed) Text(stringResource(R.string.login_failed), fontSize = 13.sp, color = MumchitColors.CriticalText)
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = !busy && id.isNotBlank() && password.isNotBlank(), onClick = {
+                busy = true
+                failed = false
+                scope.launch {
+                    try {
+                        onResult(repo.signInForReview(id, password))
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        failed = true
+                    } finally {
+                        busy = false
+                    }
+                }
+            }) { Text(stringResource(R.string.review_submit)) }
+        },
+        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+        containerColor = MumchitColors.White,
+    )
 }
 
 /**
@@ -143,10 +198,13 @@ internal fun LoginButtons(onResult: (AfterLogin) -> Unit) {
                     LoginProvider.GOOGLE -> repo.signInWithIdToken(provider, LoginSdks.googleIdToken(activity))
                     LoginProvider.NAVER -> repo.signInWithNaver(LoginSdks.naverAccessToken(activity))
                 }
+                Track.log(Event.LOGIN, "provider" to provider.name.lowercase(), "result" to "ok")
                 onResult(result)
             } catch (_: LoginCanceled) {
+                Track.log(Event.LOGIN, "provider" to provider.name.lowercase(), "result" to "canceled")
                 // 창을 닫았으면 아무 말도 하지 않아요.
             } catch (e: Exception) {
+                Track.log(Event.LOGIN, "provider" to provider.name.lowercase(), "result" to "failed")
                 // 테스트 중 원인을 알 수 있게 오류 종류를 작게 덧붙여요. 토큰이나 개인정보는 들어 있지 않아요.
                 error = failed + "\n(" + (e::class.simpleName ?: "Error") + (e.message?.let { ": " + it.take(80) } ?: "") + ")" +
                     // 카카오 키 해시가 등록되지 않았으면 이 기기에 깔린 앱의 실제 값을 보여 줘요(공개 값이에요).
@@ -263,6 +321,7 @@ private fun RoundProvider(label: String, mark: BrandMark, enabled: Boolean, onCl
  */
 @Composable
 fun TermsAgreeScreen(onBack: () -> Unit, child: Boolean, onUnder14: () -> Unit, onAgree: (List<Consent>) -> Unit) {
+    TrackScreen("TermsAgree")
     val context = LocalContext.current
     var marketing by remember { mutableStateOf(false) }
     var viewing by remember { mutableStateOf<LegalDoc?>(null) }
@@ -350,6 +409,7 @@ internal fun PrivacyLine(key: String, value: String, keyWidth: Int = 64) {
 /** NicknameSetup, NicknameError: 닉네임 정하기. 서버가 정한 겹치지 않는 닉네임을 미리 채워요(기능 명세 7.1). */
 @Composable
 fun NicknameSetupScreen(onBack: () -> Unit, onSubmit: suspend (String) -> String?) {
+    TrackScreen("NicknameSetup")
     val context = LocalContext.current
     val repo = remember { AccountRepository.get(context) }
     var suggested by remember { mutableStateOf<String?>(null) }
@@ -600,6 +660,8 @@ fun DeleteAccountScreen(onBack: () -> Unit, onDone: () -> Unit) {
 private suspend fun wipeDevice(context: Context) = withContext(Dispatchers.IO) {
     MumchitDatabase.get(context).clearAllTables()
     SettingsStore(context).clearAll()
+    Track.reset()
+    AccountWork.sendEvents(context)
 }
 
 /** DeleteDone: 탈퇴 완료 */

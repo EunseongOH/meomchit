@@ -85,6 +85,7 @@ class FriendsHomeActions(
 /** FriendInvite: 같이 탭 첫 화면. 초대, 함께하는 사람들, 도전을 한곳에서 봐요. */
 @Composable
 fun FriendsHomeScreen(actions: FriendsHomeActions, refreshKey: Int = 0, notice: String? = null) {
+    TrackScreen("FriendInvite")
     val context = LocalContext.current
     val social = remember { SocialRepository.get(context) }
     var friends by remember { mutableStateOf<List<Friend>?>(null) }
@@ -120,7 +121,7 @@ fun FriendsHomeScreen(actions: FriendsHomeActions, refreshKey: Int = 0, notice: 
                 Text(stringResource(if (alone) R.string.invite_card_body_first else R.string.invite_card_body), fontSize = 13.sp, lineHeight = 19.sp, color = MumchitColors.FgSecondary)
                 Gap(12)
                 ShareActions(stringResource(R.string.invite_kakao), { shareFailed = null; friendShare(context) }, { shareFailed = it },
-                    shareLabel = stringResource(R.string.invite_link))
+                    shareLabel = stringResource(R.string.invite_link), what = "friend")
                 shareFailed?.let { Gap(8); Text(challengeError(it), fontSize = 13.sp, color = MumchitColors.CriticalText) }
             }
             val list = friends

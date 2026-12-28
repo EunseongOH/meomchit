@@ -12,9 +12,11 @@ import androidx.test.uiautomator.UiScrollable
 import androidx.test.uiautomator.UiSelector
 import androidx.test.uiautomator.Until
 import app.mumchit.core.data.AppLanguage
+import app.mumchit.core.data.Event
 import app.mumchit.core.data.MumchitDatabase
 import app.mumchit.core.data.SentencePackId
 import app.mumchit.core.data.RestrictedAppEntity
+import app.mumchit.core.data.Track
 import app.mumchit.engine.EngineRuntime
 import app.mumchit.engine.InterventionActivity
 import app.mumchit.engine.Method
@@ -149,6 +151,9 @@ class FlowsE2ETest {
     }
     private var shots = 0
 
+    /** 휴대폰에 모아 둔 이용 기록 */
+    private fun events() = runBlocking { Track.batch(limit = 5_000)?.events.orEmpty() }
+
     private fun back() { device.pressBack(); device.waitForIdle(); Thread.sleep(600) }
 
     /**
@@ -234,6 +239,12 @@ class FlowsE2ETest {
         tap(s(Onb.string.start))                       // Done
         waitText(settingsLabel)                        // 홈에 제한 앱이 보여요
         shot("home_first")
+        // 이용 기록: 온보딩은 남고, 멈칫 화면 기록은 동의하기 전에는 남지 않아요
+        val first = events()
+        assertTrue("온보딩 기록이 있어야 해요: $first", listOf("app_open", "onboarding_preview", "onboarding_done").all { n -> first.any { it.name == n } })
+        assertTrue("본 화면이 남아야 해요: $first", listOf("Splash", "Goal", "AppSelect", "Done", "Main").all { n -> first.any { it.props == "{\"screen\":\"$n\"}" } })
+        assertTrue("동의 전에는 멈칫 화면 기록이 없어야 해요: $first", first.none { it.name in Event.pauseKeys })
+        Track.setPause(true, "settings")
 
         // 2. 제한한 앱을 열면 멈칫 화면이 떠요(접근성 서비스 → InterventionActivity)
         device.pressHome()
@@ -255,6 +266,14 @@ class FlowsE2ETest {
         val today = EngineRuntime.get(ctx).todayKey()
         val gaveUp = runBlocking { MumchitDatabase.get(ctx).attempts().forApp(TARGET, today, today) }.count { it.outcome == "GAVE_UP" }
         assertTrue("참은 기록이 있어야 해요: $gaveUp", gaveUp >= 1)
+
+        val sent = events()
+        assertTrue("동의하면 멈칫 화면 결과가 남아야 해요: $sent", sent.any { it.name == "intervention_result" && "GAVE_UP" in it.props })
+        assertTrue("앱 이름은 어디에도 없어야 해요: $sent", sent.none { TARGET in it.props || settingsLabel in it.props })
+        // 끄면 휴대폰에 모아 둔 것도 지우고, 다시 켜도 멈칫 화면 기록은 새로 동의해야 해요
+        Track.setBasic(false)
+        assertTrue("끄면 모아 둔 기록이 없어야 해요", events().isEmpty())
+        Track.setBasic(true)
 
         // 3-1. 급한 일로 연 뒤 앱을 계속 쓰면 멈칫 화면이 또 뜨거나 시도가 늘지 않아요
         Thread.sleep(3_000)

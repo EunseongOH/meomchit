@@ -112,6 +112,7 @@ internal fun rangeText(first: LocalDate?, days: Int): String {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ChallengeCreateScreen(friend: Friend?, onBack: () -> Unit, onCreated: (String) -> Unit) {
+    TrackScreen("ChallengeCreate")
     val context = LocalContext.current
     val repo = remember { ChallengeRepository.get(context) }
     val db = remember { MumchitDatabase.get(context) }
@@ -221,6 +222,7 @@ fun ChallengeDetailScreen(challenge: Challenge, myId: String, onBack: () -> Unit
 
 @Composable
 private fun LiveView(c: Challenge, myId: String, label: String, onBack: () -> Unit, onCheer: (Friend) -> Unit, onChanged: () -> Unit) {
+    TrackScreen(if (c.status == "waiting") "ChallengeWaitStart" else "ChallengeLive")
     val context = LocalContext.current
     val repo = remember { ChallengeRepository.get(context) }
     val scope = rememberCoroutineScope()
@@ -291,7 +293,7 @@ private fun LiveView(c: Challenge, myId: String, label: String, onBack: () -> Un
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (other != null && c.status == "active") UiButton(stringResource(R.string.cheer_to, other.nickname), { cheerTo = Friend(other.userId, other.nickname) })
                 notice?.let { Text(it, fontSize = 13.sp, color = MumchitColors.FgSecondary) }
-                if (mine && c.viaLink && c.status == "sent") ShareActions(stringResource(R.string.link_kakao), { challengeShare(context, c, c.me(myId)) }, { error = it })
+                if (mine && c.viaLink && c.status == "sent") ShareActions(stringResource(R.string.link_kakao), { challengeShare(context, c, c.me(myId)) }, { error = it }, what = "challenge")
                 if (mine && (c.status == "sent" || c.status == "waiting")) UiButton(stringResource(R.string.cancel_challenge), { confirm = "cancel" }, variant = ButtonVariant.GHOST, large = false)
                 if (c.status == "active") UiButton(stringResource(R.string.forfeit), { confirm = "forfeit" }, variant = ButtonVariant.GHOST, large = false)
                 if (c.status == "waiting") Text(stringResource(R.string.wait_cancel_note), fontSize = 13.sp, color = MumchitColors.FgTertiary)
@@ -337,6 +339,7 @@ private fun Score(name: String, value: String, modifier: Modifier) {
 
 @Composable
 private fun ResultView(c: Challenge, myId: String, label: String, onBack: () -> Unit, onAgain: (Friend) -> Unit) {
+    TrackScreen("ChallengeResult")
     val me = c.me(myId)
     val other = c.others(myId).firstOrNull()
     val win = me?.rank == 1 && (other?.rank ?: 2) > 1
@@ -381,6 +384,7 @@ private fun ResultView(c: Challenge, myId: String, label: String, onBack: () -> 
 
 @Composable
 private fun VoidView(name: String, onBack: () -> Unit) {
+    TrackScreen("ChallengeVoid")
     Column(Modifier.fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Mascot(Mood.CALM, 140)
         Gap(16)
@@ -395,6 +399,7 @@ private fun VoidView(name: String, onBack: () -> Unit) {
 /** GroupWaiting, GroupLive, GroupResult: 여럿이 도전. 같은 값이면 같은 순위예요. */
 @Composable
 private fun GroupView(c: Challenge, myId: String, label: String, onBack: () -> Unit, onChanged: () -> Unit) {
+    TrackScreen(if (c.status == "finished") "GroupResult" else "GroupLive")
     val context = LocalContext.current
     val repo = remember { ChallengeRepository.get(context) }
     val scope = rememberCoroutineScope()

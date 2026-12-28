@@ -29,10 +29,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.mumchit.core.data.AppLanguage
 import app.mumchit.core.data.EntitlementRepository
+import app.mumchit.core.data.Event
 import app.mumchit.core.data.InstalledApp
 import app.mumchit.core.data.InstalledApps
 import app.mumchit.core.data.MumchitDatabase
 import app.mumchit.core.data.RestrictedAppEntity
+import app.mumchit.core.data.Track
 import app.mumchit.core.design.Gap
 import app.mumchit.core.design.MumchitColors
 import app.mumchit.core.design.UiAppIcon
@@ -91,6 +93,7 @@ fun AppAddScreen(onBack: () -> Unit, onRemove: (String) -> Unit, onPlus: () -> U
                                 template?.copy(pkg = app.pkg, label = app.label, addedAt = System.currentTimeMillis(), windowMode = RestrictedAppEntity.WINDOW_ALWAYS)
                                     ?: RestrictedAppEntity(pkg = app.pkg, label = app.label),
                             )
+                            Track.log(Event.APP_ADD, "count" to restricted.size + 1)
                         }
                     }.padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,

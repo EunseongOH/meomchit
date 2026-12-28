@@ -5,12 +5,14 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.mumchit.core.data.DraftApp
 import app.mumchit.core.data.EntitlementRepository
+import app.mumchit.core.data.Event
 import app.mumchit.core.data.InstalledApp
 import app.mumchit.core.data.InstalledApps
 import app.mumchit.core.data.MumchitDatabase
 import app.mumchit.core.data.OnboardingDraft
 import app.mumchit.core.data.RestrictedAppEntity
 import app.mumchit.core.data.SettingsStore
+import app.mumchit.core.data.Track
 import app.mumchit.core.model.entitlement.Feature
 import app.mumchit.core.model.entitlement.GateResult
 import kotlinx.coroutines.Dispatchers
@@ -58,7 +60,7 @@ class OnboardingViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** 설정 완료: 고른 앱을 규칙과 함께 저장하고 온보딩을 끝내요. */
-    fun finish(onDone: () -> Unit) {
+    fun finish(invited: Boolean, onDone: () -> Unit) {
         val d = _draft.value ?: return
         viewModelScope.launch {
             val method = when {
@@ -72,6 +74,8 @@ class OnboardingViewModel(app: Application) : AndroidViewModel(app) {
                 )
             }
             settings.finishOnboarding()
+            Track.log(Event.ONBOARDING_DONE, "goals" to d.goals.sorted().joinToString(",").ifEmpty { "none" }, "apps" to d.apps.size, "rule" to d.rule,
+                "free_n" to d.freeN, "typing" to d.typing, "meditation" to d.meditation, "escalate" to d.escalate, "invited" to invited)
             onDone()
         }
     }

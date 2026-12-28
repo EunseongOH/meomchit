@@ -2,6 +2,10 @@
 <resources>
     <string name="app_name_for_naver">Restnote</string>
     <string name="login_failed">Couldn’t sign you in. Please try again in a moment.</string>
+    <string name="review_login">Reviewer sign-in</string>
+    <string name="review_id">Username</string>
+    <string name="review_password">Password</string>
+    <string name="review_submit">Sign in</string>
     <string name="start_title">Cut back together</string>
     <string name="start_body">Pick the same app and open it less, together.\nAdd a friendly bet if you like</string>
     <string name="point1">You only see each other’s open count for the app you’re cutting back on together</string>

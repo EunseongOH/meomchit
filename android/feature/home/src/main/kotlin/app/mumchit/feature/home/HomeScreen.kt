@@ -1,6 +1,7 @@
 package app.mumchit.feature.home
 
 import app.mumchit.core.data.AppLanguage
+import app.mumchit.core.data.Event
 import app.mumchit.core.design.MIcon
 import app.mumchit.core.design.UiIcon
 import androidx.compose.foundation.background
@@ -45,6 +46,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.mumchit.core.data.MumchitDatabase
 import app.mumchit.core.data.Settings
 import app.mumchit.core.data.SettingsStore
+import app.mumchit.core.data.Track
 import app.mumchit.core.design.BrandLogo
 import app.mumchit.core.design.Gap
 import app.mumchit.core.design.Mascot
@@ -100,6 +102,11 @@ fun HomeScreen(
     var showPause by remember { mutableStateOf(false) }
     var strictPause by remember { mutableStateOf<Int?>(null) }
 
+    fun pauseFor(option: Int) {
+        Track.log(Event.SNOOZE, "option" to PauseOptions.keys[option], "strict" to settings.strictMode)
+        runtime.launch { pauseNow(option, settings).let { store.setPause(it); PauseNotifier.show(context, it) } }
+    }
+
     strictPause?.let { option ->
         val labels = listOf(R.string.pause_15m, R.string.pause_1h, R.string.pause_today)
         TypeToConfirm(
@@ -109,7 +116,7 @@ fun HomeScreen(
             confirmLabel = stringResource(R.string.pause_confirm, stringResource(labels[option])),
             onBack = { strictPause = null },
             onConfirm = {
-                runtime.launch { pauseNow(option, settings).let { store.setPause(it); PauseNotifier.show(context, it) } }
+                pauseFor(option)
                 strictPause = null
             },
         )
@@ -127,7 +134,10 @@ fun HomeScreen(
                 BrandLogo(stringResource(R.string.brand))
                 Spacer(Modifier.weight(1f))
                 TextButton(onClick = {
-                    if (pause != null) runtime.launch { store.setPause(null); PauseNotifier.cancel(context) } else showPause = true
+                    if (pause != null) {
+                        Track.log(Event.SNOOZE_END)
+                        runtime.launch { store.setPause(null); PauseNotifier.cancel(context) }
+                    } else showPause = true
                 }) { Text(stringResource(if (pause != null) R.string.resume else R.string.pause), color = MumchitColors.Fg) }
                 IconButton(onClick = onSettings) { UiIcon(MIcon.Settings, MumchitColors.Fg, contentDescription = stringResource(R.string.settings)) }
             }
@@ -245,7 +255,7 @@ fun HomeScreen(
     if (showPause) {
         PauseSheet(settings, onDismiss = { showPause = false }) { option ->
             showPause = false
-            if (settings.strictMode) strictPause = option else runtime.launch { pauseNow(option, settings).let { store.setPause(it); PauseNotifier.show(context, it) } }
+            if (settings.strictMode) strictPause = option else pauseFor(option)
         }
     }
 }

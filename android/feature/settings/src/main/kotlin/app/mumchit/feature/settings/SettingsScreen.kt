@@ -44,8 +44,10 @@ import app.mumchit.core.design.UiSectionLabel
 import app.mumchit.core.design.UiSwitchRow
 import app.mumchit.core.design.UiTopNav
 import app.mumchit.core.account.AccountRepository
+import app.mumchit.core.data.Event
 import androidx.compose.material3.Text
 import app.mumchit.core.data.MumchitDatabase
+import app.mumchit.core.data.Track
 import app.mumchit.engine.AccessibilityStatus
 import app.mumchit.engine.EngineRuntime
 import io.github.jan.supabase.auth.status.SessionStatus
@@ -109,7 +111,7 @@ fun SettingsScreen(
             target = stringResource(R.string.strict_off_sentence),
             confirmLabel = stringResource(R.string.strict_off_confirm),
             onBack = { confirmStrictOff = false },
-            onConfirm = { scope.launch { store.setStrictMode(false) }; confirmStrictOff = false },
+            onConfirm = { scope.launch { store.setStrictMode(false) }; Track.log(Event.SETTING_CHANGE, "key" to "strict", "value" to false); confirmStrictOff = false },
         )
         return
     }
@@ -129,6 +131,7 @@ fun SettingsScreen(
                 scope.launch {
                     MumchitDatabase.get(context).attempts().deleteAll()
                     MumchitDatabase.get(context).usage().deleteAll()
+                    Track.log(Event.RECORDS_RESET)
                     EngineRuntime.get(context).invalidateCounts()
                 }
             },
@@ -156,7 +159,10 @@ fun SettingsScreen(
             UiSectionLabel(stringResource(R.string.section_limit))
             UiSwitchRow(stringResource(R.string.strict), stringResource(R.string.strict_detail), settings.strictMode) { on ->
                 // 엄격 모드를 켜는 건 바로, 끄는 건 문장을 따라 써야 해요.
-                if (on) scope.launch { store.setStrictMode(true) } else confirmStrictOff = true
+                if (on) {
+                    scope.launch { store.setStrictMode(true) }
+                    Track.log(Event.SETTING_CHANGE, "key" to "strict", "value" to true)
+                } else confirmStrictOff = true
             }
             UiListRow(stringResource(R.string.day_start), stringResource(R.string.day_start_detail), dayStartText(settings.dayStartMin), { sheet = Sheet.DAY_START })
             UiListRow(stringResource(R.string.emergency), stringResource(R.string.emergency_detail, settings.emergencyPerDay),
@@ -177,7 +183,10 @@ fun SettingsScreen(
                 val marketing by account.marketing.collectAsState(initial = false)
                 var marketingError by remember { mutableStateOf(false) }
                 if (!under14) UiSwitchRow(stringResource(R.string.marketing_title), stringResource(if (marketingError) R.string.marketing_failed else R.string.marketing_detail), marketing) { on ->
-                    scope.launch { marketingError = runCatching { account.setMarketing(on) }.isFailure }
+                    scope.launch {
+                        marketingError = runCatching { account.setMarketing(on) }.isFailure
+                        if (!marketingError) Track.log(Event.SETTING_CHANGE, "key" to "marketing", "value" to on)
+                    }
                 }
             } else {
                 UiListRow(stringResource(R.string.login_row), stringResource(R.string.login_row_detail), stringResource(R.string.login_none), onLogin)
@@ -202,6 +211,13 @@ fun SettingsScreen(
             UiSectionLabel(stringResource(R.string.section_info))
             UiListRow(stringResource(R.string.terms_title), onClick = onTerms)
             UiListRow(stringResource(R.string.support_title), onClick = onSupport)
+            val sharing by Track.sharing.collectAsState()
+            if (!sharing.blocked && !under14) {
+                UiSwitchRow(stringResource(R.string.usage_share), stringResource(R.string.usage_share_detail), sharing.basic) { Track.setBasic(it) }
+                if (sharing.basic) UiSwitchRow(stringResource(R.string.usage_share_pause), stringResource(R.string.usage_share_pause_detail), sharing.pause) {
+                    Track.setPause(it, "settings")
+                }
+            }
             UiListRow(
                 stringResource(R.string.version),
                 detail = if (update == UpdateState.AVAILABLE) stringResource(R.string.update_available) else null,
@@ -223,6 +239,7 @@ fun SettingsScreen(
         Sheet.DAY_START -> DayStartSheet(settings.dayStartMin, onDismiss = { sheet = null }) { m ->
             scope.launch {
                 store.setDayStart(m)
+                Track.log(Event.SETTING_CHANGE, "key" to "day_start", "value" to m)
                 // 도전 시작 시각은 서버가 정해서 하루 시작 시간을 서버에도 알려요. 실패해도 기기 설정은 그대로예요.
                 if (loggedIn) runCatching { account.updateSettings(dayStartMin = m, tz = java.util.TimeZone.getDefault().id) }
             }
@@ -232,8 +249,16 @@ fun SettingsScreen(
             stringResource(R.string.emergency), stringResource(R.string.emergency_desc),
             SettingsOptions.emergency.map { emergencyText(it) }, selected = SettingsOptions.emergency.indexOf(settings.emergencyPerDay),
             saveLabel = stringResource(R.string.save), onDismiss = { sheet = null },
-        ) { i -> scope.launch { store.setEmergencyPerDay(SettingsOptions.emergency[i]) }; sheet = null }
-        Sheet.LANGUAGE -> UiLanguageSheet(AppLocale.chosen(context), AppLocale.names, onDismiss = { sheet = null }) { sheet = null; AppLocale.choose(context, it) }
+        ) { i ->
+            scope.launch { store.setEmergencyPerDay(SettingsOptions.emergency[i]) }
+            Track.log(Event.SETTING_CHANGE, "key" to "emergency", "value" to SettingsOptions.emergency[i])
+            sheet = null
+        }
+        Sheet.LANGUAGE -> UiLanguageSheet(AppLocale.chosen(context), AppLocale.names, onDismiss = { sheet = null }) {
+            sheet = null
+            Track.log(Event.SETTING_CHANGE, "key" to "language", "value" to (it ?: "system"))
+            AppLocale.choose(context, it)
+        }
         null -> Unit
     }
 }

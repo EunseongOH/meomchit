@@ -17,4 +17,4 @@ Deno.serve(handler("nickname-change", async ({ userId, admin, body }) => {
   if (error) throw error;
   if (!data) throw new ApiError("PROFILE_REQUIRED", 409);
   return { nickname };
-}));
+}, { limit: [20, 3600] }));

@@ -30,6 +30,8 @@ import app.mumchit.core.design.SelectMode
 import app.mumchit.core.design.UiButton
 import app.mumchit.core.design.UiSelectCard
 import kotlinx.coroutines.launch
+import app.mumchit.core.data.Event
+import app.mumchit.core.data.Track
 
 /**
  * PlusExpired: 한도가 줄어 남길 앱을 골라요(overflow choose). 고르기 전까지는 모든 앱이 그대로 멈칫해요.
@@ -66,7 +68,11 @@ fun KeepAppsScreen(limit: Int, onPlus: () -> Unit) {
         }
         Column(Modifier.padding(16.dp)) {
             UiButton(stringResource(R.string.keep_confirm, keep.size), {
-                scope.launch { choosable.filter { it.pkg !in keep }.forEach { db.restrictedApps().upsert(it.copy(enabled = false)) } }
+                scope.launch {
+                    val off = choosable.filter { it.pkg !in keep }
+                    off.forEach { db.restrictedApps().upsert(it.copy(enabled = false)) }
+                    Track.log(Event.APP_REMOVE, "count" to off.size)
+                }
             }, enabled = keep.size == minOf(limit, choosable.size))
             Box(Modifier.padding(top = 4.dp)) { UiButton(stringResource(R.string.keep_plus), onPlus, variant = ButtonVariant.GHOST, large = false) }
         }

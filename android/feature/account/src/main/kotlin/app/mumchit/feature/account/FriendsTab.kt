@@ -31,6 +31,7 @@ import app.mumchit.core.account.InvitePreview
 import app.mumchit.core.account.SocialRepository
 import app.mumchit.core.data.AppLanguage
 import app.mumchit.core.data.MumchitDatabase
+import app.mumchit.core.data.Track
 import io.github.jan.supabase.auth.status.SessionStatus
 import kotlinx.coroutines.launch
 
@@ -158,6 +159,8 @@ fun FriendsTab(onPlus: () -> Unit, onHome: () -> Unit, onInside: (Boolean) -> Un
     // 아직 정하지 않았으면(null) 이 휴대폰에서 보호자에게 부탁한 기록이 있을 때만 이어서 보여줘요.
     var guardianOpen by rememberSaveable { mutableStateOf<Boolean?>(null) }
     val asChild = guardianOpen ?: (guardian != null)
+    // 나이가 어리다고 알려 주면 이용 기록을 지우고 더 남기지 않아요. 보호자 동의 화면도 남기지 않아요.
+    LaunchedEffect(asChild) { if (asChild) Track.stopForChild() }
     // 로그인만 하고 가입을 마치지 않았으면 Start로 가도 약관으로 다시 와요. 그래서 약관에서 뒤로 가면 홈으로 나가요.
     val leaveTerms: () -> Unit = { step = Step.Start; if (loggedIn) onHome() }
     if (loggedIn || asChild || step != Step.Start) Inside(onInside)
@@ -208,6 +211,12 @@ fun FriendsTab(onPlus: () -> Unit, onHome: () -> Unit, onInside: (Boolean) -> Un
             }
         }
     }
+}
+
+/** 같이 탭 안의 화면을 이용 기록에 남겨요. 이름은 docs/screens.md와 같아요. */
+@Composable
+internal fun TrackScreen(name: String) {
+    LaunchedEffect(name) { Track.screen(name) }
 }
 
 /** 이 자리가 그려지는 동안은 한 단계 들어간 화면이라고 알려요. */

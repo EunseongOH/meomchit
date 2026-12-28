@@ -77,6 +77,10 @@
     <string name="terms_open_web">ウェブページで開きます</string>
     <string name="terms_note">各文書の上部で、施行日と以前の版を確認できます。変更するときは、施行の7日前にアプリでお知らせします。</string>
     <string name="support_title">お問い合わせ</string>
+    <string name="usage_share">アプリの利用状況を送信</string>
+    <string name="usage_share_detail">使った画面や機能を送信し、Restnoteの改善に使います。アプリの名前、書いた内容、あなたが誰かは送りません。オフにすると、送信済みの記録も削除します。</string>
+    <string name="usage_share_pause">「ひと呼吸」の結果を送信</string>
+    <string name="usage_share_pause_detail">やめたか開いたか、かかった時間も送信します。どのアプリだったかは送りません。オフにすると、送信済みの記録も削除します。</string>
     <string name="faq">よくある質問</string>
     <string name="support_device">端末情報とアプリのバージョンを送る</string>
     <string name="support_device_detail">送るのは機種名とAndroidのバージョンだけです。記録は送りません</string>

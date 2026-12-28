@@ -50,6 +50,8 @@
     <string name="disclosure_not_body">画面の文字、入力した内容、メッセージ、パスワード</string>
     <string name="disclosure_keep_title">記録の保存場所</string>
     <string name="disclosure_keep_body">アプリの使用記録は、このスマホに保存されます。バックアップをオンにすると、アカウントにも保管されます。いっしょにチャレンジする相手には、対象アプリを開いた回数だけを送ります。</string>
+    <string name="disclosure_share_title">アプリをよくするための記録</string>
+    <string name="disclosure_share_body">同意すると、「ひと呼吸」の画面でやめたか開いたか、かかった時間を送信し、Restnoteの改善に使います。どのアプリだったか、書いた内容、あなたが誰かは送りません。設定からいつでもオフにできます。16歳未満の方は、送信しないほうを選んでください。</string>
     <string name="usage_guide_title">使用状況へのアクセスをオンにするには</string>
     <string name="usage_guide_link">設定画面で見つからないときは</string>
     <string name="usage_guide_sub">設定画面が開いたら、次の順に進んでください</string>
@@ -103,6 +105,7 @@
     <string name="guide_allow">許可の確認</string>
     <string name="guide_allow_btn">許可</string>
     <string name="access_cta">同意して設定を開く</string>
+    <string name="access_cta_no_share">記録を送らずに設定を開く</string>
     <string name="access_cta_again">もう一度設定を開く</string>
     <string name="access_missed_title">まだオフのままです</string>
     <string name="access_missed_samsung">設定 > ユーザー補助 > インストール済みアプリ > Restnote をオンにしてください。</string>

@@ -7,6 +7,7 @@ import android.os.PowerManager
 import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
 import app.mumchit.core.data.InstalledApps
+import app.mumchit.core.data.Track
 import app.mumchit.engine.AccessibilityStatus
 
 /**
@@ -28,7 +29,7 @@ data class PermissionStatus(
             usage = InstalledApps.hasUsageAccess(context),
             notifications = NotificationManagerCompat.from(context).areNotificationsEnabled(),
             battery = context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName),
-        )
+        ).also { Track.permissions("accessibility" to it.accessibility, "usage" to it.usage, "notifications" to it.notifications, "battery" to it.battery) }
     }
 }
 

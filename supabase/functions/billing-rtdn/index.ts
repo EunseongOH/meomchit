@@ -1,6 +1,6 @@
 // Play 실시간 개발자 알림(RTDN)을 Pub/Sub 푸시로 받아요. 갱신, 해지, 유예, 보류, 만료를 반영해요. 개발 스펙 7.1, 8.4.
 // Pub/Sub 푸시 주소에 ?secret=RTDN_SECRET 을 붙여 두고 여기서 확인해요.
-import { adminClient } from "../_shared/http.ts";
+import { adminClient, sameSecret } from "../_shared/http.ts";
 import { fetchSubscription } from "../_shared/play.ts";
 
 type Push = { message?: { data?: string } };
@@ -8,7 +8,7 @@ type Rtdn = { subscriptionNotification?: { purchaseToken: string; subscriptionId
 
 Deno.serve(async (req) => {
   const secret = Deno.env.get("RTDN_SECRET");
-  if (!secret || new URL(req.url).searchParams.get("secret") !== secret) return new Response("unauthorized", { status: 401 });
+  if (!secret || !(await sameSecret(new URL(req.url).searchParams.get("secret") ?? "", secret))) return new Response("unauthorized", { status: 401 });
   try {
     const push = await req.json() as Push;
     const decoded = JSON.parse(atob(push.message?.data ?? "")) as Rtdn;

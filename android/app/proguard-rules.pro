@@ -24,8 +24,8 @@
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
 
-# 테스트 기간에는 이름을 바꾸지 않아요. 설정의 오류 기록을 그대로 읽을 수 있어요. 코드 줄이기는 그대로 해요.
--dontobfuscate
+# 이름을 바꿔서(난독화) 앱을 뜯어봐도 구조를 바로 알아보기 어렵게 해요. 테스터에게 주는 빌드도 똑같이 해요.
+# 설정의 오류 기록은 release 실행 결과의 mumchit-mapping으로 풀어 읽어요(docs/release.md).
 
 # 테스트 기간: 최적화(클래스 합치기, 인라인)를 꺼요. 합쳐진 람다 안에서 초기화 오류가
 # 잘못된 형변환으로 바뀌어 앱이 꺼지는 일이 있었어요(DataStore 수집 중). 원인을 찾으면 다시 켜요.

@@ -47,7 +47,6 @@
     <string name="windows_only_detail">그 밖의 시간엔 그냥 열려요</string>
     <string name="windows_apply">적용 시간</string>
     <string name="windows_list">시간대</string>
-    <string name="windows_merge">겹치면 하나로 합쳐서 적용해요</string>
     <string name="windows_empty">시간대가 없으면 하루 종일 멈칫해요</string>
     <string name="windows_add">시간대 추가</string>
     <string name="windows_edit">시간대 고치기</string>
@@ -58,7 +57,7 @@
     <string name="windows_next_day">다음 날 %1$s까지</string>
     <string name="windows_all_day_note">시작과 끝이 같으면 하루 종일이에요</string>
     <string name="windows_limit">시간대는 %1$d개까지 만들 수 있어요</string>
-    <string name="windows_challenge_note">도전 중인 앱은 시간대와 상관없이 하루 종일 멈칫해요.</string>
+    <string name="windows_challenge_note">같이 도전 중인 앱은 시간대와 상관없이 하루 종일 멈칫해요.</string>
     <string name="days_every">매일</string>
     <string name="days_weekdays">평일</string>
     <string name="days_weekend">주말</string>

@@ -10,6 +10,8 @@ import androidx.compose.ui.res.stringResource
 import app.mumchit.core.data.MumchitDatabase
 import app.mumchit.engine.TypeToConfirm
 import kotlinx.coroutines.launch
+import app.mumchit.core.data.Event
+import app.mumchit.core.data.Track
 
 /**
  * LoosenConfirm: 앱 제한 끄기. 엄격 모드와 상관없이 언제나 긴 문장을 따라 써요.
@@ -32,6 +34,7 @@ fun LoosenConfirmScreen(pkg: String, onBack: () -> Unit, onDone: () -> Unit) {
             scope.launch {
                 db.timeWindows().deleteFor(pkg)
                 db.restrictedApps().delete(pkg)
+                Track.log(Event.APP_REMOVE, "count" to 1)
                 onDone()
             }
         },
