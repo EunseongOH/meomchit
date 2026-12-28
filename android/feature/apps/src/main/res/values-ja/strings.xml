@@ -47,7 +47,6 @@
     <string name="windows_only_detail">それ以外の時間は、いつもどおり開きます</string>
     <string name="windows_apply">有効にする時間</string>
     <string name="windows_list">時間帯</string>
-    <string name="windows_merge">重なる時間帯はまとめて扱います</string>
     <string name="windows_empty">時間帯がないときは、一日中有効です</string>
     <string name="windows_add">時間帯を追加</string>
     <string name="windows_edit">時間帯を編集</string>
@@ -58,7 +57,7 @@
     <string name="windows_next_day">翌日の%1$sまで</string>
     <string name="windows_all_day_note">開始と終了が同じときは、一日中になります</string>
     <string name="windows_limit">時間帯は%1$d件まで作れます</string>
-    <string name="windows_challenge_note">チャレンジ中のアプリは、時間帯に関係なく一日中ひと呼吸おきます。</string>
+    <string name="windows_challenge_note">いっしょに減らしているアプリは、時間帯に関係なく一日中ひと呼吸おきます。</string>
     <string name="days_every">毎日</string>
     <string name="days_weekdays">平日</string>
     <string name="days_weekend">土日</string>

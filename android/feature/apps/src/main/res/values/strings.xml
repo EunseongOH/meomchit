@@ -47,7 +47,6 @@
     <string name="windows_only_detail">Outside these times, it opens as usual</string>
     <string name="windows_apply">When it’s active</string>
     <string name="windows_list">Time slots</string>
-    <string name="windows_merge">Overlapping slots are combined</string>
     <string name="windows_empty">With no time slots, it’s active all day</string>
     <string name="windows_add">Add a time slot</string>
     <string name="windows_edit">Edit time slot</string>
@@ -58,7 +57,7 @@
     <string name="windows_next_day">Until %1$s the next day</string>
     <string name="windows_all_day_note">Same start and end means all day</string>
     <string name="windows_limit">You can add up to %1$d time slots</string>
-    <string name="windows_challenge_note">Apps in a challenge pause all day, whatever the schedule.</string>
+    <string name="windows_challenge_note">Apps you’re cutting back on together pause all day, whatever the schedule.</string>
     <string name="days_every">Every day</string>
     <string name="days_weekdays">Weekdays</string>
     <string name="days_weekend">Weekends</string>
