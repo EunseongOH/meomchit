@@ -36,10 +36,6 @@
     <string name="pause_confirm">%1$s停止する</string>
     <string name="records_title">記録</string>
     <string name="records_range">直近7日間</string>
-    <string name="records_gave_up">%1$d回やめられました</string>
-    <string name="records_of">%1$d回開こうとしたうち</string>
-    <string name="legend_gave_up">やめた</string>
-    <string name="legend_opened">開いた</string>
     <string name="records_by_app">アプリ別</string>
     <string name="records_app_line">%1$d回のうち%2$d回やめました</string>
     <string name="mon">月</string>
@@ -66,12 +62,9 @@
     <string name="more_card_title">準備を仕上げましょう</string>
     <string name="more_card_body">おすすめの権限があと%1$d件あります。オンにすると、より確実に動きます</string>
     <string name="more_card_action">オンにする</string>
-    <string name="n_times">%1$d回</string>
-    <string name="history_range_days">直近%1$d日間の記録</string>
-    <string name="history_range_all">すべての記録</string>
-    <string name="history_attempts">開こうとした</string>
-    <string name="history_gave_up">やめた</string>
-    <string name="history_opened">開いた</string>
+    <string name="history_title">アプリ別の記録</string>
+    <string name="history_range_days">直近%1$d日間</string>
+    <string name="history_range_all">全期間</string>
     <string name="history_locked_title">それ以前の記録はロックされています</string>
     <string name="history_locked_body">記録は消さずに残してあります。Restnote Plusですべて見られます。</string>
     <string name="history_locked_cta">Restnote Plusを見る</string>
@@ -84,7 +77,6 @@
     <string name="outcome_paused">一時停止中に開きました</string>
     <string name="outcome_unlocked">解除中に開きました</string>
     <string name="outcome_outside">時間帯の外で開きました</string>
-    <string name="outcome_left">途中で画面を離れました</string>
     <string name="outcome_other">記録</string>
     <string name="records_solo">自分</string>
     <string name="records_together">いっしょに</string>

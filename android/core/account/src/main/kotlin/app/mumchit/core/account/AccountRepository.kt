@@ -3,11 +3,13 @@ package app.mumchit.core.account
 import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import app.mumchit.core.data.AppLanguage
 import app.mumchit.core.data.Event
+import app.mumchit.core.data.SettingsStore
 import app.mumchit.core.data.Track
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.annotations.SupabaseInternal
@@ -114,6 +116,7 @@ class AccountRepository private constructor(private val context: Context) {
     private val visibilityKey = stringPreferencesKey("visibility")
     private val sentLangKey = stringPreferencesKey("sent_lang")
     private val sentTzKey = stringPreferencesKey("sent_tz")
+    private val sentDayStartKey = intPreferencesKey("sent_day_start")
     private val under14Key = booleanPreferencesKey("under14")
     private val guardianIdKey = stringPreferencesKey("guardian_id")
     private val guardianSecretKey = stringPreferencesKey("guardian_secret")
@@ -151,29 +154,28 @@ class AccountRepository private constructor(private val context: Context) {
     /** 친구에게 보여줄 기록(기능 명세 7.3). 서버에 올린 마지막 값을 기기에도 둬요. */
     val visibility: Flow<String> = context.accountStore.data.map { it[visibilityKey] ?: "challenge_only" }
 
-    /** 공개 범위, 하루 시작 시간, 시간대를 서버에 올려요. 서버 쓰기는 Edge Function으로만 해요. */
-    suspend fun updateSettings(visibility: String? = null, dayStartMin: Int? = null, tz: String? = null) {
+    /** 공개 범위를 서버에 올려요. 서버 쓰기는 Edge Function으로만 해요. */
+    suspend fun updateSettings(visibility: String) {
         call("settings-update", buildJsonObject {
-            visibility?.let { put("visibility", it) }
-            dayStartMin?.let { put("day_start_min", it) }
-            tz?.let { put("tz", it) }
+            put("visibility", visibility)
         })
-        if (visibility != null) context.accountStore.edit { it[visibilityKey] = visibility }
+        context.accountStore.edit { it[visibilityKey] = visibility }
     }
 
     /**
-     * 앱 언어나 휴대폰 시간대가 바뀌었으면 서버에도 알려요. 언어에 따라 주고받을 수 있는 표현이 다르고,
-     * 시간대에 따라 도전의 하루와 알림 시간이 달라요.
+     * 앱 언어, 휴대폰 시간대, 하루 시작 시간이 바뀌었으면 서버에도 알려요. 언어에 따라 주고받을 수 있는 표현이 다르고,
+     * 시간대와 하루 시작 시간에 따라 도전의 하루가 달라요. 로그인하기 전에 바꿨거나, 오프라인이었거나, 백업에서 불러온 값도 여기서 맞춰요.
      */
-    suspend fun syncLocale() {
+    suspend fun syncSettings() {
         client?.auth?.awaitInitialization() // 저장된 로그인 정보를 다 읽은 뒤에 봐요
         if (!isLoggedIn) return
         val lang = AppLanguage.of(context)
         val tz = java.util.TimeZone.getDefault().id
         val sent = context.accountStore.data.first()
-        if (sent[sentLangKey] == lang && sent[sentTzKey] == tz) return
-        call("settings-update", buildJsonObject { put("lang", lang); put("tz", tz) })
-        context.accountStore.edit { it[sentLangKey] = lang; it[sentTzKey] = tz }
+        val dayStart = SettingsStore(context).settings.first().dayStartMin
+        if (sent[sentLangKey] == lang && sent[sentTzKey] == tz && sent[sentDayStartKey] == dayStart) return
+        call("settings-update", buildJsonObject { put("lang", lang); put("tz", tz); put("day_start_min", dayStart) })
+        context.accountStore.edit { it[sentLangKey] = lang; it[sentTzKey] = tz; it[sentDayStartKey] = dayStart }
     }
 
     /** 혜택 소식(광고성 알림) 받기. 서버에 남긴 마지막 동의나 철회를 기기에도 둬요. */
@@ -436,6 +438,7 @@ class AccountRepository private constructor(private val context: Context) {
             it.remove(under14Key)
             it.remove(sentLangKey)
             it.remove(sentTzKey)
+            it.remove(sentDayStartKey)
         }
     }
 

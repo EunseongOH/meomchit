@@ -285,7 +285,7 @@ private fun InterventionFlow(
         when (step) {
             Step.ENTRY -> {
                 Gap(24)
-                val nth = today?.let { it.attempts }
+                val nth = today?.let { it.attempts + 1 } // 지금 이 화면까지
                 UiBubble(when {
                     timeUp -> stringResource(R.string.time_up_bubble)
                     nth != null && nth > 1 -> stringResource(R.string.entry_bubble_nth, nth)

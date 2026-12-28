@@ -411,6 +411,8 @@ class FlowsE2ETest {
         back()
         waitText(s(R.string.tab_home))
         tap(s(R.string.tab_home))
+        // 홈의 날짜는 횟수와 같은 하루예요. 하루 시작 시간 전이면 아직 어제 날짜예요.
+        waitText(AppLanguage.date(ctx, "MMMMEEEEd", kotlinx.datetime.LocalDate.parse(EngineRuntime.get(ctx).todayKey())))
         shot("home")
         tap(settingsLabel)                             // AppRule
         shot("app_rule")

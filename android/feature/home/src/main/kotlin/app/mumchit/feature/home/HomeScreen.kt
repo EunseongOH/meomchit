@@ -60,7 +60,7 @@ import app.mumchit.engine.AccessibilityStatus
 import app.mumchit.engine.AccessibilitySettings
 import app.mumchit.engine.EngineRuntime
 import app.mumchit.engine.TypeToConfirm
-import java.util.Date
+import kotlinx.datetime.LocalDate
 
 private val sky = Brush.verticalGradient(listOf(MumchitColors.GradientTop, MumchitColors.GradientMid, MumchitColors.White))
 
@@ -174,7 +174,8 @@ fun HomeScreen(
                 }
                 Gap(12)
             }
-            Text(AppLanguage.format(context, "MMMMEEEEd", Date()), fontSize = 14.sp, color = MumchitColors.FgSecondary)
+            // 아래 숫자와 같은 하루예요. 하루 시작 시간이 지나야 날짜도 바뀌어요.
+            Text(AppLanguage.date(context, "MMMMEEEEd", LocalDate.parse(dayKey)), fontSize = 14.sp, color = MumchitColors.FgSecondary)
             Gap(4)
             Text(
                 when {
@@ -200,11 +201,7 @@ fun HomeScreen(
                 },
             )
             Gap(16)
-            Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MumchitColors.White).padding(vertical = 14.dp)) {
-                Stat(stringResource(R.string.stat_attempts), stringResource(R.string.times, totals.attempts), Modifier.weight(1f))
-                Stat(stringResource(R.string.stat_gave_up), stringResource(R.string.times, totals.gaveUp), Modifier.weight(1f), highlight = true)
-                Stat(stringResource(R.string.stat_opened), stringResource(R.string.times, totals.opened), Modifier.weight(1f))
-            }
+            CountTrio(totals, MumchitColors.White, Modifier.padding(horizontal = 16.dp))
             // MainSolo, MainGroup: 진행 중인 도전이 있으면 카드로 보여줘요. 없으면 아무것도 그리지 않아요.
             challengeCard?.invoke()
         }
@@ -219,14 +216,12 @@ fun HomeScreen(
                 Column(Modifier.weight(1f)) {
                     Text(r.app.label, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     Text(
-                        if (r.freeLeft != null) stringResource(R.string.free_left, r.freeLeft) else stringResource(R.string.every_gave_up, r.gaveUp),
+                        if (r.freeLeft != null) stringResource(R.string.free_left, r.freeLeft) else stringResource(R.string.every_gave_up, r.counts.gaveUp),
                         fontSize = 13.sp, color = MumchitColors.FgTertiary,
                     )
                 }
-                Text(
-                    if (r.freeLeft != null) "${r.opened}/${r.app.freeN}" else stringResource(R.string.times, r.opened),
-                    fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MumchitColors.Fg,
-                )
+                Spacer(Modifier.width(8.dp))
+                OpenedCount(r.counts.opened)
             }
         }
         if (totals.attempts == 0 && pause == null) {
@@ -246,13 +241,5 @@ fun HomeScreen(
             showPause = false
             if (settings.strictMode) strictPause = option else pauseFor(option)
         }
-    }
-}
-
-@Composable
-private fun Stat(label: String, value: String, modifier: Modifier, highlight: Boolean = false) {
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(label, fontSize = 13.sp, color = MumchitColors.FgTertiary)
-        Text(value, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = if (highlight) MumchitColors.SkyText else MumchitColors.Fg)
     }
 }

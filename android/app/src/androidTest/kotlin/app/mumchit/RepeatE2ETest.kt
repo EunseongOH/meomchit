@@ -8,6 +8,7 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import app.mumchit.core.data.DiagLog
 import app.mumchit.core.data.MumchitDatabase
+import app.mumchit.core.data.Outcomes
 import app.mumchit.core.data.RestrictedAppEntity
 import app.mumchit.engine.EngineRuntime
 import app.mumchit.engine.R
@@ -80,7 +81,7 @@ class RepeatE2ETest {
         Thread.sleep(7_000)
         assertEquals("그만둔 뒤에 새로 세지 않아요\n${DiagLog.report(ctx)}\n[맨 위 화면]\n${top()}", listOf("GAVE_UP"), attempts().sortedBy { it.startedAt }.drop(before).map { it.outcome })
         val today = runBlocking { EngineRuntime.get(ctx).today(NOISY) }
-        assertEquals("화면에 쓰는 숫자와 기록이 같아요", attempts().size, today.attempts)
+        assertEquals("화면에 쓰는 숫자와 기록이 같아요", attempts().count { it.outcome in Outcomes.COUNTED }, today.attempts)
     }
 
     private fun interventions() = DiagLog.read(ctx).lines().count { NOISY in it && "Intervene" in it }
