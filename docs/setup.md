@@ -37,7 +37,7 @@
 1. 비밀번호 관리자로 **20자가 넘는 임의의 비밀번호**를 만들어요. 다른 곳에서 쓰는 비밀번호는 쓰지 않아요.
 2. Supabase 비밀 값에 `REVIEW_LOGIN_ID`(예: `reviewer`)와 `REVIEW_LOGIN_PASSWORD`를 넣어요. 비밀번호가 20자보다 짧으면 켜지지 않아요.
 3. Play Console > 앱 콘텐츠 > 로그인 세부정보에 같은 값을 넣고, 추가 안내에 이렇게 써요.
-   `Open the Together tab and tap the sign-in button if you see one. On the sign-in screen, press and hold the character image for a second, then enter the username and password. All paid features are unlocked for this account.`
+   `Open the Together tab. On the sign-in screen, press and hold the character image for a second, then enter the username and password. All paid features are unlocked for this account.`
 4. 비밀 값을 지우면 바로 꺼져요. 심사는 업데이트마다 다시 하니, 앱을 올리는 동안에는 켜 둬요.
 
 이 계정은 일반 이용자와 권한이 같고 다른 사람의 정보를 볼 수 없어요. 비밀번호가 새면 비밀 값과 Play Console의 값을 함께 바꿔요.
