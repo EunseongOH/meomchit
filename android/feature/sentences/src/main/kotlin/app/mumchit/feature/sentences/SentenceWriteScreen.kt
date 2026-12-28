@@ -35,8 +35,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.mumchit.core.data.EntitlementRepository
+import app.mumchit.core.data.Event
 import app.mumchit.core.data.MumchitDatabase
 import app.mumchit.core.data.SentenceEntity
+import app.mumchit.core.data.Track
 import app.mumchit.core.design.Gap
 import app.mumchit.core.design.Mascot
 import app.mumchit.core.design.Mood
@@ -132,6 +134,7 @@ fun SentenceWriteScreen(id: String?, onBack: () -> Unit) {
                         existing?.copy(text = text.trim(), pkgs = pkgs)
                             ?: SentenceEntity(id = UUID.randomUUID().toString(), text = text.trim(), pkgs = pkgs),
                     )
+                    Track.log(Event.SENTENCE_CHANGE, "what" to if (existing == null) "add" else "edit", "count" to 1)
                     onBack()
                 }
             }, enabled = SentenceRules.canSave(text) && !atLimit)

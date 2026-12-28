@@ -53,12 +53,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.mumchit.core.data.EntitlementRepository
+import app.mumchit.core.data.Event
 import app.mumchit.core.data.MumchitDatabase
 import app.mumchit.core.data.RestrictedAppEntity
 import app.mumchit.core.data.SentenceEntity
 import app.mumchit.core.data.SentencePackId
 import app.mumchit.core.data.Settings
 import app.mumchit.core.data.SettingsStore
+import app.mumchit.core.data.Track
 import app.mumchit.core.design.ButtonVariant
 import app.mumchit.core.design.Gap
 import app.mumchit.core.design.MIcon
@@ -114,7 +116,7 @@ fun SentencesScreen(onAll: () -> Unit, onWrite: () -> Unit, onEdit: (String) -> 
             when {
                 s.enabled && !SentenceRules.canTurnOff(mine, on) -> snackbar.showOnce(keepOne)
                 !s.enabled && gate.check(Feature.SENTENCES, SentenceRules.enabledCount(mine)) != GateResult.Allowed -> limitMsg?.let { snackbar.showOnce(it) }
-                else -> db.sentences().upsert(s.copy(enabled = !s.enabled))
+                else -> { db.sentences().upsert(s.copy(enabled = !s.enabled)); trackToggle(s) }
             }
         }
     }
@@ -159,7 +161,7 @@ fun SentencesScreen(onAll: () -> Unit, onWrite: () -> Unit, onEdit: (String) -> 
                         SentenceRow(stringResource(id.nameRes), stringResource(id.quoteRes), id in on, bold = true, onClick = { onPack(id) }, onToggle = {
                             scope.launch {
                                 if (id in on && !SentenceRules.canTurnOff(mine, on)) snackbar.showOnce(keepOne)
-                                else store.setSentencePacks(SentenceRules.toggled(on, id))
+                                else { store.setSentencePacks(SentenceRules.toggled(on, id)); Track.log(Event.PACK_TOGGLE, "pack" to id.key, "on" to (id !in on)) }
                             }
                         })
                     }
@@ -170,6 +172,8 @@ fun SentencesScreen(onAll: () -> Unit, onWrite: () -> Unit, onEdit: (String) -> 
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
     }
 }
+
+private fun trackToggle(s: SentenceEntity) = Track.log(Event.SENTENCE_CHANGE, "what" to if (s.enabled) "off" else "on", "count" to 1)
 
 /** 멈칫 화면에 나올 문장 미리보기. 켜둔 문장 중에서 골라요. */
 @Composable
@@ -259,6 +263,7 @@ fun MySentencesScreen(onBack: () -> Unit, onWrite: () -> Unit, onEdit: (String) 
     fun deleteAll(list: List<SentenceEntity>) {
         scope.launch {
             list.forEach { db.sentences().delete(it.id) }
+            Track.log(Event.SENTENCE_CHANGE, "what" to "delete", "count" to list.size)
             val left = db.sentences().observeAll().first()
             val before = store.settings.first().sentencePacks
             val none = SentencePackId.enabled(before, apps, AppLanguage.of(context)).isEmpty() && left.none { it.enabled }
@@ -333,7 +338,7 @@ fun MySentencesScreen(onBack: () -> Unit, onWrite: () -> Unit, onEdit: (String) 
                         menuFor = null
                         scope.launch {
                             if (s.enabled && !SentenceRules.canTurnOff(mine, SentencePackId.enabled(settings.sentencePacks, apps, AppLanguage.of(context)))) snackbar.showOnce(keepOne)
-                            else db.sentences().upsert(s.copy(enabled = !s.enabled))
+                            else { db.sentences().upsert(s.copy(enabled = !s.enabled)); trackToggle(s) }
                         }
                     }.padding(16.dp),
                 )
@@ -388,7 +393,7 @@ fun PackDetailScreen(pack: SentencePackId, onBack: () -> Unit) {
                         UiSwitchRow(stringResource(R.string.pack_show), showText, on) {
                             scope.launch {
                                 if (on && !SentenceRules.canTurnOff(mine, enabled)) snackbar.showOnce(keepOne)
-                                else store.setSentencePacks(SentenceRules.toggled(enabled, pack))
+                                else { store.setSentencePacks(SentenceRules.toggled(enabled, pack)); Track.log(Event.PACK_TOGGLE, "pack" to pack.key, "on" to !on) }
                             }
                         }
                     }

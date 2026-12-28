@@ -3,6 +3,7 @@ package app.mumchit.engine
 import android.content.Context
 import android.content.Intent
 import app.mumchit.core.data.AppLocale
+import app.mumchit.core.data.Event
 import android.os.Bundle
 import android.os.SystemClock
 import androidx.activity.ComponentActivity
@@ -46,6 +47,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import app.mumchit.core.data.SentencePackId
+import app.mumchit.core.data.Track
 import app.mumchit.core.design.ButtonVariant
 import app.mumchit.core.design.Gap
 import app.mumchit.core.design.MIcon
@@ -122,6 +124,7 @@ class InterventionActivity : ComponentActivity() {
                         onLeaveToHome = ::goHome,
                         onPass = ::pass,
                         onEmergency = ::emergency,
+                        onStep = { onStep(it, task) },
                     )
                 }
             }
@@ -145,7 +148,7 @@ class InterventionActivity : ComponentActivity() {
         if (resolved) return
         resolved = true
         if (preview) return finish()
-        attemptId?.let { id -> runtime.launch { runtime.finish(id, pkg, Outcome.PASSED, elapsed()) } }
+        attemptId?.let { id -> runtime.launch { runtime.finish(id, pkg, Outcome.PASSED, elapsed(), minutes) } } ?: timeUpResult(Outcome.PASSED, minutes)
         runtime.grantPass(pkg, minutes)
         MumchitAccessibilityService.instance?.onPassed(pkg)
         finish()
@@ -165,7 +168,7 @@ class InterventionActivity : ComponentActivity() {
     private fun markGaveUp() {
         if (resolved) return
         resolved = true
-        if (!preview) attemptId?.let { id -> runtime.launch { runtime.finish(id, pkg, Outcome.GAVE_UP, elapsed()) } }
+        if (!preview) attemptId?.let { id -> runtime.launch { runtime.finish(id, pkg, Outcome.GAVE_UP, elapsed()) } } ?: timeUpResult(Outcome.GAVE_UP)
     }
 
     private fun goHome() {
@@ -203,7 +206,19 @@ class InterventionActivity : ComponentActivity() {
     private fun finishAsLeft() {
         if (resolved) return
         resolved = true
-        if (!preview) attemptId?.let { id -> runtime.launch { runtime.finish(id, pkg, Outcome.LEFT, elapsed()) } }
+        if (!preview) attemptId?.let { id -> runtime.launch { runtime.finish(id, pkg, Outcome.LEFT, elapsed()) } } ?: timeUpResult(Outcome.LEFT)
+    }
+
+    /** 통과한 시간이 끝나 다시 뜬 화면은 시도로 세지 않아서 이용 기록에만 남겨요. */
+    private fun timeUpResult(outcome: Outcome, minutes: Int? = null) {
+        if (!intent.getBooleanExtra(EXTRA_TIME_UP, false)) return
+        Track.log(Event.TIME_UP_RESULT, "method" to intent.getStringExtra(EXTRA_METHOD), "outcome" to outcome.name, "seconds" to elapsed() / 1000, "minutes" to minutes)
+    }
+
+    /** 어느 단계에서 그만두거나 나가는지 보려고 단계가 바뀔 때마다 남겨요. */
+    private fun onStep(step: String, task: EngineRuntime.Task?) {
+        val id = attemptId ?: return
+        Track.log(Event.INTERVENTION_STEP, "attempt" to EngineRuntime.short(id), "step" to step, "sentences" to task?.sentences?.size, "cheer" to (task?.cheer != null))
     }
 
     private fun elapsed() = SystemClock.elapsedRealtime() - startedAt
@@ -254,8 +269,10 @@ private fun InterventionFlow(
     onLeaveToHome: () -> Unit,
     onPass: (Int) -> Unit,
     onEmergency: (String?) -> Unit,
+    onStep: (String) -> Unit,
 ) {
     var step by remember { mutableStateOf(Step.ENTRY) }
+    LaunchedEffect(step) { if (step != Step.ENTRY && step != Step.SUCCESS) onStep(step.name.lowercase()) }
     val afterTask = { if (fixedPassMinutes != null) onPass(fixedPassMinutes) else step = Step.TIME }
     val giveUp = { onGiveUp(); step = Step.SUCCESS }
 

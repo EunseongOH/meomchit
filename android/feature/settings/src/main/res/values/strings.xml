@@ -77,6 +77,10 @@
     <string name="terms_open_web">Opens as a web page</string>
     <string name="terms_note">See the effective date and past versions at the top of each document. We’ll let you know in the app 7 days before any change.</string>
     <string name="support_title">Contact us</string>
+    <string name="usage_share">Share app usage</string>
+    <string name="usage_share_detail">Sends which screens and features you use, so we can improve Restnote. Never app names, what you write, or who you are. Turning this off also deletes what was sent.</string>
+    <string name="usage_share_pause">Share pause screen results</string>
+    <string name="usage_share_pause_detail">Also sends whether you stopped or went ahead, and how long it took. Never which app it was. Turning this off also deletes what was sent.</string>
     <string name="faq">FAQ</string>
     <string name="support_device">Include device info and app version</string>
     <string name="support_device_detail">Only your phone model and Android version. Never your history</string>

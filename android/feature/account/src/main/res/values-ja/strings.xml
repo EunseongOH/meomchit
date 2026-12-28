@@ -2,6 +2,10 @@
 <resources>
     <string name="app_name_for_naver">Restnote</string>
     <string name="login_failed">ログインできませんでした。少したってから、もう一度お試しください。</string>
+    <string name="review_login">アプリ審査用ログイン</string>
+    <string name="review_id">ユーザー名</string>
+    <string name="review_password">パスワード</string>
+    <string name="review_submit">ログイン</string>
     <string name="start_title">いっしょに減らしませんか</string>
     <string name="start_body">同じアプリを決めて、いっしょに開く回数を減らします\nちょっとした罰ゲームをつけるのも楽しいですよ</string>
     <string name="point1">お互いに見えるのは、いっしょに減らすアプリを開いた回数だけです</string>

@@ -2,6 +2,10 @@
 <resources>
     <string name="app_name_for_naver">멈칫</string>
     <string name="login_failed">로그인하지 못했어요. 잠시 뒤 다시 해 주세요.</string>
+    <string name="review_login">앱 심사자 로그인</string>
+    <string name="review_id">아이디</string>
+    <string name="review_password">비밀번호</string>
+    <string name="review_submit">로그인</string>
     <string name="start_title">같이 줄여봐요</string>
     <string name="start_body">같은 앱을 정해서 함께 덜 열어요\n작은 내기를 걸어도 좋아요</string>
     <string name="point1">같이 줄이는 앱의 연 횟수만 서로에게 보여요</string>

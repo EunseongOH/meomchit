@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.SystemClock
 import app.mumchit.core.data.AppLanguage
 import app.mumchit.core.data.AttemptEntity
+import app.mumchit.core.data.Event
 import app.mumchit.core.data.MumchitDatabase
 import app.mumchit.core.data.RestrictedAppEntity
 import app.mumchit.core.data.SentenceEntity
@@ -11,6 +12,7 @@ import app.mumchit.core.data.SentencePackId
 import app.mumchit.core.model.TimeWindow
 import app.mumchit.core.data.Settings
 import app.mumchit.core.data.SettingsStore
+import app.mumchit.core.data.Track
 import app.mumchit.core.model.dayKey
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -142,13 +144,24 @@ class EngineRuntime private constructor(private val appContext: Context) {
     }
 
     /** 결과가 바로 정해지는 시도(그냥 열기, 시간대 밖 등)를 기록해요. */
-    suspend fun record(pkg: String, outcome: Outcome, method: Method? = null): String = mutex.withLock { insert(pkg, outcome, method) }
+    suspend fun record(pkg: String, outcome: Outcome, method: Method? = null): String = mutex.withLock {
+        insert(pkg, outcome, method).also {
+            Track.log(Event.LIMITED_OPEN, "how" to outcome.name, "nth" to triesToday(pkg), "challenge" to (pkg in settings.value.challengeApps))
+        }
+    }
+
+    /** 오늘 이 앱을 연 횟수. 부르기 전에 오늘 숫자를 읽어 둬야 해요. */
+    private fun triesToday(pkg: String) = Outcome.entries.sumOf { counts[pkg to it] ?: 0 }
 
     /** 멈칫 화면을 띄울 시도. 고르지 않은 화면이 곧바로 다시 뜨는 것이면 새로 세지 않고 그 시도를 이어 가요. */
     suspend fun beginIntervention(pkg: String, method: Method): RepeatGuard.Attempt = mutex.withLock {
         val now = SystemClock.elapsedRealtime()
         repeat.resume(pkg, now)?.also { app.mumchit.core.data.DiagLog.add(appContext, "$pkg same attempt") }
-            ?: RepeatGuard.Attempt(insert(pkg, Outcome.PENDING, method), pkg, method).also { repeat.onRecorded(it, now) }
+            ?: RepeatGuard.Attempt(insert(pkg, Outcome.PENDING, method), pkg, method).also {
+                repeat.onRecorded(it, now)
+                Track.log(Event.INTERVENTION_SHOWN, "attempt" to short(it.id), "method" to method.name, "nth" to triesToday(pkg),
+                    "challenge" to (pkg in settings.value.challengeApps))
+            }
     }
 
     fun onInterventionHidden(pkg: String) = repeat.onHidden(pkg, SystemClock.elapsedRealtime())
@@ -165,13 +178,15 @@ class EngineRuntime private constructor(private val appContext: Context) {
     }
 
     /** 멈칫 화면의 결과로 시도를 고쳐요. 나갔다가 이어 간 시도는 LEFT에서 고른 결과로 바뀌어요. */
-    suspend fun finish(id: String, pkg: String, outcome: Outcome, durationMs: Long) = mutex.withLock {
+    suspend fun finish(id: String, pkg: String, outcome: Outcome, durationMs: Long, minutes: Int? = null, reason: String? = null) = mutex.withLock {
         val key = ensureCounts()
         val before = db.attempts().byId(id) ?: return@withLock
         repeat.onFinished(id, outcome, SystemClock.elapsedRealtime())
         // 늦게 끝난 화면의 "나감"이 이미 고른 결과를 덮지 않게 해요.
         if (outcome == Outcome.LEFT && before.outcome != Outcome.PENDING.name) return@withLock
         db.attempts().finish(id, outcome.name, durationMs)
+        Track.log(Event.INTERVENTION_RESULT, "attempt" to short(id), "method" to before.method, "outcome" to outcome.name, "seconds" to durationMs / 1000,
+            "minutes" to minutes, "reason" to reason, "challenge" to (pkg in settings.value.challengeApps))
         // 하루 시작 시간을 넘겨서 고른 시도는 어제 기록이라 오늘 숫자를 바꾸지 않아요.
         if (before.dayKey != key) return@withLock
         val old = pkg to Outcome.valueOf(before.outcome)
@@ -212,13 +227,13 @@ class EngineRuntime private constructor(private val appContext: Context) {
     }
 
     /** 멈칫 화면 더보기: 이 응원 숨기기 */
-    fun hideCheer(id: String) { scope.launch { settingsStore.hideCheer(id) } }
+    fun hideCheer(id: String) { Track.log(Event.CHEER_ACTION, "what" to "hide"); scope.launch { settingsStore.hideCheer(id) } }
 
     /** 멈칫 화면 더보기: 신고하기. 기기에 모아 두고 계정 모듈이 보내요. */
-    fun reportCheer(c: app.mumchit.core.data.CheerCache) { scope.launch { settingsStore.queueCheerReport(c.id, c.fromId) } }
+    fun reportCheer(c: app.mumchit.core.data.CheerCache) { Track.log(Event.CHEER_ACTION, "what" to "report"); scope.launch { settingsStore.queueCheerReport(c.id, c.fromId) } }
 
     suspend fun finishEmergency(id: String, pkg: String, reason: String?, durationMs: Long) {
-        finish(id, pkg, Outcome.EMERGENCY, durationMs)
+        finish(id, pkg, Outcome.EMERGENCY, durationMs, reason = reason)
         if (reason != null) db.attempts().setEmergencyReason(id, reason)
     }
 
@@ -260,6 +275,9 @@ class EngineRuntime private constructor(private val appContext: Context) {
     fun launch(block: suspend CoroutineScope.() -> Unit) = scope.launch(block = block)
 
     companion object {
+        /** 이용 기록에서 한 시도의 기록끼리 잇는 값 */
+        fun short(attemptId: String) = attemptId.take(8)
+
         private const val LOAD_WAIT_MS = 2_000L
         private const val DAY_CHECK_MS = 30_000L
         @Volatile private var instance: EngineRuntime? = null

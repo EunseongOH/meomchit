@@ -37,6 +37,8 @@ import app.mumchit.core.account.Invite
 import app.mumchit.core.account.Member
 import app.mumchit.core.account.SocialRepository
 import app.mumchit.core.data.AppLanguage
+import app.mumchit.core.data.Event
+import app.mumchit.core.data.Track
 import app.mumchit.core.design.ButtonVariant
 import app.mumchit.core.design.MumchitColors
 import app.mumchit.core.design.UiButton
@@ -60,6 +62,8 @@ internal fun ShareActions(
     onError: (Throwable) -> Unit,
     onShared: () -> Unit = {},
     shareLabel: String = stringResource(R.string.link_share),
+    /** 이용 기록에 남길 이름(friend, challenge). 보호자에게 보내는 링크는 남기지 않아요. */
+    what: String? = null,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -67,23 +71,30 @@ internal fun ShareActions(
     var busy by remember { mutableStateOf(false) }
     var copied by remember { mutableStateOf(false) }
 
-    fun share(send: suspend (ShareContent) -> Unit) {
+    fun share(how: String, send: suspend (ShareContent) -> Unit) {
         if (busy) return
         busy = true
         scope.launch {
             runCatching { ready ?: prepare().also { ready = it } }
-                .onSuccess { send(it); onShared() }
-                .onFailure(onError)
+                .onSuccess {
+                    send(it)
+                    if (what != null) Track.log(Event.SHARE, "what" to what, "how" to how, "result" to "ok")
+                    onShared()
+                }
+                .onFailure {
+                    if (what != null) Track.log(Event.SHARE, "what" to what, "how" to how, "result" to "failed")
+                    onError(it)
+                }
             busy = false
         }
     }
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val korean = AppLanguage.isKorean(context)
-        if (!korean) UiButton(shareLabel, { share { c -> sendText(context, c.text, null) } }, enabled = !busy, loading = busy)
+        if (!korean) UiButton(shareLabel, { share("other") { c -> sendText(context, c.text, null) } }, enabled = !busy, loading = busy)
         else Button(
             // 공식 SDK로 미리보기 카드를 보내요. 안 되면 글과 링크만 카카오톡이나 다른 앱으로 넘겨요.
-            onClick = { share { c -> if (!shareToKakao(context, c.card, c.image)) sendText(context, c.text, "com.kakao.talk") } },
+            onClick = { share("kakao") { c -> if (!shareToKakao(context, c.card, c.image)) sendText(context, c.text, "com.kakao.talk") } },
             enabled = !busy,
             modifier = Modifier.fillMaxWidth().height(52.dp),
             shape = RoundedCornerShape(12.dp),
@@ -101,12 +112,12 @@ internal fun ShareActions(
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             UiButton(stringResource(if (copied) R.string.link_copied_short else R.string.link_copy), {
-                share { c ->
+                share("copy") { c ->
                     context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("mumchit", c.text))
                     copied = true
                 }
             }, Modifier.weight(1f), variant = ButtonVariant.WEAK, enabled = !busy)
-            if (korean) UiButton(stringResource(R.string.link_other), { share { c -> sendText(context, c.text, null) } },
+            if (korean) UiButton(stringResource(R.string.link_other), { share("other") { c -> sendText(context, c.text, null) } },
                 Modifier.weight(1f), variant = ButtonVariant.WEAK, enabled = !busy)
         }
     }

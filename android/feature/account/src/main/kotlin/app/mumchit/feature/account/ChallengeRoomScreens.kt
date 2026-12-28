@@ -80,6 +80,7 @@ private fun roomLine(c: Challenge) =
 /** ChallengeRoom: 누구와 같이 줄일까요? 링크와 연결된 사람을 한 화면에서 불러요. */
 @Composable
 fun ChallengeRoomScreen(id: String, myId: String, onDone: () -> Unit, onPlus: () -> Unit) {
+    TrackScreen("ChallengeRoom")
     val context = LocalContext.current
     val repo = remember { ChallengeRepository.get(context) }
     val scope = rememberCoroutineScope()
@@ -113,7 +114,7 @@ fun ChallengeRoomScreen(id: String, myId: String, onDone: () -> Unit, onPlus: ()
                     if (!canInviteMore()) throw ApiException("FEATURE_LOCKED", 402)
                     val now = challenge ?: throw ApiException("CHALLENGE_EXPIRED", 410)
                     challengeShare(context, now, now.me(myId))
-                }, ::failed, onShared = { reload++ }, shareLabel = stringResource(R.string.invite_link))
+                }, ::failed, onShared = { reload++ }, shareLabel = stringResource(R.string.invite_link), what = "challenge")
             }
             if (friends.isNotEmpty()) {
                 Gap(24)
@@ -192,6 +193,7 @@ private fun memberLine(c: Challenge, m: Member) = stringResource(when {
 /** ChallengeGather: 만든 사람이 보는 모으는 중인 도전. 시작 전까지 더 부르고, 빼고, 시작해요. */
 @Composable
 fun ChallengeGatherScreen(challenge: Challenge, myId: String, onBack: () -> Unit, onInvite: () -> Unit, onChanged: () -> Unit) {
+    TrackScreen("ChallengeGather")
     val context = LocalContext.current
     val repo = remember { ChallengeRepository.get(context) }
     val scope = rememberCoroutineScope()
@@ -315,6 +317,7 @@ internal fun ChallengeInviteScreen(
     info: JoinInfo, onBack: (() -> Unit)?, onLater: () -> Unit,
     onJoin: suspend (app: String, label: String, goal: Int?, okBlocked: Boolean) -> Unit,
 ) {
+    TrackScreen("ChallengeInvite")
     val context = LocalContext.current
     val db = remember { MumchitDatabase.get(context) }
     val scope = rememberCoroutineScope()
@@ -398,6 +401,7 @@ internal fun ChallengeInviteScreen(
 /** ChallengeJoined: 참여한 뒤 시작을 기다려요. 시작 전에는 취소할 수 있어요. */
 @Composable
 fun ChallengeJoinedScreen(c: Challenge, myId: String, onDone: () -> Unit) {
+    TrackScreen("ChallengeJoined")
     val context = LocalContext.current
     val repo = remember { ChallengeRepository.get(context) }
     val scope = rememberCoroutineScope()
@@ -436,6 +440,7 @@ fun ChallengeJoinedScreen(c: Challenge, myId: String, onDone: () -> Unit) {
 /** ChallengeLate: 이미 시작했거나 자리가 찬 도전. 만든 사람과 연결만 해 둘 수 있어요. */
 @Composable
 internal fun ChallengeLateScreen(maker: String, full: Boolean, connected: Boolean, onClose: () -> Unit, onConnect: suspend () -> Unit) {
+    TrackScreen("ChallengeLate")
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf<Throwable?>(null) }

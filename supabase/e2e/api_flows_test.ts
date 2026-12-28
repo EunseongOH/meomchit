@@ -410,3 +410,38 @@ Deno.test("서버 흐름 E2E", async (t) => {
     assertEquals(left.length, 2, "상대의 지난 도전은 남아요");
   });
 });
+
+Deno.test("이용 기록: 로그인 없이 보내고, 두 번 보내도 한 번만 저장되고, 끄면 지워져요", async () => {
+  const install = crypto.randomUUID();
+  const count = async () => {
+    const out = await new Deno.Command("psql", {
+      args: [Deno.env.get("DB_URL")!, "-Atc", `select count(*) from analytics.events where install_id = '${install}'`],
+    }).output();
+    assert(out.success, new TextDecoder().decode(out.stderr));
+    return Number(new TextDecoder().decode(out.stdout));
+  };
+  const event = (name: string, props: Record<string, unknown>) => ({ id: crypto.randomUUID(), name, at: Date.now(), session: null, app: "0.1.0 (1)", lang: "ko", props });
+  const events = [event("app_open", { from: "icon" }), event("intervention_result", { outcome: "GAVE_UP", pkg: "com.instagram.android" }), event("unknown", {})];
+  assertEquals(ok(await fn("events-ingest", ANON, { install, os: 34, events }), "보내기").stored, 2);
+  assertEquals(ok(await fn("events-ingest", ANON, { install, os: 34, events }), "다시 보내기").stored, 0);
+  fails(await fn("events-ingest", ANON, { install: "x", events }), 400, "BAD_REQUEST", "잘못된 값");
+  assert((await http(`/rest/v1/events?select=*`, { key: ANON })).status >= 400, "API로는 읽을 수 없어요");
+  ok(await fn("events-ingest", ANON, { install, action: "forget", pause_only: true }), "멈칫 화면 기록만 지우기");
+  assertEquals(await count(), 1);
+  ok(await fn("events-ingest", ANON, { install, action: "forget" }), "모두 지우기");
+  assertEquals(await count(), 0);
+});
+
+Deno.test("심사자 로그인: 맞는 값으로만 들어가고, 유료 기능이 열려 있어요", async () => {
+  const id = Deno.env.get("REVIEW_LOGIN_ID"), password = Deno.env.get("REVIEW_LOGIN_PASSWORD");
+  assert(id && password, "REVIEW_LOGIN_ID와 REVIEW_LOGIN_PASSWORD가 필요해요");
+  fails(await fn("auth-review", ANON, { id, password: `${password}x` }), 401, "REVIEW_LOGIN_INVALID", "틀린 비밀번호");
+  fails(await fn("auth-review", ANON, {}), 401, "REVIEW_LOGIN_INVALID", "빈 값");
+  const first = ok(await fn("auth-review", ANON, { id, password }), "첫 로그인");
+  const again = ok(await fn("auth-review", ANON, { id, password }), "다시 로그인");
+  const me = async (token: string) => (await http("/auth/v1/user", { token })).body.id;
+  assertEquals(await me(again.access_token), await me(first.access_token), "늘 같은 계정이에요");
+  const device = ok(await fn("device-register", again.access_token, { device_id: crypto.randomUUID(), platform: "android", app_version: "e2e" }), "기기 등록");
+  const features = Object.values(device.entitlements.features) as { enabled: boolean; limit: number | null }[];
+  assert(features.length > 0 && features.every((f) => f.enabled && f.limit === null), JSON.stringify(features));
+});

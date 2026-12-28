@@ -2,9 +2,9 @@ name: android
 on:
   push:
     branches: [main]
-    paths: ["android/**", "scripts/check_strings.py", ".github/workflows/android.yml"]
+    paths: ["android/**", "scripts/check_strings.py", "scripts/check_events.py", "supabase/functions/_shared/events.ts", "docs/events.md", ".github/workflows/android.yml"]
   pull_request:
-    paths: ["android/**", "scripts/check_strings.py", ".github/workflows/android.yml"]
+    paths: ["android/**", "scripts/check_strings.py", "scripts/check_events.py", "supabase/functions/_shared/events.ts", "docs/events.md", ".github/workflows/android.yml"]
 # 코드를 읽는 권한만 있으면 돼요.
 permissions:
   contents: read
@@ -19,6 +19,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       # 세 언어의 문구가 빠짐없이 있는지. 빌드보다 빨라서 먼저 봐요.
       - run: python3 ../scripts/check_strings.py
+      - run: python3 ../scripts/check_events.py
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with:
           distribution: temurin
