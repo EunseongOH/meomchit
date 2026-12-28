@@ -414,6 +414,10 @@ class FlowsE2ETest {
         val passed = runBlocking { db.attempts().forApp(TARGET, today, today) }.filter { it.outcome == "PASSED" }
         assertTrue("쓰기로 한 시간과 이유가 남아야 해요: $passed", passed.any { it.passMinutes == 15 && it.emergencyReason == "work" })
         device.pressHome()
+        Thread.sleep(1_500)
+        // 같은 앱을 쓰는 다음 테스트가 통과 시간이나 봐주기 시간에 걸리지 않게 끝내 둬요.
+        EngineRuntime.get(ctx).grantPass(TARGET, 0)
+        EngineRuntime.get(ctx).clearLeft(TARGET)
         runBlocking { db.restrictedApps().upsert(rule) }
 
         // 4. 멈칫으로 돌아와서 탭과 화면을 모두 열어 봐요(꺼지지 않는지)
