@@ -225,7 +225,7 @@
     <string name="share_kakao_desc_bet">%1$s. Loser has to: %2$s</string>
     <string name="share_kakao_button">See the challenge</string>
     <string name="wait_title">Your challenge with %1$s is on</string>
-    <string name="wait_body">It starts when your next day begins. Opens before then don’t count</string>
+    <string name="wait_body">It starts %1$s. Opens before then don’t count</string>
     <string name="wait_cancel_note">You can cancel before it starts</string>
     <string name="live_left">Days left: %1$d. %2$s wins</string>
     <string name="me">Me</string>
@@ -312,7 +312,7 @@
     <string name="link_share_text">I’m starting a %2$d-day challenge to open %1$s less. Join me on Restnote!</string>
     <string name="group_gathered">%2$d of %1$d joined</string>
     <string name="group_wait_note">With 3 or more people, the creator can start early. Anyone who hasn’t answered is left out</string>
-    <string name="group_waiting_start">Your challenge is on. It starts when the next day begins</string>
+    <string name="group_waiting_start">Your challenge is on</string>
     <string name="group_live_line">People: %1$d. Days left: %2$d. Ranked by: %3$s</string>
     <string name="my_rank">You’re #%1$d right now</string>
     <string name="group_first">I’m number one!</string>
@@ -531,4 +531,9 @@
     <string name="invite_link">Send an invite</string>
     <string name="under14_title">Restnote Together is for ages 14 and up</string>
     <string name="under14_body">You can still use everything on your own, without signing in.</string>
+    <string name="create_day_start">Each day resets for everyone at your time: %1$s</string>
+    <string name="ch_day_start">Day starts at</string>
+    <string name="ch_midnight">Midnight</string>
+    <string name="ch_day_start_same">Everyone’s count resets at this time</string>
+    <string name="ch_day_start_differs">Everyone in this challenge uses this time. Your Home and History keep your own setting</string>
 </resources>
