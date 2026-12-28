@@ -34,4 +34,4 @@ Deno.serve(handler("invite-create", async ({ userId, admin, body }) => {
   });
   sqlError(error, { PROFILE_REQUIRED: 409 });
   return { code: data.code, url: BASE + data.code, expires_at: data.expires_at };
-}));
+}, { limit: [60, 3600] }));

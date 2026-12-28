@@ -254,5 +254,9 @@ module.exports = async (req, res) => {
   res.setHeader("Content-Type", "text/html; charset=utf-8");
   res.setHeader("Cache-Control", "public, max-age=0, s-maxage=30, stale-while-revalidate=300");
   res.setHeader("Vary", "User-Agent, Accept-Language");
+  // 이 페이지에는 스크립트가 없어요. 받은 글에 코드가 섞여 와도 실행되지 않게 막아요.
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("Content-Security-Policy",
+    "default-src 'none'; style-src 'self' https://cdn.jsdelivr.net/gh/orioncactus/; font-src https://cdn.jsdelivr.net/gh/orioncactus/; img-src 'self' data:; form-action 'none'; base-uri 'none'; frame-ancestors 'none'");
   res.status(valid || !code ? 200 : 410).send(html);
 };

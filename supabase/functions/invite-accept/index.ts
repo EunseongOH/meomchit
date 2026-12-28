@@ -29,4 +29,4 @@ Deno.serve(handler("invite-accept", async ({ userId, admin, body }) => {
   });
   const { data: inviter } = await admin.from("profiles").select("id, nickname").eq("id", data.inviter).single();
   return { kind: data.kind, challenge_id: data.challenge_id, friend: inviter };
-}));
+}, { limit: [30, 3600] }));

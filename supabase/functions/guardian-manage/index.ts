@@ -1,7 +1,7 @@
 // 동의 메일의 버튼(/g/m/{token}): 동의하기, 동의하지 않기, 동의한 내용 보기, 취소하기. 취소하면 자녀의 계정, 기록, 파일을 바로 지워요.
 import { ApiError, publicHandler, sqlError } from "../_shared/http.ts";
 import { GUARDIAN_ERRORS } from "../_shared/guardian.ts";
-import { emptyFolder } from "../_shared/storage.ts";
+import { emptyFolder, removeInviteCards } from "../_shared/storage.ts";
 
 Deno.serve(publicHandler("guardian-manage", async (admin, body) => {
   const token = String(body.token ?? "");
@@ -26,6 +26,7 @@ Deno.serve(publicHandler("guardian-manage", async (admin, body) => {
     if (deleteError) throw deleteError;
     await emptyFolder(admin, "backups", child);
     await emptyFolder(admin, "exports", child);
+    await removeInviteCards(admin, child);
     // 직접 탈퇴할 때와 달리 30일을 기다리지 않아요.
     const { data: purged, error: purgeError } = await admin.rpc("purge_account", {
       p_user: child, p_now: new Date(Date.now() + 31 * 24 * 3600_000).toISOString(),

@@ -30,4 +30,4 @@ Deno.serve(handler("invite-card", async ({ userId, admin, body }) => {
 
   const { data } = admin.storage.from("invite-cards").getPublicUrl(path);
   return { url: data.publicUrl };
-}));
+}, { limit: [60, 3600] }));

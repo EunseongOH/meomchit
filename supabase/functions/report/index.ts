@@ -13,4 +13,4 @@ Deno.serve(handler("report", async ({ userId, admin, body }) => {
   if (error) throw error;
   console.log("report", { reporter: userId });
   return { ok: true };
-}));
+}, { limit: [20, 3600] }));

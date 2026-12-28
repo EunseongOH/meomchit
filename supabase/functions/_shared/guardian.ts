@@ -1,6 +1,6 @@
 // 보호자 동의 함수들이 같이 써요: 링크, 입력 검사, 동의 메일 보내기.
 import { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { ApiError, sqlError } from "./http.ts";
+import { ApiError, peppered, sqlError } from "./http.ts";
 import { consentMail, consentMailJa } from "./guardian_mails.ts";
 import { mailReady, sendMail } from "./mail.ts";
 
@@ -13,20 +13,14 @@ export const GUARDIAN_ERRORS: Record<string, number> = {
   GUARDIAN_CANNOT_ASK: 409,
   GUARDIAN_CLOSED: 410,
   MAIL_LIMIT: 429,
+  MAIL_BUSY: 503,
   REQUEST_COOLDOWN: 429,
 };
 
 /** 보호자 페이지 주소. 초대 링크와 같은 도메인을 써요. */
 export const guardianUrl = (path: string) => new URL(`/g/${path}`, Deno.env.get("INVITE_BASE_URL") ?? "https://meomchit.sortify.kr/i/").href;
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-export const isUuid = (v: unknown): v is string => typeof v === "string" && UUID.test(v);
-
-const hex = (b: ArrayBuffer | Uint8Array) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
-export const newToken = () => hex(crypto.getRandomValues(new Uint8Array(16)));
-export const sha256 = async (s: string) => hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
-/** 이메일과 접속 주소는 횟수만 세면 돼서, 되돌릴 수 없는 값으로 바꿔 둬요. */
-export const peppered = (s: string) => sha256(`${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}:${s}`);
+export const newToken = () => [...crypto.getRandomValues(new Uint8Array(16))].map((x) => x.toString(16).padStart(2, "0")).join("");
 
 /** 메일을 보낼 수 없으면 동의도 끝낼 수 없어서, 부탁부터 받지 않아요. */
 export function requireReady() {

@@ -12,4 +12,4 @@ Deno.serve(handler("export-download-url", async ({ userId, admin }) => {
   const { data, error } = await admin.storage.from("exports").createSignedUrl(row.object_path, TEN_MINUTES);
   if (error || !data) throw new ApiError("NO_EXPORT", 404);
   return { signed_url: data.signedUrl, expires_at: row.expires_at };
-}));
+}, { limit: [60, 3600], store: false }));

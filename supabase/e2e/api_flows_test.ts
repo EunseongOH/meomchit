@@ -117,9 +117,10 @@ Deno.test("서버 흐름 E2E", async (t) => {
 
   await t.step("닉네임 추천과 바꾸기, 겹치면 막혀요", async () => {
     ok(await fn("nickname-suggest", a.token), "추천");
-    const mine = `멈칫${run.slice(0, 4)}`;
+    const mine = `연습${run.slice(0, 4)}`;
     ok(await fn("nickname-change", a.token, { nickname: mine }), "A 바꾸기");
     fails(await fn("nickname-change", b.token, { nickname: mine }), 409, "NICKNAME_TAKEN", "겹침");
+    fails(await fn("nickname-change", b.token, { nickname: "멈칫운영자" }), 409, "NICKNAME_TAKEN", "운영자처럼 보이는 이름");
   });
 
   await t.step("같은 x-request-id는 같은 응답을 돌려줘요(중복 막기)", async () => {
@@ -127,6 +128,38 @@ Deno.test("서버 흐름 E2E", async (t) => {
     const first = ok(await fn("nickname-suggest", a.token, {}, id), "첫 요청");
     const again = ok(await fn("nickname-suggest", a.token, {}, id), "같은 id");
     assertEquals(JSON.stringify(again), JSON.stringify(first));
+    // 다른 사람이 같은 id를 보내도 앞 사람의 응답을 받지 않아요
+    const me = crypto.randomUUID();
+    ok(await fn("device-register", a.token, { device_id: devA, platform: "android", app_version: "e2e" }, me), "A 등록");
+    const other = await fn("invite-accept", b.token, { code: "ZZZZZZZZ" }, me);
+    assert(other.status >= 400 && !other.body.nickname, `남의 응답 ${JSON.stringify(other.body)}`);
+  });
+
+  await t.step("로그인한 사람도 표를 직접 고치거나 서버 함수를 부를 수 없어요", async () => {
+    const patch = await http(`/rest/v1/profiles?id=eq.${a.id}`, { method: "PATCH", token: a.token, body: JSON.stringify({ visibility: "hidden" }) });
+    assertEquals(patch.status, 403, JSON.stringify(patch.body));
+    for (const [name, args] of Object.entries({ is_blocked: { a: a.id, b: b.id }, current_plan: { p_user: b.id }, rate_hit: { p_key: "x", p_max: 1, p_window_sec: 60 } })) {
+      const r = await http(`/rest/v1/rpc/${name}`, { method: "POST", token: a.token, body: JSON.stringify(args) });
+      assert(r.status === 403 || r.status === 404, `${name}: ${r.status} ${JSON.stringify(r.body)}`);
+    }
+    ok(await http("/rest/v1/rpc/my_entitlements", { method: "POST", token: a.token, body: "{}" }), "내 권한은 볼 수 있어요");
+  });
+
+  await t.step("로그아웃한 휴대폰은 알림 대상에서 빠져요", async () => {
+    const token = async () => (await http(`/rest/v1/devices?select=fcm_token&id=eq.${devA}`, { key: SERVICE })).body[0].fcm_token;
+    ok(await fn("device-register", a.token, { device_id: devA, platform: "android", app_version: "e2e", fcm_token: "t1" }), "알림 등록");
+    assertEquals(await token(), "t1");
+    ok(await fn("device-signout", b.token, { device_id: devA }), "남의 휴대폰");
+    assertEquals(await token(), "t1", "남의 휴대폰은 못 바꿔요");
+    ok(await fn("device-signout", a.token, { device_id: devA }), "로그아웃");
+    assertEquals(await token(), null);
+  });
+
+  await t.step("같은 동작을 너무 자주 하면 잠시 막아요", async () => {
+    const spam = await user("spam");
+    const codes = [];
+    for (let i = 0; i < 31; i++) codes.push((await fn("invite-accept", spam.token, { code: "ZZZZZZZZ" })).status);
+    assertEquals(codes.filter((s) => s === 429).length, 1, codes.join());
   });
 
   await t.step("설정 올리기: 공개 범위와 하루 시작 시간", async () => {
@@ -335,6 +368,9 @@ Deno.test("서버 흐름 E2E", async (t) => {
   await t.step("탈퇴: 확인 문구가 맞아야 해요", async () => {
     fails(await fn("account-delete", c.token, { confirm_text: "탈퇴" }), 422, "CONFIRM_MISMATCH", "문구 틀림");
     assertEquals(ok(await fn("account-delete", c.token, { confirm_text: "탈퇴하겠습니다" }), "탈퇴").deleted, true);
+    // 탈퇴하면 다른 휴대폰의 로그인도 끝나요
+    const gone = await http("/auth/v1/user", { token: c.token });
+    assert(gone.status >= 400, `탈퇴 뒤 세션 ${gone.status}`);
   });
 
   await t.step("내 정보 내려받기: 요청하면 파일이 만들어지고 받을 수 있어요", async () => {

@@ -4,4 +4,4 @@ import { generateNickname } from "../_shared/nickname.ts";
 
 Deno.serve(handler("nickname-suggest", async ({ admin, body }) => {
   return { nickname: await generateNickname(admin, body.lang) };
-}));
+}, { limit: [60, 3600] }));
