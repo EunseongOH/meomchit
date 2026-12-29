@@ -181,7 +181,7 @@
     <string name="sec_received">Invites for you</string>
     <string name="sec_live">In progress</string>
     <string name="sec_ended">Finished</string>
-    <string name="line_received">Invited you to a %2$d-day %1$s challenge</string>
+    <string name="line_received">Invited you to cut back on %1$s for %2$d days</string>
     <string name="create_open">Pick an app to cut back on</string>
     <string name="create_title">Cut back together</string>
     <string name="create_to">Cut back with %1$s</string>
@@ -215,12 +215,12 @@
     <string name="other_app">Join with a different app</string>
     <string name="pick_note">Even with different apps, you’re compared by days on goal</string>
     <string name="same_app">%1$s (same app)</string>
-    <string name="challenge_title">%1$s, %2$d-day challenge</string>
+    <string name="challenge_title">%2$d-day challenge: less %1$s</string>
     <string name="sent_waiting">Waiting for %1$s to answer</string>
     <string name="sent_waiting_link">Waiting for someone to open your link</string>
     <string name="sent_waiting_link_body">You’ll start with the first person who joins</string>
     <string name="share_img_line2">Who’ll open it less?</string>
-    <string name="share_kakao_title">%1$s sent you a %3$d-day %2$s challenge</string>
+    <string name="share_kakao_title">%1$s invited you to cut back on %2$s for %3$d days</string>
     <string name="share_kakao_desc_bet">%1$s. Loser has to: %2$s</string>
     <string name="share_kakao_button">See the challenge</string>
     <string name="wait_title">Your challenge with %1$s is on</string>
@@ -239,7 +239,7 @@
     <string name="cancel_body">We’ll let %1$s know it was canceled.</string>
     <string name="forfeit_q">Quit this challenge?</string>
     <string name="forfeit_body">If you quit, %1$s wins. This can’t be undone.</string>
-    <string name="result_title">%1$s, %2$d-day challenge results</string>
+    <string name="result_title">Results: %2$d days of less %1$s</string>
     <string name="result_win">You won!</string>
     <string name="result_lose">%1$s won this time</string>
     <string name="result_tie">It’s a tie!</string>
@@ -374,7 +374,7 @@
     <string name="together_tie">Tied</string>
     <string name="together_lose">Lost</string>
     <string name="together_rank">#%1$d</string>
-    <string name="together_line_title">%1$s, %2$d days</string>
+    <string name="together_line_title">%2$d days of less %1$s</string>
     <string name="n_count">%1$d</string>
     <string name="link_card_rule">%1$s wins</string>
     <string name="link_kakao">Send on KakaoTalk</string>
@@ -383,8 +383,8 @@
     <string name="done">Done</string>
     <string name="home_ch_label">Doing it together</string>
     <string name="home_ch_label_many">Doing it together, %1$d challenges</string>
-    <string name="home_ch_duel">%2$s challenge with %1$s</string>
-    <string name="home_ch_group">%2$s challenge with %1$d people</string>
+    <string name="home_ch_duel">Less %2$s with %1$s</string>
+    <string name="home_ch_group">Less %2$s with %1$d people</string>
     <string name="home_ch_waiting">Starts when the next day begins</string>
     <string name="home_ch_rank">#%2$d of %1$d so far</string>
     <string name="home_ch_vs">So far: you %1$d, %2$s %3$d</string>
@@ -398,9 +398,9 @@
     <string name="connected_with">You’re connected with %1$s. Now you can pick an app to cut back on together.</string>
     <string name="challenge_do">Invite</string>
     <string name="more_of">More options for %1$s</string>
-    <string name="live_line">%1$s challenge. Days left: %2$d</string>
+    <string name="live_line">Cutting back on %1$s. Days left: %2$d</string>
     <string name="live_line_many">In %1$d challenges together</string>
-    <string name="live_line_waiting">%1$s challenge, starting soon</string>
+    <string name="live_line_waiting">Cutting back on %1$s, starting soon</string>
     <string name="cheer_row">Send a cheer</string>
     <string name="cheer_row_detail">A short note appears when they pause</string>
     <string name="sec_gathering">Waiting for people</string>
@@ -419,7 +419,7 @@
     <string name="err_not_enough">You need at least one other person to start</string>
     <string name="err_not_connected">You’re no longer connected. Please invite them again with a link.</string>
     <string name="room_title">Who’s joining you?</string>
-    <string name="room_sub">%1$s for %2$d days. %3$s wins</string>
+    <string name="room_sub">%2$d days of less %1$s. %3$s wins</string>
     <string name="room_link_head">Invite anyone with a link</string>
     <string name="room_invite">Invite</string>
     <string name="room_invited">Invited</string>

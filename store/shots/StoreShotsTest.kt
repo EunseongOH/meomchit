@@ -60,7 +60,7 @@ class StoreShotsTest {
     private val sample = when (InstrumentationRegistry.getArguments().getString("language")) {
         "ko" -> Sample("숏폼", "지금 이걸 열면 30분이 사라져", "지금 이걸 열면", "나", "민지", "커피 사기", listOf("지훈", "서연", "하준"))
         "ja" -> Sample("ショート動画", "今これを開いたら30分が消える", "今これを開いたら", "わたし", "さくら", "コーヒーをおごる", listOf("はると", "ゆい", "そうた"))
-        else -> Sample("Short videos", "Open this and 30 minutes are gone", "Open this and", "Me", "Emma", "Buy coffee", listOf("Noah", "Mia", "Liam"))
+        else -> Sample("social media", "Open this and 30 minutes are gone", "Open this and", "Me", "Emma", "Buy coffee", listOf("Noah", "Mia", "Liam"))
     }
 
     private fun shot(name: String) {

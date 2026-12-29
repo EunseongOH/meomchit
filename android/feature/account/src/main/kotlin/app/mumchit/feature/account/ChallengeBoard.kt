@@ -323,7 +323,7 @@ fun ChallengeCard(c: Challenge, myId: String, onClick: () -> Unit, modifier: Mod
             .clickable(role = Role.Button, onClick = onClick).padding(top = 14.dp, bottom = 14.dp),
     ) {
         Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.challenge_title, me?.appLabel ?: c.creator?.appLabel.orEmpty(), c.days), Modifier.weight(1f), fontSize = MumchitType.Body1, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(stringResource(R.string.challenge_title, me?.appLabel ?: c.creator?.appLabel.orEmpty(), c.days), Modifier.weight(1f), fontSize = MumchitType.Body1, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (started) { Spacer(Modifier.width(8.dp)); ScenePill(stringResource(R.string.days_left, c.daysLeft())) }
         }
         if (c.kind == "group" || other == null || me == null) GroupCardBody(c, myId) else {

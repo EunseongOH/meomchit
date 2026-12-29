@@ -181,7 +181,7 @@
     <string name="sec_received">届いた招待</string>
     <string name="sec_live">進行中</string>
     <string name="sec_ended">終わったチャレンジ</string>
-    <string name="line_received">%1$sの%2$d日間チャレンジに招待されました</string>
+    <string name="line_received">%1$sを減らす%2$d日間チャレンジに招待されました</string>
     <string name="create_open">いっしょに減らすアプリを選ぶ</string>
     <string name="create_title">いっしょに減らす</string>
     <string name="create_to">%1$sさんといっしょに減らします</string>
@@ -215,12 +215,12 @@
     <string name="other_app">別のアプリで参加する</string>
     <string name="pick_note">アプリが違っても、目標を守った日で比べます</string>
     <string name="same_app">%1$s（同じアプリ）</string>
-    <string name="challenge_title">%1$s %2$d日間チャレンジ</string>
+    <string name="challenge_title">%1$sを減らす%2$d日間チャレンジ</string>
     <string name="sent_waiting">%1$sさんの返事を待っています</string>
     <string name="sent_waiting_link">相手がリンクを開くのを待っています</string>
     <string name="sent_waiting_link_body">最初にリンクを受け取った1人といっしょに始まります</string>
     <string name="share_img_line2">開かない人が勝ち</string>
-    <string name="share_kakao_title">%1$sさんから%2$s %3$d日間チャレンジが届きました</string>
+    <string name="share_kakao_title">%1$sさんから「%2$sを減らす%3$d日間チャレンジ」が届きました</string>
     <string name="share_kakao_desc_bet">%1$s。負けた人は「%2$s」</string>
     <string name="share_kakao_button">チャレンジを見る</string>
     <string name="wait_title">%1$sさんとのチャレンジが決まりました</string>
@@ -239,7 +239,7 @@
     <string name="cancel_body">%1$sさんに、取り消されたことを知らせます。</string>
     <string name="forfeit_q">チャレンジをやめますか？</string>
     <string name="forfeit_body">やめると%1$sさんの勝ちで終わります。元に戻すことはできません。</string>
-    <string name="result_title">%1$s %2$d日間チャレンジの結果</string>
+    <string name="result_title">%1$sを減らす%2$d日間の結果</string>
     <string name="result_win">勝ちました！</string>
     <string name="result_lose">今回は%1$sさんの勝ち</string>
     <string name="result_tie">引き分け！</string>
@@ -374,7 +374,7 @@
     <string name="together_tie">引き分け</string>
     <string name="together_lose">負け</string>
     <string name="together_rank">%1$d位</string>
-    <string name="together_line_title">%1$s %2$d日間</string>
+    <string name="together_line_title">%1$sを減らす%2$d日間</string>
     <string name="n_count">%1$d件</string>
     <string name="link_card_rule">%1$sが勝ち</string>
     <string name="link_kakao">カカオトークで送る</string>
@@ -383,8 +383,8 @@
     <string name="done">完了</string>
     <string name="home_ch_label">いっしょに挑戦中</string>
     <string name="home_ch_label_many">いっしょに挑戦中、%1$d件</string>
-    <string name="home_ch_duel">%1$sさんと%2$sチャレンジ</string>
-    <string name="home_ch_group">%1$d人で%2$sチャレンジ</string>
+    <string name="home_ch_duel">%1$sさんと%2$sを減らすチャレンジ</string>
+    <string name="home_ch_group">%1$d人で%2$sを減らすチャレンジ</string>
     <string name="home_ch_waiting">次の日の始まりにスタートします</string>
     <string name="home_ch_rank">いま%1$d人中%2$d位</string>
     <string name="home_ch_vs">ここまで自分%1$d回、%2$sさん%3$d回</string>
@@ -398,9 +398,9 @@
     <string name="connected_with">%1$sさんとつながりました。アプリを選んで、いっしょに減らせます。</string>
     <string name="challenge_do">誘う</string>
     <string name="more_of">%1$sさんのメニュー</string>
-    <string name="live_line">%1$sに挑戦中、残り%2$d日</string>
+    <string name="live_line">%1$sを減らすチャレンジ中、残り%2$d日</string>
     <string name="live_line_many">%1$d件のチャレンジをいっしょに進行中</string>
-    <string name="live_line_waiting">%1$sチャレンジ、もうすぐ始まります</string>
+    <string name="live_line_waiting">%1$sを減らすチャレンジ、もうすぐ始まります</string>
     <string name="cheer_row">応援を送る</string>
     <string name="cheer_row_detail">相手のひと呼吸の画面に、ひとこと出ます</string>
     <string name="sec_gathering">参加者を募集中</string>
@@ -419,7 +419,7 @@
     <string name="err_not_enough">自分のほかに1人以上参加すると始められます</string>
     <string name="err_not_connected">つながりが解除された相手です。リンクでもう一度招待してください。</string>
     <string name="room_title">だれといっしょに減らしますか？</string>
-    <string name="room_sub">%1$sを%2$d日間。%3$sが勝ちです</string>
+    <string name="room_sub">%1$sを減らす%2$d日間。%3$sが勝ちです</string>
     <string name="room_link_head">リンクならだれでも招待できます</string>
     <string name="room_invite">招待</string>
     <string name="room_invited">招待済み</string>

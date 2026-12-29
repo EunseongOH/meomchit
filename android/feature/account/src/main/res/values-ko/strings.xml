@@ -181,7 +181,7 @@
     <string name="sec_received">받은 요청</string>
     <string name="sec_live">진행 중</string>
     <string name="sec_ended">끝난 도전</string>
-    <string name="line_received">%1$s %2$d일 도전에 초대했어요</string>
+    <string name="line_received">%1$s 줄이기 %2$d일 도전에 초대했어요</string>
     <string name="create_open">같이 줄일 앱 고르기</string>
     <string name="create_title">같이 줄이기</string>
     <string name="create_to">%1$s님과 같이 줄여요</string>
@@ -215,12 +215,12 @@
     <string name="other_app">다른 앱으로 참여하기</string>
     <string name="pick_note">앱이 달라도 목표를 지킨 날로 비교해요</string>
     <string name="same_app">%1$s (같은 앱)</string>
-    <string name="challenge_title">%1$s %2$d일 도전</string>
+    <string name="challenge_title">%1$s 줄이기 %2$d일 도전</string>
     <string name="sent_waiting">%1$s님의 답을 기다리고 있어요</string>
     <string name="sent_waiting_link">상대가 링크를 열기를 기다리고 있어요</string>
     <string name="sent_waiting_link_body">링크를 먼저 받은 한 사람과 같이 시작해요</string>
     <string name="share_img_line2">덜 여는 사람이 이겨요</string>
-    <string name="share_kakao_title">%1$s님이 %2$s %3$d일 도전을 보냈어요</string>
+    <string name="share_kakao_title">%1$s님이 %2$s 줄이기 %3$d일 도전을 보냈어요</string>
     <string name="share_kakao_desc_bet">%1$s. 진 사람은 %2$s</string>
     <string name="share_kakao_button">도전 보기</string>
     <string name="wait_title">%1$s님과 도전이 정해졌어요</string>
@@ -239,7 +239,7 @@
     <string name="cancel_body">%1$s님에게 취소됐다고 알려요.</string>
     <string name="forfeit_q">도전을 그만둘까요?</string>
     <string name="forfeit_body">그만두면 %1$s님이 이긴 것으로 끝나요. 되돌릴 수 없어요.</string>
-    <string name="result_title">%1$s %2$d일 도전 끝</string>
+    <string name="result_title">%1$s 줄이기 %2$d일 도전 끝</string>
     <string name="result_win">내가 이겼어요!</string>
     <string name="result_lose">이번엔 %1$s님이 이겼어요</string>
     <string name="result_tie">비겼어요!</string>
@@ -301,7 +301,7 @@
     <string name="push_cheer">%1$s님이 응원을 보냈어요</string>
     <string name="push_friend_joined">%1$s님과 연결됐어요</string>
     <string name="push_other_device">다른 휴대폰에서 로그인했어요</string>
-    <string name="link_share_text">멈칫에서 %1$s %2$d일 도전을 보냈어요. 같이 덜 열어봐요.</string>
+    <string name="link_share_text">멈칫에서 %1$s 줄이기 %2$d일 도전을 보냈어요. 같이 덜 열어봐요.</string>
     <string name="group_gathered">%1$d명 중 %2$d명이 모였어요</string>
     <string name="group_wait_note">3명 이상 모이면 만든 사람이 먼저 시작할 수 있어요. 답하지 않은 사람은 빠져요</string>
     <string name="group_waiting_start">도전이 정해졌어요</string>
@@ -368,7 +368,7 @@
     <string name="together_tie">비겼어요</string>
     <string name="together_lose">졌어요</string>
     <string name="together_rank">%1$d위</string>
-    <string name="together_line_title">%1$s %2$d일 도전</string>
+    <string name="together_line_title">%1$s 줄이기 %2$d일 도전</string>
     <string name="n_count">%1$d개</string>
     <string name="link_card_rule">%1$s이 이겨요</string>
     <string name="link_kakao">카카오톡으로 보내기</string>
@@ -377,8 +377,8 @@
     <string name="done">완료</string>
     <string name="home_ch_label">같이 줄이는 중</string>
     <string name="home_ch_label_many">같이 줄이는 중, 도전 %1$d개</string>
-    <string name="home_ch_duel">%1$s와 %2$s 도전</string>
-    <string name="home_ch_group">%1$d명이 %2$s 도전</string>
+    <string name="home_ch_duel">%1$s와 %2$s 줄이기 도전</string>
+    <string name="home_ch_group">%1$d명이 %2$s 줄이기 도전</string>
     <string name="home_ch_waiting">다음 하루 시작 시간에 시작해요</string>
     <string name="home_ch_rank">지금까지 %1$d명 중 %2$d위</string>
     <string name="home_ch_vs">지금까지 나 %1$d번, %2$s %3$d번</string>
@@ -392,9 +392,9 @@
     <string name="connected_with">%1$s님과 연결됐어요. 이제 앱을 정해서 같이 줄일 수 있어요.</string>
     <string name="challenge_do">같이 줄이기</string>
     <string name="more_of">%1$s 더보기</string>
-    <string name="live_line">%1$s 도전 중, %2$d일 남음</string>
+    <string name="live_line">%1$s 줄이기 도전 중, %2$d일 남음</string>
     <string name="live_line_many">도전 %1$d개 함께하는 중</string>
-    <string name="live_line_waiting">%1$s 도전, 곧 시작해요</string>
+    <string name="live_line_waiting">%1$s 줄이기 도전, 곧 시작해요</string>
     <string name="cheer_row">응원 보내기</string>
     <string name="cheer_row_detail">멈칫 화면에 응원 한마디가 나와요</string>
     <string name="sec_gathering">모으는 중인 도전</string>
@@ -413,7 +413,7 @@
     <string name="err_not_enough">나 말고 한 명 이상 참여하면 시작할 수 있어요</string>
     <string name="err_not_connected">연결이 끊긴 사람이에요. 링크로 다시 초대해 주세요.</string>
     <string name="room_title">누구와 같이 줄일까요?</string>
-    <string name="room_sub">%1$s %2$d일, %3$s이 이겨요</string>
+    <string name="room_sub">%1$s 줄이기 %2$d일, %3$s이 이겨요</string>
     <string name="room_link_head">링크로 누구나 초대해요</string>
     <string name="room_invite">초대</string>
     <string name="room_invited">초대했어요</string>
