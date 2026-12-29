@@ -102,14 +102,21 @@ class StoreShotsTest {
 
     private val pkg = "example.video"
 
-    private fun sampleApp(meditationSec: Int = 60) = runBlocking {
+    /** 책 속 문장과 따라 쓰는 중인 앞부분. engine의 classics.txt에 있는 글과 똑같아야 해요. */
+    private val classic = when (InstrumentationRegistry.getArguments().getString("language")) {
+        "ko" -> "어제도 가고 오늘도 갈 나의 길 새로운 길" to "어제도 가고 오늘도"
+        "ja" -> "雨ニモマケズ　風ニモマケズ" to "雨ニモマケズ"
+        else -> "Nothing can bring you peace but yourself." to "Nothing can bring"
+    }
+
+    private fun sampleApp(meditationSec: Int = 60, line: String = sample.line) = runBlocking {
         val db = MumchitDatabase.get(ctx)
         val day = EngineRuntime.get(ctx).todayKey()
         db.attempts().deleteAll()
         db.restrictedApps().deleteAll()
         db.restrictedApps().upsert(RestrictedAppEntity(pkg = pkg, label = sample.app, rule = RestrictedAppEntity.RULE_EVERY, meditationSec = meditationSec,
             escalate = false, packsOff = SentencePackId.entries.joinToString(",") { it.key }))
-        db.sentences().upsert(SentenceEntity("store", sample.line))
+        db.sentences().upsert(SentenceEntity("store", line))
         listOf("GAVE_UP", "PASSED", "GAVE_UP", "GAVE_UP", "PENDING").forEachIndexed { i, o ->
             db.attempts().insert(AttemptEntity("store$i", pkg, System.currentTimeMillis() - (5 - i) * 60_000L, day, o))
         }
@@ -136,6 +143,15 @@ class StoreShotsTest {
         // 한 글자씩 따라 쓰는 중인 모습
         type(sample.half)
         shot("typing_half")
+        device.pressHome()
+        // 책 속 문장을 따라 쓰는 모습. 같은 글이 문장 모음에 있으면 작가와 작품이 함께 나와요.
+        val (line, half) = classic
+        sampleApp(line = line)
+        openPause(Method.TYPING)
+        openAnyway()
+        waitFor(R.string.typing_done)
+        type(half)
+        shot("classic")
         device.pressHome()
     }
 
