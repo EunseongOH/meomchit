@@ -57,18 +57,18 @@ import kotlin.random.Random
 
 // 같이 줄이기의 하늘 장면. 구름, 시상대, 왕관, 선물은 쉼이와 같은 질감의 그림이에요.
 
-/** 한 사람의 색. 쉼이 몸, 얼굴 뒤의 연한 바탕, 이긴 날 칸에 같이 써요. */
-data class PlayerTint(val body: Color, val soft: Color, val strong: Color)
+/** 한 사람의 색. 얼굴 뒤의 연한 바탕과 이긴 날 칸에만 써요. 쉼이 몸에는 색을 입히지 않아요. */
+data class PlayerTint(val soft: Color, val strong: Color)
 
-/** 나는 늘 하얀 쉼이예요. */
-val MyTint = PlayerTint(Color.White, Color(0xFFCDF2FF), Color(0xFFBDEFFD))
+/** 나는 늘 하늘색이에요. */
+val MyTint = PlayerTint(Color(0xFFCDF2FF), Color(0xFFBDEFFD))
 
 private val OtherTints = listOf(
-    PlayerTint(Color(0xFFFFE296), Color(0xFFFFF3D1), Color(0xFFFFE08A)),
-    PlayerTint(Color(0xFFB8ECD0), Color(0xFFDDF6E8), Color(0xFFB4EBCD)),
-    PlayerTint(Color(0xFFFFC8D4), Color(0xFFFFE5EA), Color(0xFFFFC4D0)),
-    PlayerTint(Color(0xFFD6CCFF), Color(0xFFEBE6FF), Color(0xFFD5CBFF)),
-    PlayerTint(Color(0xFFFFD4B0), Color(0xFFFFEBD9), Color(0xFFFFD0A8)),
+    PlayerTint(Color(0xFFFFF3D1), Color(0xFFFFE08A)),
+    PlayerTint(Color(0xFFDDF6E8), Color(0xFFB4EBCD)),
+    PlayerTint(Color(0xFFFFE5EA), Color(0xFFFFC4D0)),
+    PlayerTint(Color(0xFFEBE6FF), Color(0xFFD5CBFF)),
+    PlayerTint(Color(0xFFFFEBD9), Color(0xFFFFD0A8)),
 )
 
 /** 사람마다 정해진 색. 어느 화면에서나 같은 사람은 같은 색이고, 한 도전 안에서는 겹치지 않아요. */
@@ -153,12 +153,11 @@ fun CrownIcon(width: Dp, modifier: Modifier = Modifier) {
     Image(painterResource(R.drawable.scene_crown), null, modifier.width(width), contentScale = ContentScale.FillWidth)
 }
 
-/** 색을 입힌 쉼이. 높이는 너비의 1.27배(왕관 자리 포함)이고, 꼬리 끝이 아래에 닿아요. */
+/** 장면 속 쉼이. 높이는 너비의 1.27배(왕관 자리 포함)이고, 꼬리 끝이 아래에 닿아요. */
 @Composable
-fun PlayerShimi(mood: Mood, tint: PlayerTint, width: Dp, modifier: Modifier = Modifier, crown: Boolean = false, faded: Boolean = false) {
+fun PlayerShimi(mood: Mood, width: Dp, modifier: Modifier = Modifier, crown: Boolean = false, faded: Boolean = false) {
     Box(modifier.size(width, width * 1.27f).alpha(if (faded) 0.45f else 1f)) {
-        Image(painterResource(mood.res), null, Modifier.align(Alignment.BottomCenter).offset(y = width * 0.03f).size(width),
-            colorFilter = if (tint.body == Color.White) null else ColorFilter.tint(tint.body, BlendMode.Modulate))
+        Image(painterResource(mood.res), null, Modifier.align(Alignment.BottomCenter).offset(y = width * 0.03f).size(width))
         if (crown) CrownIcon(width * 0.42f, Modifier.offset(x = width * 0.21f, y = width * 0.03f).graphicsLayer { rotationZ = -8f })
     }
 }
@@ -168,8 +167,7 @@ fun PlayerShimi(mood: Mood, tint: PlayerTint, width: Dp, modifier: Modifier = Mo
 fun PlayerAvatar(tint: PlayerTint, size: Dp = 44.dp, mood: Mood = Mood.CHEER, crown: Boolean = false, modifier: Modifier = Modifier) {
     Box(modifier.size(size)) {
         Box(Modifier.size(size).clip(CircleShape).background(tint.soft)) {
-            Image(painterResource(mood.res), null, Modifier.align(Alignment.TopCenter).offset(y = size * 0.12f).size(size * 1.1f),
-                colorFilter = if (tint.body == Color.White) null else ColorFilter.tint(tint.body, BlendMode.Modulate))
+            Image(painterResource(mood.res), null, Modifier.align(Alignment.TopCenter).offset(y = size * 0.12f).size(size * 1.1f))
         }
         if (crown) CrownIcon(size * 0.46f, Modifier.align(Alignment.TopStart).offset(x = -size * 0.06f, y = -size * 0.16f).graphicsLayer { rotationZ = -18f })
     }

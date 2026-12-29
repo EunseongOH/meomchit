@@ -28,4 +28,4 @@
 | 시상대 | `./props podium.raw 2 0 3.5 6.6 -1.05 900` |
 | 선물 상자 | `./props gift.raw 3 28 1.7 5.2 0.02 400` |
 
-시상대와 쉼이는 흰색 그림 하나에 앱이 색을 입혀요(`PodiumBlock`, `PlayerShimi`).
+시상대는 흰색 그림 하나에 앱이 색을 입혀요(`PodiumBlock`). 쉼이에는 색을 입히지 않아요.
