@@ -66,7 +66,7 @@ fun OnboardingFlow(onFinished: () -> Unit, onPaywall: () -> Unit, invited: Boole
         }
         composable(OnboardingRoutes.PERMISSION_SHEET) { UsageGuideScreen(back) }
         composable(OnboardingRoutes.APP_SELECT) { AppSelectScreen(vm, d, back, onPaywall) { go(OnboardingRoutes.RULE_FIRST) } }
-        composable(OnboardingRoutes.RULE_FIRST) { RuleFirstScreen(d, vm::update, back) { go(OnboardingRoutes.METHOD_PICK) } }
+        composable(OnboardingRoutes.RULE_FIRST) { RuleFirstScreen(d, vm::update, back, canUseTime = vm.canUseTimeLimit()) { go(OnboardingRoutes.METHOD_PICK) } }
         composable(OnboardingRoutes.METHOD_PICK) { MethodPickScreen(d, vm::update, back) { go(OnboardingRoutes.PREVIEW) } }
         composable(OnboardingRoutes.PREVIEW) { PreviewScreen(d, back) { go(OnboardingRoutes.DONE) } }
         composable(OnboardingRoutes.DONE) { DoneScreen(d, invited) { vm.finish(invited, onFinished) } }

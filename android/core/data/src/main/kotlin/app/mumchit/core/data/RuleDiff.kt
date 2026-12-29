@@ -8,7 +8,9 @@ object RuleDiff {
     fun isLooser(old: RestrictedAppEntity, new: RestrictedAppEntity): Boolean {
         val oldFree = if (old.rule == RestrictedAppEntity.RULE_N_FREE) old.freeN else 0
         val newFree = if (new.rule == RestrictedAppEntity.RULE_N_FREE) new.freeN else 0
-        return newFree > oldFree ||
+        // 횟수와 시간은 어느 쪽이 더 엄한지 견줄 수 없어서, 서로 바꾸는 것도 느슨해진 것으로 봐요.
+        val looserTime = new.rule == RestrictedAppEntity.RULE_TIME && (old.rule != RestrictedAppEntity.RULE_TIME || new.timeMin > old.timeMin)
+        return newFree > oldFree || looserTime ||
             new.meditationSec < old.meditationSec ||
             (old.escalate && !new.escalate) ||
             new.reentrySec > old.reentrySec ||

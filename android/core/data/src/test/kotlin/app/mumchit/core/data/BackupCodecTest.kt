@@ -11,7 +11,7 @@ import java.util.zip.ZipOutputStream
 class BackupCodecTest {
     @Test fun `백업은 gzip으로 담았다가 그대로 꺼내요`() {
         val file = BackupCodec.fromEntities(
-            apps = listOf(RestrictedAppEntity(pkg = "insta", label = "인스타그램", addedAt = 1, sourceEnglish = true, packsOff = "korean")),
+            apps = listOf(RestrictedAppEntity(pkg = "insta", label = "인스타그램", addedAt = 1, sourceEnglish = true, packsOff = "korean", rule = RestrictedAppEntity.RULE_TIME, timeMin = 40)),
             attempts = listOf(
                 AttemptEntity("1", "insta", 10, "2026-12-18", "GAVE_UP"),
                 AttemptEntity("2", "insta", 20, "2026-12-19", "FREE_OPEN"),
@@ -30,6 +30,7 @@ class BackupCodecTest {
         assertEquals(true, back.apps.single().sourceEnglish)
         assertEquals(listOf("basic", "world"), back.sentencePacks)
         assertEquals("korean", back.apps.single().packsOff)
+        assertEquals(40, back.apps.single().timeMin)
     }
 
     @Test fun `영어 문장 모음이 없던 때의 백업도 읽어요`() {

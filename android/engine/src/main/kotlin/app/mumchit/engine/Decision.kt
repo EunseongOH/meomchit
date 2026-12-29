@@ -24,6 +24,8 @@ interface EngineState {
     fun pauseActive(pkg: String, now: Now): Boolean
     fun unlockActive(pkg: String, now: Now): Boolean
     fun freeOpensLeft(pkg: String, now: Now): Int
+    /** 정한 시간이 지나면 멈칫하는 앱이고, 그냥 쓸 시간이 남았는지 */
+    fun freeTimeLeft(pkg: String): Boolean
     fun methodFor(pkg: String, now: Now): Method
 }
 
@@ -35,6 +37,6 @@ fun decide(pkg: String, now: Now, s: EngineState): Decision = when {
     !s.isChallengeApp(pkg) && s.outsideWindow(pkg, now) -> Decision.Allow(Outcome.OUTSIDE_WINDOW)
     s.pauseActive(pkg, now) -> Decision.Allow(Outcome.PAUSED_OPEN)
     s.unlockActive(pkg, now) -> Decision.Allow(Outcome.UNLOCKED_OPEN)
-    s.freeOpensLeft(pkg, now) > 0 -> Decision.Allow(Outcome.FREE_OPEN, toast = true)
+    s.freeOpensLeft(pkg, now) > 0 || s.freeTimeLeft(pkg) -> Decision.Allow(Outcome.FREE_OPEN, toast = true)
     else -> Decision.Intervene(s.methodFor(pkg, now))
 }

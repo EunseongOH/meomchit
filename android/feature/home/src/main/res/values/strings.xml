@@ -25,7 +25,7 @@
     <string name="free_left">Free opens left: %1$d</string>
     <string name="every_gave_up">Pauses every time. Skipped today: %1$d</string>
     <string name="first_tips_title">Tips for your first day</string>
-    <string name="first_tip1">Use your phone as usual. The pause screen only appears after your free opens run out</string>
+    <string name="first_tip1">Use your phone as usual. The pause screen only appears after your free opens or free time run out</string>
     <string name="first_tip2">Tonight, check the History tab to see how often you opened each app</string>
     <string name="first_tip3">After a few days, adjust your rules based on your history</string>
     <string name="pause_title">Snooze Restnote?</string>
@@ -80,4 +80,8 @@
     <string name="outcome_other">Recorded</string>
     <string name="records_solo">Just me</string>
     <string name="records_together">Together</string>
+    <string name="time_left">Free time left: %1$s</string>
+    <string name="time_spent">Free time used up</string>
+    <string name="history_time">Time used</string>
+    <string name="history_day_line_time">%1$s, opened %2$d, skipped %3$d</string>
 </resources>
