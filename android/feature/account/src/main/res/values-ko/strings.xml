@@ -306,7 +306,7 @@
     <string name="group_wait_note">3명 이상 모이면 만든 사람이 먼저 시작할 수 있어요. 답하지 않은 사람은 빠져요</string>
     <string name="group_waiting_start">도전이 정해졌어요</string>
     <string name="my_rank">지금 내 순위 %1$d위</string>
-    <string name="group_first">내가 1등이야!</string>
+    <string name="group_first">내가 1등이에요!</string>
     <string name="group_rank_result">%1$d위로 끝났어요</string>
     <string name="member_creator">만든 사람</string>
     <string name="member_accepted">수락</string>
