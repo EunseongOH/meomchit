@@ -2,6 +2,7 @@ package app.mumchit
 
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,6 +44,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
+import java.util.Locale
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -102,10 +104,8 @@ class StoreShotsTest {
         tap(R.string.typing_done)
         waitFor(R.string.time_select_title)
         shot("time")
-        // 멈칫 화면이 완전히 닫힌 뒤에 1분 명상으로 다시 열어요.
-        device.pressHome()
-        Thread.sleep(2_000)
-        ctx.startActivity(InterventionActivity.intent(ctx, pkg, null, Method.MEDITATION, timeUp = false).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        // 다른 시도로 부르면 같은 화면이 처음부터 다시 시작해요. 홈으로 나갔다가 열면 안드로이드가 막아요.
+        ctx.startActivity(InterventionActivity.intent(ctx, pkg, "store-meditation", Method.MEDITATION, timeUp = false).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         waitFor(R.string.give_up, 20_000)
         tap(R.string.open_anyway)
         tap(R.string.open_reason_next)
@@ -114,12 +114,17 @@ class StoreShotsTest {
         device.pressHome()
     }
 
+    /** 화면에 보이는 언어의 문구. 앱 컨텍스트는 도중에 휴대폰 언어로 돌아갈 수 있어서 언어를 직접 정해요. */
+    private val texts = ctx.createConfigurationContext(Configuration(ctx.resources.configuration).apply {
+        setLocale(Locale.forLanguageTag(InstrumentationRegistry.getArguments().getString("language") ?: "en"))
+    })
+
     private fun waitFor(text: Int, timeout: Long = 10_000) =
-        assertTrue(ctx.getString(text), device.wait(Until.hasObject(By.text(ctx.getString(text))), timeout))
+        assertTrue(texts.getString(text), device.wait(Until.hasObject(By.text(texts.getString(text))), timeout))
 
     private fun tap(text: Int) {
         waitFor(text)
-        device.findObject(By.text(ctx.getString(text))).click()
+        device.findObject(By.text(texts.getString(text))).click()
     }
 
     /** 앱 규칙과 기록. 최근 7일 동안 조금씩 덜 연 예시 기록을 넣어요. */
