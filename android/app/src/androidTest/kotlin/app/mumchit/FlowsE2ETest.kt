@@ -87,6 +87,22 @@ class FlowsE2ETest {
         assertTrue("문장 파일을 읽는 데 ${ms}ms 걸렸어요", ms < 1_000)
     }
 
+    /** 재부팅하면 경과 시간이 되돌아가요. 저장해 둔 쉬기가 남은 시간만큼 이어지는지 봐요. */
+    @Test
+    fun snoozeContinuesAfterReboot() = runBlocking {
+        val store = SettingsStore(ctx)
+        try {
+            val elapsed = android.os.SystemClock.elapsedRealtime()
+            store.setPause(PauseState(System.currentTimeMillis() + 600_000, elapsed + 3_600_000, 900_000))
+            val left = store.continuePauseAfterReboot()?.leftMs(System.currentTimeMillis(), android.os.SystemClock.elapsedRealtime()) ?: 0
+            assertTrue("남은 10분을 이어서 쉬어야 해요: $left", left in 590_000L..600_000L)
+            assertTrue("한 번 이어 간 뒤에는 그대로예요", store.continuePauseAfterReboot() == null)
+            assertTrue(store.settings.first().pause!!.isActive(System.currentTimeMillis(), android.os.SystemClock.elapsedRealtime()))
+        } finally {
+            store.setPause(null)
+        }
+    }
+
     private val ctx: Context get() = InstrumentationRegistry.getInstrumentation().targetContext
     private val device: UiDevice get() = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
     private fun s(id: Int, vararg args: Any) = ctx.getString(id, *args)

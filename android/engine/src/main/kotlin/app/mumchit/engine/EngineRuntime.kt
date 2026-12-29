@@ -73,7 +73,11 @@ class EngineRuntime private constructor(private val appContext: Context) {
 
     init {
         db.restrictedApps().observeAll().onEach { list -> apps.value = list.associateBy { it.pkg }; loading[0].complete(Unit) }.launchIn(scope)
-        settingsStore.settings.onEach { settings.value = it; loading[1].complete(Unit) }.launchIn(scope)
+        scope.launch {
+            // 재부팅한 뒤 첫 판정 전에 쉬던 것을 이어 둬야 쉬는 중에 멈칫하지 않아요. 실패해도 설정은 읽어요.
+            runCatching { settingsStore.continuePauseAfterReboot()?.let { onPauseContinued?.invoke(it) } }
+            settingsStore.settings.collect { settings.value = it; loading[1].complete(Unit) }
+        }
         db.timeWindows().observeAll().onEach { list -> windows.value = list.groupBy({ it.pkg }, { it.toModel() }); loading[2].complete(Unit) }.launchIn(scope)
         db.sentences().observeAll().onEach { sentences.value = it }.launchIn(scope)
         settingsStore.cheers.onEach { cheers.value = it }.launchIn(scope)
@@ -308,6 +312,8 @@ class EngineRuntime private constructor(private val appContext: Context) {
 
         private const val LOAD_WAIT_MS = 2_000L
         private const val DAY_CHECK_MS = 30_000L
+        /** 재부팅한 뒤 쉬기를 이어 갔을 때. 사라진 "쉬는 중" 알림을 앱이 다시 띄워요. */
+        @Volatile var onPauseContinued: ((app.mumchit.core.data.PauseState) -> Unit)? = null
         @Volatile private var instance: EngineRuntime? = null
         fun get(context: Context): EngineRuntime =
             instance ?: synchronized(this) {
