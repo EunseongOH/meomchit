@@ -46,6 +46,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
 import java.util.Locale
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.FixMethodOrder
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -58,7 +59,7 @@ import kotlin.time.Duration.Companion.hours
  * store-shots 작업이 이 파일을 androidTest로 옮겨서 돌려요. 평소 E2E에는 들어가지 않아요.
  */
 @RunWith(AndroidJUnit4::class)
-// 멈칫 화면(intervention)을 맨 먼저 찍어요. 다른 화면을 닫은 뒤에는 안드로이드가 새 화면 띄우기를 막을 수 있어요.
+// 찍는 순서를 늘 같게 해요. 멈칫 화면(intervention)이 맨 먼저예요.
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class StoreShotsTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -73,7 +74,13 @@ class StoreShotsTest {
         else -> Sample("social media", "Open this and 30 minutes are gone", "Open this and", "Me", "Emma", "Buy coffee", listOf("Noah", "Mia", "Liam"), listOf("Short videos", "Social media", "Games"))
     }
 
+    /** 에뮬레이터의 "Pixel Launcher isn't responding" 창이 화면을 가리면 닫아요. */
+    @Before fun closeSystemDialog() {
+        device.findObject(By.res("android", "aerr_close"))?.click()
+    }
+
     private fun shot(name: String) {
+        closeSystemDialog()
         device.waitForIdle(); Thread.sleep(1_500)
         device.executeShellCommand("screencap -p /data/local/tmp/store_$name.png")
     }
@@ -108,7 +115,7 @@ class StoreShotsTest {
         tap(R.string.typing_done)
         waitFor(R.string.time_select_title)
         shot("time")
-        // 다른 시도로 부르면 같은 화면이 처음부터 다시 시작해요. 홈으로 나갔다가 열면 안드로이드가 막아요.
+        // 다른 시도로 부르면 같은 화면이 처음부터 다시 시작해요.
         ctx.startActivity(InterventionActivity.intent(ctx, pkg, "store-meditation", Method.MEDITATION, timeUp = false).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         waitFor(R.string.give_up, 20_000)
         tap(R.string.open_anyway)
