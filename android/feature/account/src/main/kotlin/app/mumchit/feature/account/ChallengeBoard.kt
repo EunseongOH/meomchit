@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -41,6 +42,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
@@ -116,11 +118,11 @@ private fun Stage(height: Dp, modifier: Modifier = Modifier, content: @Composabl
 }
 
 @Composable
-private fun BackClouds() {
-    // 화면 너비와 상관없이 양 끝에 붙어요.
+private fun BackClouds(bleed: Dp = 0.dp) {
+    // 화면 너비와 상관없이 양 끝에 붙어요. 좌우 여백 안에 있는 장면은 [bleed]만큼 밖으로 나가요.
     Box(Modifier.fillMaxSize()) {
-        Cloud(BackCloud.LEFT, 128.dp, Modifier.align(Alignment.TopStart).offset(y = 64.dp).alpha(0.8f))
-        Cloud(BackCloud.RIGHT, 118.dp, Modifier.align(Alignment.TopEnd).offset(y = 4.dp).alpha(0.8f))
+        Cloud(BackCloud.LEFT, 128.dp, Modifier.align(Alignment.TopStart).offset(x = -bleed, y = 64.dp).alpha(0.8f))
+        Cloud(BackCloud.RIGHT, 118.dp, Modifier.align(Alignment.TopEnd).offset(x = bleed, y = 4.dp).alpha(0.8f))
     }
 }
 
@@ -129,7 +131,8 @@ private fun BackClouds() {
 @Composable
 internal fun SceneHeader(title: String, sub: String? = null, big: Boolean = false, pills: List<String> = emptyList()) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(title, fontSize = if (big) 30.sp else 26.sp, lineHeight = if (big) 38.sp else 34.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        Text(title, fontSize = if (big) 30.sp else 26.sp, lineHeight = if (big) 38.sp else 34.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+            style = LocalTextStyle.current.copy(lineBreak = LineBreak.Heading))
         if (!sub.isNullOrEmpty()) { Gap(4); Text(sub, fontSize = MumchitType.Body2, color = MumchitColors.FgSecondary, textAlign = TextAlign.Center) }
         if (pills.isNotEmpty()) {
             Gap(10)
@@ -179,8 +182,7 @@ internal fun PodiumScene(c: Challenge, myId: String) {
     val entrance by rememberEntrance()
     val w = if (duel) 142f else 116f
     val tall = if (duel) 160f else 172f
-    val stage = tall + w * PodiumShimiRatio
-    Stage(stage.dp) {
+    Stage((tall + w * PodiumShimiRatio + 8f).dp) {
         BackClouds()
         shown.forEachIndexed { i, s ->
             val first = s.rank == 1
@@ -189,7 +191,7 @@ internal fun PodiumScene(c: Challenge, myId: String) {
             val pose = when { first && crowns -> Pose.WIN; c.status == "finished" || s.rank == 2 -> Pose.HAPPY; else -> Pose.CALM }
             // 살짝 튀어 올라도 아래가 비지 않게 칸이 24만큼 더 길어요.
             PodiumBlock(s.rank, pose, w.dp, (h + 24).dp,
-                Modifier.zIndex(if (first) 1f else 0f).wrapContentHeight(Alignment.Top, unbounded = true).offset(x = dx.dp, y = (tall - h).dp).graphicsLayer { translationY = (1f - entrance) * h.dp.toPx() },
+                Modifier.zIndex(if (first) 1f else 0f).wrapContentHeight(Alignment.Top, unbounded = true).offset(x = dx.dp, y = (tall - h + 8f).dp).graphicsLayer { translationY = (1f - entrance) * h.dp.toPx() },
                 faded = s.member.forfeited) {
                 Text(name(s.member, myId), fontSize = MumchitType.Caption1, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(score(c, s.member), fontSize = MumchitType.Title2, lineHeight = 26.sp, fontWeight = FontWeight.Bold, maxLines = 1)
@@ -354,7 +356,7 @@ private fun GroupCardBody(c: Challenge, myId: String) {
         val mine = line.firstOrNull { it.member.userId == myId }
         if (started && mine != null) Text(stringResource(R.string.together_rank, mine.rank), Modifier.padding(start = 8.dp), fontSize = 28.sp, fontWeight = FontWeight.Bold)
     }
-    Text(if (started) stringResource(R.string.together_group_n, line.size) + ", " + winRule(c) else stringResource(R.string.home_ch_waiting),
+    Text(if (started) stringResource(R.string.together_group_n, line.size) + "\n" + winRule(c) else stringResource(R.string.home_ch_waiting),
         Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp), fontSize = MumchitType.Caption1, color = MumchitColors.FgSecondary)
 }
 
@@ -388,9 +390,9 @@ internal fun LobbyScene(c: Challenge, myId: String, onAdd: (() -> Unit)? = null)
 
 /** 처음 보는 사람에게 같이 줄이기가 무엇인지 보여주는 장면. 누가 덜 여는지 겨루는 모습이에요. */
 @Composable
-internal fun WelcomeScene(modifier: Modifier = Modifier) {
+internal fun WelcomeScene(modifier: Modifier = Modifier, bleed: Dp = 0.dp) {
     Stage(224.dp, modifier.clearAndSetSemantics { }) {
-        BackClouds()
+        BackClouds(bleed)
         CloudShimi(Pose.HAPPY, 122.dp, Modifier.offset(x = (-116).dp, y = 54.dp).floating(2))
         CloudShimi(Pose.HAPPY, 122.dp, Modifier.offset(x = 116.dp, y = 42.dp).floating(4), right = true)
         CloudShimi(Pose.WIN, 160.dp, Modifier.floating(0))

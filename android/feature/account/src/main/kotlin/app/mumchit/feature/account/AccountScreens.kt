@@ -109,7 +109,7 @@ fun FriendStartScreen(inviter: String?, onUnder14: () -> Unit, onResult: (AfterL
     Column(Modifier.fillMaxSize().sceneSky(SceneSky.DAY).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Gap(24)
         // 길게 누르면 앱 심사자 로그인이 나와요. 이용자에게는 필요 없어서 따로 안내하지 않아요(docs/setup.md).
-        WelcomeScene(Modifier.pointerInput(Unit) { detectTapGestures(onLongPress = { review = true }) })
+        WelcomeScene(Modifier.pointerInput(Unit) { detectTapGestures(onLongPress = { review = true }) }, bleed = 16.dp)
         Gap(16)
         Text(if (inviter != null) stringResource(R.string.invite_kakao_title, inviter) else stringResource(R.string.start_title),
             fontSize = 24.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)

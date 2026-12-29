@@ -105,7 +105,7 @@ fun Modifier.sceneSky(sky: SceneSky): Modifier {
     }
     return drawBehind {
         val end = minOf(520.dp.toPx(), size.height)
-        drawRect(Brush.verticalGradient(listOf(sky.top, sky.bottom), endY = end), size = Size(size.width, end))
+        drawRect(Brush.verticalGradient(0f to sky.top, 0.8f to sky.bottom, 1f to MumchitColors.White, endY = end), size = Size(size.width, end))
     }
 }
 
