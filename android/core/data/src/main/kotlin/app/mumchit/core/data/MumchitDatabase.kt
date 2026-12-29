@@ -65,9 +65,16 @@ val MIGRATION_6_7 = object : Migration(6, 7) {
     }
 }
 
+/** 7 → 8: 나간 뒤 같은 앱을 다시 열었는지 빨리 찾기 */
+val MIGRATION_7_8 = object : Migration(7, 8) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_attempt_pkg_startedAt ON attempt (pkg, startedAt)")
+    }
+}
+
 @Database(
     entities = [RestrictedAppEntity::class, AttemptEntity::class, TimeWindowEntity::class, SentenceEntity::class, UsageDayEntity::class, SnoozeEntity::class],
-    version = 7,
+    version = 8,
     exportSchema = false,
 )
 abstract class MumchitDatabase : RoomDatabase() {
@@ -84,7 +91,7 @@ abstract class MumchitDatabase : RoomDatabase() {
         fun get(context: Context): MumchitDatabase =
             instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(context.applicationContext, MumchitDatabase::class.java, "mumchit.db")
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
                     .build().also { instance = it }
             }
     }

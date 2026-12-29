@@ -152,7 +152,7 @@ fun AppRuleScreen(pkg: String, onBack: () -> Unit, onWindows: () -> Unit, onRemo
                 Spacer(Modifier.width(12.dp))
                 Column {
                     Text(label, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                    val gaveUp = todayAttempts.count { it.outcome == "GAVE_UP" }
+                    val gaveUp = todayAttempts.count { it.outcome in app.mumchit.core.data.Outcomes.GAVE_UP }
                     Text(if (saved?.rule == RestrictedAppEntity.RULE_TIME) stringResource(R.string.rule_today_time, context.durationText(TimeLimit.usedMin(usedMs)), gaveUp)
                         else stringResource(R.string.rule_today, todayAttempts.size, gaveUp),
                         fontSize = 14.sp, color = MumchitColors.FgSecondary)

@@ -6,6 +6,7 @@ import app.mumchit.core.data.AppLanguage
 import app.mumchit.core.data.AttemptEntity
 import app.mumchit.core.data.Event
 import app.mumchit.core.data.MumchitDatabase
+import app.mumchit.core.data.Outcomes
 import app.mumchit.core.data.RestrictedAppEntity
 import app.mumchit.core.data.SentenceEntity
 import app.mumchit.core.data.SentencePackId
@@ -83,6 +84,13 @@ class EngineRuntime private constructor(private val appContext: Context) {
         settingsStore.cheers.onEach { cheers.value = it }.launchIn(scope)
         // 멈칫 화면이 뜰 때 파일을 읽느라 늦지 않게 미리 불러 둬요.
         scope.launch { SentenceBook.get(appContext) }
+        // 나간 뒤 1분을 기다리는 사이에 앱이 꺼졌던 시도도 여기서 정해요.
+        scope.launch { settleLeft() }
+    }
+
+    /** 멈칫 화면에서 나간 뒤 다시 열지 않은 시도를 참음으로 바꿔요. 판정을 기다리게 하지 않으려고 따로 돌려요. */
+    private suspend fun settleLeft() {
+        if (db.attempts().settleLeft(System.currentTimeMillis(), Outcomes.AWAY_MS) > 0) mutex.withLock { countsDay = null }
     }
 
     fun now() = Now(wallMs = System.currentTimeMillis(), elapsedMs = SystemClock.elapsedRealtime())
@@ -165,7 +173,11 @@ class EngineRuntime private constructor(private val appContext: Context) {
     /** 멈칫 화면을 띄울 시도. 고르지 않은 화면이 곧바로 다시 뜨는 것이면 새로 세지 않고 그 시도를 이어 가요. */
     suspend fun beginIntervention(pkg: String, method: Method): RepeatGuard.Attempt = mutex.withLock {
         val now = SystemClock.elapsedRealtime()
-        repeat.resume(pkg, now)?.also { app.mumchit.core.data.DiagLog.add(appContext, "$pkg same attempt") }
+        repeat.resume(pkg, now)?.also {
+            // 다시 고르는 중이라 나간 것이 아니에요.
+            if (db.attempts().reopen(it.id) > 0) countsDay = null
+            app.mumchit.core.data.DiagLog.add(appContext, "$pkg same attempt")
+        }
             ?: RepeatGuard.Attempt(insert(pkg, Outcome.PENDING, method), pkg, method).also {
                 repeat.onRecorded(it, now)
                 Track.log(Event.INTERVENTION_SHOWN, "attempt" to short(it.id), "method" to method.name, "nth" to triesToday(pkg),
@@ -193,7 +205,10 @@ class EngineRuntime private constructor(private val appContext: Context) {
         repeat.onFinished(id, outcome, SystemClock.elapsedRealtime())
         // 늦게 끝난 화면의 "나감"이 이미 고른 결과를 덮지 않게 해요.
         if (outcome == Outcome.LEFT && before.outcome != Outcome.PENDING.name) return@withLock
-        db.attempts().finish(id, outcome.name, durationMs)
+        // 이어 간 시도는 화면이 여러 번 떴어요. 나간 시각을 알 수 있게 시작부터 재요.
+        val left = outcome == Outcome.LEFT
+        db.attempts().finish(id, outcome.name, if (left) (System.currentTimeMillis() - before.startedAt).coerceAtLeast(0) else durationMs)
+        if (left) scope.launch { delay(Outcomes.AWAY_MS + SETTLE_SLACK_MS); settleLeft() }
         if (minutes != null || reason != null) db.attempts().setDetail(id, reason?.key, reason?.savedNote, minutes)
         // 이유는 급한 일로 열 때 고른 키만 남겨요. 직접 쓴 글은 넣지 않아요.
         Track.log(Event.INTERVENTION_RESULT, "attempt" to short(id), "method" to before.method, "outcome" to outcome.name, "seconds" to durationMs / 1000,
@@ -265,13 +280,14 @@ class EngineRuntime private constructor(private val appContext: Context) {
     suspend fun today(pkg: String): Today = mutex.withLock {
         ensureCounts()
         fun n(o: Outcome) = counts[pkg to o] ?: 0
+        val gaveUp = n(Outcome.GAVE_UP) + n(Outcome.STAYED_AWAY)
         val opened = listOf(Outcome.PASSED, Outcome.FREE_OPEN, Outcome.EMERGENCY, Outcome.PAUSED_OPEN, Outcome.UNLOCKED_OPEN, Outcome.OUTSIDE_WINDOW).sumOf { n(it) }
         val perDay = settings.value.emergencyPerDay
         // 급한 일 횟수는 앱마다가 아니라 하루 전체로 세요.
         val usedEmergency = counts.filterKeys { it.second == Outcome.EMERGENCY }.values.sum()
         Today(
-            attempts = n(Outcome.GAVE_UP) + opened,
-            gaveUp = n(Outcome.GAVE_UP),
+            attempts = gaveUp + opened,
+            gaveUp = gaveUp,
             opened = opened,
             emergencyLeft = (perDay - usedEmergency).coerceAtLeast(0),
             emergencyPerDay = perDay,
@@ -311,6 +327,7 @@ class EngineRuntime private constructor(private val appContext: Context) {
         fun short(attemptId: String) = attemptId.take(8)
 
         private const val LOAD_WAIT_MS = 2_000L
+        private const val SETTLE_SLACK_MS = 500L
         private const val DAY_CHECK_MS = 30_000L
         /** 재부팅한 뒤 쉬기를 이어 갔을 때. 사라진 "쉬는 중" 알림을 앱이 다시 띄워요. */
         @Volatile var onPauseContinued: ((app.mumchit.core.data.PauseState) -> Unit)? = null

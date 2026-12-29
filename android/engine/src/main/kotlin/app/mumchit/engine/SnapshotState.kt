@@ -100,6 +100,6 @@ data class SnapshotState(
     fun interventionsToday(pkg: String): Int = INTERVENED.sumOf { todayCounts[pkg to it] ?: 0 }
 
     companion object {
-        val INTERVENED = setOf(Outcome.PASSED, Outcome.GAVE_UP, Outcome.LEFT, Outcome.EMERGENCY, Outcome.PENDING)
+        val INTERVENED = setOf(Outcome.PASSED, Outcome.GAVE_UP, Outcome.LEFT, Outcome.STAYED_AWAY, Outcome.EMERGENCY, Outcome.PENDING)
     }
 }

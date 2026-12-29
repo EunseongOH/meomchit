@@ -123,6 +123,20 @@ interface AttemptDao {
     @Query("UPDATE attempt SET outcome = 'LEFT' WHERE outcome = 'PENDING'")
     suspend fun closePending()
 
+    /** 나간 멈칫 화면이 곧바로 다시 떠서 같은 시도를 이어 가요. */
+    @Query("UPDATE attempt SET outcome = 'PENDING', durationMs = NULL WHERE id = :id AND outcome = 'LEFT'")
+    suspend fun reopen(id: String): Int
+
+    /**
+     * 나간 뒤 [awayMs] 동안 그 앱을 다시 열지 않은 시도를 참음으로 바꿔요. LEFT의 durationMs는 시작부터 나갈 때까지예요.
+     * 앱이 꺼져서 언제 나갔는지 모르는 시도는 그대로 둬요. 바꾼 개수를 돌려줘요.
+     */
+    @Query("""UPDATE attempt SET outcome = 'STAYED_AWAY'
+        WHERE outcome = 'LEFT' AND durationMs IS NOT NULL AND startedAt + durationMs + :awayMs <= :now
+        AND NOT EXISTS (SELECT 1 FROM attempt AS later WHERE later.pkg = attempt.pkg AND later.startedAt > attempt.startedAt
+            AND later.startedAt < attempt.startedAt + attempt.durationMs + :awayMs)""")
+    suspend fun settleLeft(now: Long, awayMs: Long): Int
+
     @Query("SELECT * FROM attempt WHERE id = :id")
     suspend fun byId(id: String): AttemptEntity?
 

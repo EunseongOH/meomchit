@@ -110,8 +110,8 @@ fun AppHistoryScreen(pkg: String, onBack: () -> Unit, onPlus: () -> Unit) {
                         Text(AppLanguage.time(context, a.startedAt), Modifier.width(76.dp).alignByBaseline(), fontSize = MumchitType.Caption1, color = MumchitColors.FgSecondary)
                         Column(Modifier.weight(1f).alignByBaseline()) {
                             Text(stringResource(outcomeLabel(a.outcome)), fontSize = MumchitType.Body2,
-                                color = if (a.outcome == "GAVE_UP") MumchitColors.SkyText else MumchitColors.Fg,
-                                fontWeight = if (a.outcome == "GAVE_UP") FontWeight.Bold else FontWeight.Normal)
+                                color = if (a.outcome in Outcomes.GAVE_UP) MumchitColors.SkyText else MumchitColors.Fg,
+                                fontWeight = if (a.outcome in Outcomes.GAVE_UP) FontWeight.Bold else FontWeight.Normal)
                             AttemptDetail(a, HomeModel.snoozeOf(a, snoozes))
                         }
                     }
@@ -129,7 +129,7 @@ private fun dayLabel(key: String): String {
 }
 
 private fun outcomeLabel(outcome: String): Int = when (outcome) {
-    "GAVE_UP" -> R.string.outcome_gave_up
+    in Outcomes.GAVE_UP -> R.string.outcome_gave_up
     "PASSED" -> R.string.outcome_passed
     "FREE_OPEN" -> R.string.outcome_free
     "EMERGENCY" -> R.string.outcome_emergency

@@ -84,6 +84,21 @@ class RepeatE2ETest {
         assertEquals("화면에 쓰는 숫자와 기록이 같아요", attempts().count { it.outcome in Outcomes.COUNTED }, today.attempts)
     }
 
+    @Test fun leavingForAMinuteCountsAsGivingUp() {
+        val before = openNoisy()
+        val gaveUp = runBlocking { EngineRuntime.get(ctx).today(NOISY) }.gaveUp
+        device.pressHome()
+        Thread.sleep(8_000) // 5초가 지나면 새 시도예요
+        openNoisy()
+        device.pressHome()
+        Thread.sleep(50_000)
+        fun outcomes() = attempts().sortedBy { it.startedAt }.drop(before).map { it.outcome }
+        assertEquals("아직 1분이 지나지 않았어요\n${DiagLog.report(ctx)}", listOf("LEFT", "LEFT"), outcomes())
+        Thread.sleep(15_000)
+        assertEquals("곧 다시 연 것은 빼고, 1분 동안 열지 않은 것만 참음이에요\n${DiagLog.report(ctx)}", listOf("LEFT", "STAYED_AWAY"), outcomes())
+        assertEquals("멈칫 화면의 숫자도 같아요", gaveUp + 1, runBlocking { EngineRuntime.get(ctx).today(NOISY) }.gaveUp)
+    }
+
     private fun interventions() = DiagLog.read(ctx).lines().count { NOISY in it && "Intervene" in it }
 
     @Test fun sleepingScreenIsNotCounted() {
