@@ -219,6 +219,8 @@ Deno.test("서버 흐름 E2E", async (t) => {
     assertEquals(resp.status, "waiting");
     fails(await fn("settings-update", a.token, { visibility: "hidden" }), 409, "CHALLENGE_ACTIVE", "도전 중 숨기기");
     // 같은 앱을 다른 도전에서도 줄일 수 있어요. 횟수는 도전마다 같은 값으로 보여요.
+    // 하루는 만든 사람의 시작 시간으로 바뀌어요. 두 도전이 같은 때 시작하게 B도 A와 맞춰요(안 맞추면 돌리는 시각에 따라 결과가 달라요).
+    ok(await fn("settings-update", b.token, { day_start_min: 0, tz: "Asia/Seoul" }), "B 하루 시작 시간");
     sameAppId = ok(await fn("challenge-create", b.token, {
       kind: "duel", members: [a.id], days: 7, criterion: "fewer_opens", app: "com.instagram.android", app_label: "Instagram",
     }), "같은 앱 다른 도전").challenge_id;
