@@ -91,6 +91,7 @@ fun BackupScreen(onBack: () -> Unit) {
                     }
                 }, enabled = !busy)
                 UiButton(stringResource(R.string.restore), { confirmRestore = true }, enabled = !busy, variant = ButtonVariant.WEAK)
+                Text(stringResource(R.string.restore_note), fontSize = 13.sp, color = MumchitColors.FgTertiary)
                 message?.let { Text(it, fontSize = 13.sp, color = MumchitColors.FgSecondary) }
             }
         }
