@@ -117,7 +117,7 @@ fun FriendsHomeScreen(actions: FriendsHomeActions, refreshKey: Int = 0, notice: 
 
     // 아무도 없으면 할 일은 초대 하나예요. 사람 목록과 앱 고르기는 연결된 뒤에 보여줘요.
     val alone = friends?.isEmpty() == true
-    Column(Modifier.fillMaxSize().then(if (alone) Modifier.sceneSky(SceneSky.DAY) else Modifier)) {
+    Column(Modifier.fillMaxSize().then(if (alone) Modifier.sceneSky(SceneSky.DAY, fade = true) else Modifier)) {
         UiTopNav(title = stringResource(R.string.friends_title))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             message?.let { Box(Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp)) { UiCallout(null, it, icon = MIcon.Check) } }
