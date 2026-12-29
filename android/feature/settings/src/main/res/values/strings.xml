@@ -9,7 +9,7 @@
     <string name="strict_detail">Type out a line before easing rules, snoozing, or removing an app</string>
     <string name="day_start">Day starts at</string>
     <string name="day_start_detail">Your counts reset at this time</string>
-    <string name="day_start_desc">Today’s counts and challenge days start over at this time</string>
+    <string name="day_start_desc">Today’s counts start over at this time. A shared challenge follows the time of whoever created it</string>
     <string name="emergency">Urgent opens</string>
     <string name="emergency_detail">%1$d a day, across all apps</string>
     <string name="emergency_desc">How many times you can skip the pause. For apps in a challenge, these still count as opens</string>

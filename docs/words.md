@@ -12,6 +12,7 @@
 | 시도 | Tries | 開こうとした |
 | 참음 | Skipped | やめた |
 | 그냥 열기 | free opens | そのまま開く |
+| 그냥 쓸 시간 | free time | そのまま使える時間 |
 | 급한 일 | Urgent open | 急ぎ |
 | 잠시 쉬기 | Snooze | 一時停止 |
 | 엄격 모드 | Strict mode | きびしめモード |

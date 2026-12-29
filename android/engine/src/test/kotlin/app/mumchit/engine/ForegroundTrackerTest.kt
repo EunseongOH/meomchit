@@ -37,6 +37,40 @@ class ForegroundTrackerTest {
         assertEquals(Action.IGNORE, t.onEvent(APP, 900_000))
     }
 
+    @Test fun `그냥 쓰던 중 정한 시간이 되면 끝나요`() {
+        openFree()
+        assertEquals(APP, t.using)
+        assertEquals(Action.TIME_UP, t.onLimitReached(APP))
+        assertEquals(null, t.using)
+        assertEquals(Action.IGNORE, t.onLimitReached(APP))
+    }
+
+    @Test fun `통과하거나 급한 일로 연 동안에는 정한 시간이 지나도 끝나지 않아요`() {
+        t.onEvent(APP, 0)
+        t.onOpenedByUser(APP, passUntil = 300_000)
+        assertEquals(APP, t.using)
+        assertEquals(Action.IGNORE, t.onLimitReached(APP))
+        t.onOpenedByUser(APP, passUntil = null)
+        assertEquals(Action.IGNORE, t.onLimitReached(APP))
+    }
+
+    @Test fun `봐주기로 돌아와도 정한 시간은 이어져요`() {
+        openFree()
+        t.onEvent(HOME, 5_000)
+        assertEquals(null, t.using)
+        assertEquals(Action.JUDGE, t.onEvent(APP, 7_000))
+        t.onAllowed(APP, reason = null, passUntil = null)
+        assertEquals(Action.TIME_UP, t.onLimitReached(APP))
+    }
+
+    @Test fun `휴대폰 설정이 앞에 있는 동안은 시간을 재지 않아요`() {
+        openFree()
+        t.onAway()
+        assertEquals(null, t.using)
+        assertEquals(Action.IGNORE, t.onEvent(APP, 9_000))
+        assertEquals(APP, t.using)
+    }
+
     private fun giveUp(hiddenAt: Long) {
         assertEquals(Action.JUDGE, t.onEvent(APP, 0))
         t.onInterventionShown(APP)

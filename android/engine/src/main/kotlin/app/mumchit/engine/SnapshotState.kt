@@ -1,6 +1,7 @@
 package app.mumchit.engine
 
 import app.mumchit.core.data.RestrictedAppEntity
+import app.mumchit.core.data.TimeLimit
 import app.mumchit.core.model.TimeWindow
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
@@ -22,6 +23,8 @@ data class SnapshotState(
     val zoneId: String = "UTC",
     val challengeApps: Set<String> = emptySet(),
     val unlockGrants: Map<String, Long> = emptyMap(),
+    /** 오늘 앱마다 쓴 시간(ms) */
+    val usedMs: Map<String, Long> = emptyMap(),
 ) : EngineState {
 
     /** 메모리에만 두는 값. 재부팅하면 elapsedRealtime이 0부터라 모두 끝난 것으로 봐요. */
@@ -70,6 +73,18 @@ data class SnapshotState(
         val used = todayCounts[pkg to Outcome.FREE_OPEN] ?: 0
         return (a.freeN - used).coerceAtLeast(0)
     }
+
+    /** 정한 시간 중 남은 시간. 시간 규칙이 아니면 null */
+    fun timeLeftMs(pkg: String): Long? {
+        val a = app(pkg)?.takeIf { it.rule == RestrictedAppEntity.RULE_TIME } ?: return null
+        return TimeLimit.leftMs(a.timeMin, usedMs[pkg] ?: 0)
+    }
+
+    override fun freeTimeLeft(pkg: String): Boolean = timeLeftMs(pkg)?.let(TimeLimit::canOpen) ?: false
+
+    /** 지금 쓰는 시간을 오늘 쓴 시간에 넣을지. 규칙과 상관없이 그냥 열어 주는 동안은 빼요. */
+    fun countsTime(pkg: String, now: Now): Boolean = isRestricted(pkg) && !pauseActive(pkg, now) && !unlockActive(pkg, now) &&
+        (isChallengeApp(pkg) || !outsideWindow(pkg, now))
 
     override fun methodFor(pkg: String, now: Now): Method = when (app(pkg)?.method) {
         RestrictedAppEntity.METHOD_MEDITATION -> Method.MEDITATION

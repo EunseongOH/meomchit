@@ -14,8 +14,8 @@
     <string name="intro2_title">止めるのではなく、ひと休み</string>
     <string name="intro2_body">文を書き写したり、やすみんと1分間\n呼吸を整えたりして、ひと休みします</string>
     <string name="intro3_bubble">今日何回開いたかも教えるね</string>
-    <string name="intro3_title">何回かまでは大丈夫</string>
-    <string name="intro3_body">決めた回数まではそのまま開けて\nそのあとは私が出てくるよ</string>
+    <string name="intro3_title">決めた分までは大丈夫</string>
+    <string name="intro3_body">決めた回数や時間まではそのまま使えて\nそのあとは私が出てくるよ</string>
     <string name="goal_title">どんな時間を\n取り戻したいですか？</string>
     <string name="goal_sub">いくつ選んでも、スキップしても大丈夫です</string>
     <string name="goal_sleep">寝る前の時間</string>
@@ -115,4 +115,8 @@
     <string name="battery_more">電池の設定が別にある機種ですか？くわしく見る</string>
     <string name="done_body_invited">招待が届いています。見に行きましょう。</string>
     <string name="start_invited">招待を見る</string>
+    <string name="rule_time">決めた時間を超えたら</string>
+    <string name="rule_time_detail">それまではいつもどおり。使っている途中でもひと呼吸おきます</string>
+    <string name="rule_time_n">1日にそのまま使える時間</string>
+    <string name="done_rule_time">%1$sまではそのまま使えます</string>
 </resources>

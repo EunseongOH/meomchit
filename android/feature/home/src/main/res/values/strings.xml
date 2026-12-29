@@ -25,7 +25,7 @@
     <string name="free_left">Free opens left: %1$d</string>
     <string name="every_gave_up">Pauses every time. Skipped today: %1$d</string>
     <string name="first_tips_title">Tips for your first day</string>
-    <string name="first_tip1">Use your phone as usual. The pause screen only appears after your free opens run out</string>
+    <string name="first_tip1">Use your phone as usual. The pause screen only appears after your free opens or free time run out</string>
     <string name="first_tip2">Tonight, check the History tab to see how often you opened each app</string>
     <string name="first_tip3">After a few days, adjust your rules based on your history</string>
     <string name="pause_title">Snooze Restnote?</string>
@@ -36,10 +36,6 @@
     <string name="pause_confirm">Snooze: %1$s</string>
     <string name="records_title">History</string>
     <string name="records_range">Last 7 days</string>
-    <string name="records_gave_up">Skipped %1$d</string>
-    <string name="records_of">out of %1$d tries</string>
-    <string name="legend_gave_up">Skipped</string>
-    <string name="legend_opened">Opened</string>
     <string name="records_by_app">By app</string>
     <string name="records_app_line">Skipped %2$d of %1$d</string>
     <string name="mon">Mon</string>
@@ -66,12 +62,9 @@
     <string name="more_card_title">Finish setting up</string>
     <string name="more_card_body">Turn on the optional permissions (%1$d left) so Restnote works reliably</string>
     <string name="more_card_action">Turn on</string>
-    <string name="n_times">%1$d</string>
+    <string name="history_title">App history</string>
     <string name="history_range_days">Last %1$d days</string>
-    <string name="history_range_all">All history</string>
-    <string name="history_attempts">Tries</string>
-    <string name="history_gave_up">Skipped</string>
-    <string name="history_opened">Opened</string>
+    <string name="history_range_all">All time</string>
     <string name="history_locked_title">Older history is locked</string>
     <string name="history_locked_body">It’s all still saved. See your full history with Restnote Plus.</string>
     <string name="history_locked_cta">See Restnote Plus</string>
@@ -84,8 +77,11 @@
     <string name="outcome_paused">Opened while snoozed</string>
     <string name="outcome_unlocked">Opened while unlocked</string>
     <string name="outcome_outside">Opened outside the schedule</string>
-    <string name="outcome_left">Left the pause screen</string>
     <string name="outcome_other">Recorded</string>
     <string name="records_solo">Just me</string>
     <string name="records_together">Together</string>
+    <string name="time_left">Free time left: %1$s</string>
+    <string name="time_spent">Free time used up</string>
+    <string name="history_time">Time used</string>
+    <string name="history_day_line_time">%1$s, opened %2$d, skipped %3$d</string>
 </resources>

@@ -129,7 +129,7 @@ fun FriendsTab(onPlus: () -> Unit, onHome: () -> Unit, onInside: (Boolean) -> Un
                 val c = s.challenge
                 val repoC = ChallengeRepository.get(context)
                 ChallengeInviteScreen(
-                    JoinInfo(c.creator?.nickname.orEmpty(), c.creator?.app, c.creator?.appLabel.orEmpty(), c.days, c.criterion, c.bet, c.joined.size),
+                    JoinInfo(c.creator?.nickname.orEmpty(), c.creator?.app, c.creator?.appLabel.orEmpty(), c.days, c.criterion, c.bet, c.joined.size, c.dayRule?.nextStart(kotlin.time.Clock.System.now())),
                     onBack = home, onLater = { scope.launch { runCatching { repoC.respond(c.id, false, null, null, null) }; home() } },
                 ) { app, label, goal, okBlocked ->
                     repoC.respond(c.id, true, app, label, goal, okBlocked)

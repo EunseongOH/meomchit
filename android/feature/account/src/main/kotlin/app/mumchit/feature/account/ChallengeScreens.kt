@@ -46,6 +46,8 @@ import app.mumchit.core.account.Presets
 import app.mumchit.core.data.AppLanguage
 import app.mumchit.core.data.MumchitDatabase
 import app.mumchit.core.data.RestrictedAppEntity
+import app.mumchit.core.data.Settings
+import app.mumchit.core.data.SettingsStore
 import app.mumchit.core.design.ButtonVariant
 import app.mumchit.core.design.Gap
 import app.mumchit.core.design.Mascot
@@ -58,11 +60,15 @@ import app.mumchit.core.design.UiSelectCard
 import app.mumchit.core.design.UiStepper
 import app.mumchit.core.design.UiTextLink
 import app.mumchit.core.design.UiTopNav
+import app.mumchit.core.model.DayRule
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
+import kotlinx.datetime.toLocalDateTime
 
 /** 하루 목표 범위(목표 지킨 날 기준) */
 internal const val GOAL_MIN = 0
@@ -105,6 +111,33 @@ internal fun rangeText(first: LocalDate?, days: Int): String {
     return stringResource(R.string.range, AppLanguage.date(context, "MMMEd", first), AppLanguage.date(context, if (short) "Ed" else "MMMEd", last))
 }
 
+/** 홈과 기록에 쓰는 내 하루 */
+@Composable
+private fun myDayRule(): DayRule {
+    val context = LocalContext.current
+    val settings by remember { SettingsStore(context).settings }.collectAsState(initial = Settings())
+    return DayRule(TimeZone.of(settings.zoneId), settings.dayStartMin)
+}
+
+/** 하루가 바뀌는 시각을 이 휴대폰의 시각으로 보여줘요. */
+@Composable
+private fun startText(at: Instant): String {
+    val local = at.toLocalDateTime(TimeZone.currentSystemDefault())
+    return if (local.hour == 0 && local.minute == 0) stringResource(R.string.ch_midnight) else AppLanguage.time(LocalContext.current, at.toEpochMilliseconds())
+}
+
+/** 도전의 하루 시작 시간. 내 설정과 다르면 이 도전만 다르다고 알려줘요. [at]은 도전에서 다음 하루가 시작되는 시각이에요. */
+@Composable
+internal fun DayStartRow(at: Instant?) {
+    if (at == null) return
+    val zone = TimeZone.currentSystemDefault()
+    val same = at.toLocalDateTime(zone).time == myDayRule().nextStart(Clock.System.now()).toLocalDateTime(zone).time
+    UiListRow(stringResource(R.string.ch_day_start), stringResource(if (same) R.string.ch_day_start_same else R.string.ch_day_start_differs), value = startText(at))
+}
+
+@Composable
+private fun DayStartRow(c: Challenge) = DayStartRow(c.dayRule?.nextStart(Clock.System.now()))
+
 /**
  * ChallengeCreate: 같이 줄이기. 누구와 할지는 묻지 않고 먼저 만들어요. 다음 화면(ChallengeRoom)에서 사람을 모아요.
  * 연결된 사람 옆 "같이 줄이기"로 들어오면(friend) 만들자마자 그 사람에게 보내요.
@@ -125,6 +158,7 @@ fun ChallengeCreateScreen(friend: Friend?, onBack: () -> Unit, onCreated: (Strin
     var bet by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<Throwable?>(null) }
+    val myDay = myDayRule()
     LaunchedEffect(apps) { if (app == null) app = apps.firstOrNull { it.enabled } }
     val chipColors = FilterChipDefaults.filterChipColors(selectedContainerColor = MumchitColors.SelectedBg)
 
@@ -152,6 +186,7 @@ fun ChallengeCreateScreen(friend: Friend?, onBack: () -> Unit, onCreated: (Strin
                         FilterChip(selected = days == d, onClick = { days = d }, label = { Text(stringResource(R.string.n_days, d)) }, colors = chipColors)
                     }
                 }
+                Text(stringResource(R.string.create_day_start, startText(myDay.nextStart(Clock.System.now()))), fontSize = 13.sp, color = MumchitColors.FgTertiary)
                 Gap(16)
                 Label(stringResource(R.string.create_criterion))
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -257,7 +292,7 @@ private fun LiveView(c: Challenge, myId: String, label: String, onBack: () -> Un
                     }
                     "waiting" -> {
                         Text(stringResource(R.string.wait_title, other?.nickname.orEmpty()), fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                        Text(stringResource(R.string.wait_body), fontSize = 14.sp, color = MumchitColors.FgSecondary)
+                        Text(c.startsAt?.let { stringResource(R.string.wait_body, AppLanguage.dateTime(context, it.toEpochMilliseconds())) }.orEmpty(), fontSize = 14.sp, color = MumchitColors.FgSecondary)
                     }
                     else -> {
                         val left = c.endsAt?.let { ((it - Clock.System.now()).inWholeHours + 23) / 24 }?.coerceAtLeast(0) ?: 0
@@ -272,6 +307,7 @@ private fun LiveView(c: Challenge, myId: String, label: String, onBack: () -> Un
             }
             Gap(8)
             UiListRow(stringResource(R.string.period), value = rangeText(me?.firstDay, c.days))
+            if (c.status != "finished") DayStartRow(c)
             UiListRow(stringResource(R.string.create_criterion), value = criterionName(c.criterion))
             c.bet?.let { UiListRow(stringResource(R.string.bet), value = it) }
             val first = me?.firstDay
@@ -436,7 +472,10 @@ private fun GroupView(c: Challenge, myId: String, label: String, onBack: () -> U
                         Text(stringResource(R.string.group_gathered, c.members.size, accepted), fontSize = 20.sp, fontWeight = FontWeight.Bold)
                         Text(stringResource(R.string.group_wait_note), fontSize = 14.sp, color = MumchitColors.FgSecondary)
                     }
-                    "waiting" -> Text(stringResource(R.string.group_waiting_start), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    "waiting" -> {
+                        Text(stringResource(R.string.group_waiting_start), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        c.startsAt?.let { Text(stringResource(R.string.wait_body, AppLanguage.dateTime(context, it.toEpochMilliseconds())), fontSize = 14.sp, color = MumchitColors.FgSecondary) }
+                    }
                     "active" -> {
                         val left = c.endsAt?.let { ((it - Clock.System.now()).inWholeHours + 23) / 24 }?.coerceAtLeast(0) ?: 0
                         Text(stringResource(R.string.group_live_line, accepted, left, criterionName(c.criterion)), fontSize = 14.sp, color = MumchitColors.FgSecondary)
@@ -469,6 +508,7 @@ private fun GroupView(c: Challenge, myId: String, label: String, onBack: () -> U
                     )
                 }
             }
+            if (c.status != "finished") DayStartRow(c)
             c.bet?.let { UiListRow(stringResource(R.string.bet), value = it) }
             error?.let { Text(challengeError(it), fontSize = 13.sp, color = MumchitColors.CriticalText, modifier = Modifier.padding(16.dp)) }
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

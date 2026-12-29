@@ -9,7 +9,7 @@
     <string name="strict_detail">ルールをゆるめる、一時停止する、アプリを外すときにも文を書き写します</string>
     <string name="day_start">一日の始まり</string>
     <string name="day_start_detail">この時刻に回数が0に戻ります</string>
-    <string name="day_start_desc">今日の回数とチャレンジの記録は、この時刻に切り替わります</string>
+    <string name="day_start_desc">今日の回数はこの時刻に切り替わります。いっしょにするチャレンジは、作った人の時刻に合わせます</string>
     <string name="emergency">急ぎのときの「すぐ開く」</string>
     <string name="emergency_detail">全アプリ合わせて1日%1$d回</string>
     <string name="emergency_desc">ひと呼吸をとばして開ける回数です。チャレンジ中のアプリでは、開いた回数に入ります</string>

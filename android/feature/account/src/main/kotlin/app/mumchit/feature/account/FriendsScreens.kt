@@ -439,7 +439,7 @@ fun InviteReceivedScreen(code: String, autoAccept: Boolean, onDone: (connected: 
     val name = p?.inviterNickname.orEmpty()
     if (errorCode == null && p != null && p.kind == "challenge" && p.state != "closed") {
         if (p.state == "open") ChallengeInviteScreen(
-            JoinInfo(name, p.appPackage, p.appLabel.orEmpty(), p.days ?: 0, p.criterion ?: "fewer_opens", p.bet, p.gathered ?: 1),
+            JoinInfo(name, p.appPackage, p.appLabel.orEmpty(), p.days ?: 0, p.criterion ?: "fewer_opens", p.bet, p.gathered ?: 1, p.dayStartAt),
             onBack = null, onLater = { onDone(null) },
         ) { app, label, goal, okBlocked ->
             try {

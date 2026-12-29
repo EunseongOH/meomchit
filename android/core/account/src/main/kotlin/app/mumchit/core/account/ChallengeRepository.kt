@@ -5,7 +5,7 @@ import app.mumchit.core.data.MumchitDatabase
 import app.mumchit.core.data.Outcomes
 import app.mumchit.core.data.RestrictedAppEntity
 import app.mumchit.core.data.SettingsStore
-import app.mumchit.core.model.dayKey
+import app.mumchit.core.model.DayRule
 import io.github.jan.supabase.postgrest.from
 import kotlinx.coroutines.flow.first
 import kotlin.time.Clock
@@ -62,6 +62,8 @@ data class Challenge(
     val members: List<Member>,
     /** 먼저 만들고 시작 전까지 사람을 모으는 도전. 예전 앱이 만든 도전은 false예요. */
     val room: Boolean = false,
+    /** 모두에게 똑같이 적용되는 하루. 예전에 시작한 도전은 null이고, 그때는 각자의 설정을 따라요. */
+    val dayRule: DayRule? = null,
 ) {
     val creator: Member? get() = members.firstOrNull { it.userId == creatorId }
     val joined: List<Member> get() = members.filter { it.accept == "accepted" }
@@ -88,6 +90,7 @@ class ChallengeRepository private constructor(private val context: Context) {
         val status: String, @SerialName("via_link") val viaLink: Boolean = false,
         @SerialName("starts_at") val startsAt: String? = null, @SerialName("ends_at") val endsAt: String? = null,
         @SerialName("created_at") val createdAt: String, val room: Boolean = false,
+        @SerialName("day_start_min") val dayStartMin: Int? = null, val tz: String? = null,
     )
     @Serializable private data class MemberRow(
         @SerialName("challenge_id") val challengeId: String, @SerialName("user_id") val userId: String,
@@ -147,7 +150,7 @@ class ChallengeRepository private constructor(private val context: Context) {
 
     /** 최근 도전(끝난 것 포함 30일) */
     suspend fun list(): List<Challenge> {
-        runCatching { account.syncLocale() }
+        runCatching { account.syncSettings() }
         val sb = account.requireSupabase()
         val rows = sb.from("challenges").select().decodeList<ChallengeRow>()
         if (rows.isEmpty()) {
@@ -175,6 +178,8 @@ class ChallengeRepository private constructor(private val context: Context) {
                     )
                 },
                 room = c.room,
+                // 이 휴대폰이 모르는 시간대면 도전 목록까지 막히지 않게 내 설정을 따라요.
+                dayRule = c.dayStartMin?.let { min -> c.tz?.let { tz -> runCatching { DayRule(TimeZone.of(tz), min) }.getOrNull() } },
             )
         }.sortedByDescending { it.createdAt }
         syncLocal(result)
@@ -259,6 +264,8 @@ class ChallengeRepository private constructor(private val context: Context) {
 
     /** 도전을 먼저 만들어요. 사람은 invite()나 링크(SocialRepository.createInvite)로 모아요. */
     suspend fun open(app: String, label: String, days: Int, criterion: String, goal: Int?, bet: String?): String {
+        // 도전의 하루 시작 시간은 만들 때 서버에 있는 내 설정으로 정해져서, 먼저 맞춰요.
+        account.syncSettings()
         val res = account.invoke("challenge-create", buildJsonObject {
             put("room", true)
             put("days", days); put("criterion", criterion); put("app", app); put("app_label", label)
@@ -301,18 +308,22 @@ class ChallengeRepository private constructor(private val context: Context) {
     suspend fun uploadDayCounts() {
         val me = myId() ?: return
         val device = account.deviceId()
-        val today = today()
+        val myRule = myDayRule()
         // 허락받은 해제도 같이 맞춰요(푸시를 못 받은 경우).
         runCatching { unlockRequests() }
         list().filter { it.status == "active" }.forEach { c ->
             val m = c.me(me) ?: return@forEach
             val app = m.app ?: return@forEach
             val first = m.firstDay ?: return@forEach
-            val last = minOf(today, first.plus(DatePeriod(days = c.days - 1)))
+            // 횟수는 도전의 하루로 다시 나눠요. 기록에 적힌 날짜는 내 설정을 따른 거라 쓰지 않아요.
+            val rule = c.dayRule ?: myRule
+            val last = minOf(rule.dayOf(Clock.System.now()), first.plus(DatePeriod(days = c.days - 1)))
             if (last < first) return@forEach
-            val attempts = db.attempts().forApp(app, first.toString(), last.toString())
-            val opens = attempts.filter { it.outcome in Outcomes.OPENED }.groupingBy { it.dayKey }.eachCount()
-            DayCounts.toUpload(first, last, installedDay(), opens).forEach { (day, n) ->
+            // 시간대까지 다르면 두 날짜가 이틀까지 어긋날 수 있어서 앞뒤로 넉넉히 읽어요.
+            val around = DatePeriod(days = 2)
+            val opened = db.attempts().forApp(app, first.minus(around).toString(), last.plus(around).toString())
+                .filter { it.outcome in Outcomes.OPENED }.map { Instant.fromEpochMilliseconds(it.startedAt) }
+            DayCounts.toUpload(first, last, rule.dayOf(installedAt()), DayCounts.byDay(opened, rule)).forEach { (day, n) ->
                 runCatching {
                     account.invoke("day-count", buildJsonObject {
                         put("challenge_id", c.id); put("day_key", day.toString()); put("opens", n); put("device_id", device)
@@ -322,16 +333,14 @@ class ChallengeRepository private constructor(private val context: Context) {
         }
     }
 
-    private suspend fun today(): LocalDate = dayOf(Clock.System.now())
+    private suspend fun today(): LocalDate = myDayRule().dayOf(Clock.System.now())
 
-    /** 이 휴대폰에 멈칫을 설치한 날 */
-    private suspend fun installedDay(): LocalDate =
-        dayOf(Instant.fromEpochMilliseconds(context.packageManager.getPackageInfo(context.packageName, 0).firstInstallTime))
+    /** 이 휴대폰에 멈칫을 설치한 시각 */
+    private fun installedAt(): Instant =
+        Instant.fromEpochMilliseconds(context.packageManager.getPackageInfo(context.packageName, 0).firstInstallTime)
 
-    private suspend fun dayOf(at: Instant): LocalDate {
-        val s = store.settings.first()
-        return dayKey(at, TimeZone.of(s.zoneId), s.dayStartMin)
-    }
+    /** 홈과 기록에 쓰는 내 하루 */
+    private suspend fun myDayRule(): DayRule = store.settings.first().let { DayRule(TimeZone.of(it.zoneId), it.dayStartMin) }
 
     companion object {
         /** 도전을 받으며 새로 제한하는 앱은 하루 10번까지 그냥 열려요(화면 디자인의 받은 도전). */

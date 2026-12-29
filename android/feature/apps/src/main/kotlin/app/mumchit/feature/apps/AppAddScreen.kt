@@ -125,7 +125,7 @@ fun AppAddScreen(onBack: () -> Unit, onRemove: (String) -> Unit, onPlus: () -> U
 }
 
 @Composable
-private fun usageText(min: Int): String = when {
+internal fun usageText(min: Int): String = when {
     min >= 60 && min % 60 != 0 -> stringResource(R.string.usage_hm, min / 60, min % 60)
     min >= 60 -> stringResource(R.string.usage_h, min / 60)
     else -> stringResource(R.string.usage_m, min)
