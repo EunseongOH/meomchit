@@ -109,9 +109,9 @@ class StoreShotsTest {
         shot("typing")
         // 한 글자씩 따라 쓰는 중인 모습
         val target = sample.half
-        for (i in 1..target.length) { device.findObject(By.clazz("android.widget.EditText")).text = target.take(i); Thread.sleep(150) }
+        type(target, from = 1)
         shot("typing_half")
-        for (i in target.length + 1..sample.line.length) { device.findObject(By.clazz("android.widget.EditText")).text = sample.line.take(i); Thread.sleep(150) }
+        type(sample.line, from = target.length + 1)
         tap(R.string.typing_done)
         waitFor(R.string.time_select_title)
         shot("time")
@@ -132,6 +132,18 @@ class StoreShotsTest {
 
     private fun waitFor(text: Int, timeout: Long = 10_000) =
         assertTrue(texts.getString(text), device.wait(Until.hasObject(By.text(texts.getString(text))), timeout))
+
+    /** [text]를 [from]번째 글자부터 한 글자씩 써요. 화면에 나오기 전에 다음 글자를 넣으면 앱이 붙여넣기로 보고 받지 않아요. */
+    private fun type(text: String, from: Int) {
+        for (i in from..text.length) {
+            val typed = text.take(i)
+            val shown = (1..3).any {
+                runCatching { device.findObject(By.clazz("android.widget.EditText")).text = typed }
+                device.wait(Until.hasObject(By.clazz("android.widget.EditText").text(typed)), 2_000) == true
+            }
+            assertTrue("'$typed'까지 쓰지 못했어요", shown)
+        }
+    }
 
     /** 누른 것이 사라질 때까지 눌러요. 느린 에뮬레이터는 한 번 누른 것을 놓치기도 해요. */
     private fun tap(text: Int) {
