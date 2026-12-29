@@ -661,6 +661,7 @@ private suspend fun wipeDevice(context: Context) = withContext(Dispatchers.IO) {
     MumchitDatabase.get(context).clearAllTables()
     SettingsStore(context).clearAll()
     Track.reset()
+    app.mumchit.core.account.EntitlementSync.get(context).forgetOpen()
     AccountWork.sendEvents(context)
 }
 

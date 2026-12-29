@@ -454,9 +454,15 @@ class AccountRepository private constructor(private val context: Context) {
     /** 구매 확인(billing-verify). 서버가 확인한 뒤의 권한을 돌려줘요. 실패하면 ApiException(PURCHASE_INVALID) */
     suspend fun verifyPurchase(token: String, productId: String): app.mumchit.core.model.entitlement.Entitlements? {
         val res = call("billing-verify", buildJsonObject { put("purchase_token", token); put("product_id", productId) })
-        return (res["entitlements"] as? JsonObject)?.let {
-            runCatching { json.decodeFromJsonElement(app.mumchit.core.model.entitlement.Entitlements.serializer(), it) }.getOrNull()
-        }
+        return entitlementsOf(res)
+    }
+
+    /** 무료 공개로 결제 없이 시작하기(plan-start). 끝났으면 ApiException(OFFER_CLOSED) */
+    suspend fun startOpenPlan(productId: String): app.mumchit.core.model.entitlement.Entitlements? =
+        entitlementsOf(call("plan-start", buildJsonObject { put("product_id", productId) }))
+
+    private fun entitlementsOf(res: JsonObject) = (res["entitlements"] as? JsonObject)?.let {
+        runCatching { json.decodeFromJsonElement(app.mumchit.core.model.entitlement.Entitlements.serializer(), it) }.getOrNull()
     }
 
     /** 내가 보낼 수 있는 함수 호출. 친구 기능(SocialRepository)이 써요. */

@@ -50,4 +50,7 @@ GitHub Secrets와 Supabase 비밀 값에만 둬요.
 앱은 `Gate.check(Feature.X)`, 서버는 `requireFeature()`로 기능 키만 물어봐요.
 무료 한도를 바꾸거나 기능을 유료로 옮길 때는 DB 값만 바꾸면 돼요. 자세한 건 개발 스펙 8.7을 봐요.
 
+지금은 출시 기념으로 멈칫 플러스를 결제 없이 열어 줘요(`plans.open_free`). 화면에 보여 주는 가격은 `product_prices` 표에 있어요.
+유료로 바꿀 때는 이용자에게 먼저 알리고, Play 구독 상품을 연결한 뒤 `open_free`를 `false`로 바꿔요.
+
 외부 서비스 연결과 출시 전 확인은 [docs/setup.md](docs/setup.md)에 모아 뒀어요.

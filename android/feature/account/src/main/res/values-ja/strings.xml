@@ -340,6 +340,7 @@
     <string name="plus_year">1年</string>
     <string name="plus_month">1か月</string>
     <string name="plus_yearly_detail">%1$d%%お得</string>
+    <string name="plus_yearly_month">1か月あたり%1$s、%2$d%%お得</string>
     <string name="plus_cancel_any">いつでも解約できます</string>
     <string name="plus_try">無料で試す</string>
     <string name="plus_start">Plusを始める</string>
@@ -351,6 +352,10 @@
     <string name="welcome_trial">最初のお支払いは、%1$d日間の無料体験のあとです</string>
     <string name="push_export_ready">データのファイルが準備できました。7日以内に、アカウント画面から受け取ってください</string>
     <string name="push_trial_ending">明日、Restnote Plusの無料体験が終わります</string>
+    <string name="welcome_open">リリース記念で、いまはどなたでも無料です。\n有料になる前にお知らせします。</string>
+    <string name="open_active">Restnote Plusを\n無料で利用中です</string>
+    <string name="open_note">有料になる前にお知らせします。\n自動で課金されません。</string>
+    <string name="open_features">いま使える機能</string>
     <string name="sub_title">Restnote Plusの管理</string>
     <string name="sub_active">Restnote Plusを\n利用中です</string>
     <string name="sub_until">%1$sまで利用できます</string>

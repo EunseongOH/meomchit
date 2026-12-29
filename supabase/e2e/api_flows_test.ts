@@ -219,6 +219,8 @@ Deno.test("서버 흐름 E2E", async (t) => {
     assertEquals(resp.status, "waiting");
     fails(await fn("settings-update", a.token, { visibility: "hidden" }), 409, "CHALLENGE_ACTIVE", "도전 중 숨기기");
     // 같은 앱을 다른 도전에서도 줄일 수 있어요. 횟수는 도전마다 같은 값으로 보여요.
+    // 하루는 만든 사람의 시작 시간으로 바뀌어요. 두 도전이 같은 때 시작하게 B도 A와 맞춰요(안 맞추면 돌리는 시각에 따라 결과가 달라요).
+    ok(await fn("settings-update", b.token, { day_start_min: 0, tz: "Asia/Seoul" }), "B 하루 시작 시간");
     sameAppId = ok(await fn("challenge-create", b.token, {
       kind: "duel", members: [a.id], days: 7, criterion: "fewer_opens", app: "com.instagram.android", app_label: "Instagram",
     }), "같은 앱 다른 도전").challenge_id;
@@ -363,6 +365,14 @@ Deno.test("서버 흐름 E2E", async (t) => {
     ok(await fn("friend-block", c.token, { user_id: a.id }), "차단");
     const code = ok(await fn("invite-create", a.token, { kind: "friend" }), "새 초대").code;
     fails(await fn("invite-accept", c.token, { code }), 409, "INVITE_BLOCKED", "차단한 사람의 초대");
+  });
+
+  await t.step("무료 공개: 결제 없이 플러스를 시작해요", async () => {
+    assertEquals((await http("/rest/v1/product_prices?select=price&lang=eq.ko", {})).body.length, 2, "로그인 전에도 가격을 봐요");
+    fails(await fn("plan-start", b.token, {}), 400, "BAD_REQUEST", "상품 없음");
+    fails(await fn("plan-start", b.token, { product_id: "nope" }), 410, "OFFER_CLOSED", "없는 상품");
+    const { entitlements } = ok(await fn("plan-start", b.token, { product_id: "plus_yearly" }), "시작");
+    assertEquals([entitlements.open_free, entitlements.features["group_challenge.create"].enabled], [true, true]);
   });
 
   await t.step("탈퇴: 확인 문구가 맞아야 해요", async () => {

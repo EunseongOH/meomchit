@@ -13,6 +13,12 @@ class GateTest {
         assertEquals(GateResult.AtLimit(Feature.RESTRICTED_APPS, 3), gate.check(Feature.RESTRICTED_APPS, current = 3))
     }
 
+    @Test fun `구독이나 무료 공개로 쓰면 관리 화면을 열어요`() {
+        assertEquals(false, ent().subscribed)
+        assertEquals(true, ent().copy(openFree = true).subscribed)
+        assertEquals(true, ent().copy(validUntil = "2027-01-01T00:00:00Z").subscribed)
+    }
+
     @Test fun `꺼진 기능은 Locked`() {
         val gate = Gate(ent(Feature.GROUP_CHALLENGE_CREATE to FeatureGrant(enabled = false)))
         assertEquals(GateResult.Locked(Feature.GROUP_CHALLENGE_CREATE), gate.check(Feature.GROUP_CHALLENGE_CREATE))
