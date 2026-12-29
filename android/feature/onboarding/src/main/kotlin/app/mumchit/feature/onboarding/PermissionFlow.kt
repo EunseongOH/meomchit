@@ -214,7 +214,8 @@ private fun AccessGuideSheet(missed: Boolean, onDismiss: () -> Unit, onOpen: () 
                     Text(app, Modifier.weight(1f).padding(start = 12.dp), fontSize = MumchitType.Body2)
                     UiIcon(MIcon.ChevronRight, MumchitColors.FgTertiary, size = 18.dp)
                 }
-                GuideStep(n++, stringResource(R.string.guide_step_toggle), strong = true) {
+                // 삼성은 스위치 이름이 꺼져 있을 때 "사용 안 함"이에요. 바로 아래 "멈칫 바로가기" 스위치와 헷갈리지 않게 그 이름으로 말해요.
+                GuideStep(n++, stringResource(if (samsung) R.string.guide_step_toggle_samsung else R.string.guide_step_toggle), strong = true) {
                     UiAppIcon(pkg, app, sizeDp = 32)
                     Column(Modifier.weight(1f).padding(start = 12.dp)) {
                         Text(app, fontSize = MumchitType.Body2)
@@ -224,10 +225,13 @@ private fun AccessGuideSheet(missed: Boolean, onDismiss: () -> Unit, onOpen: () 
                     FakeSwitch()
                 }
                 GuideStep(n, stringResource(R.string.guide_step_allow)) {
-                    Text(stringResource(R.string.guide_deny_btn), Modifier.weight(1f), fontSize = MumchitType.Body2,
-                        color = MumchitColors.FgTertiary, textAlign = TextAlign.Center)
-                    Box(Modifier.width(1.dp).height(18.dp).background(MumchitColors.Disabled))
-                    Text(stringResource(R.string.guide_allow_btn), Modifier.weight(1f), fontSize = MumchitType.Body2,
+                    // 안드로이드 확인 창에 나오는 버튼 순서 그대로예요.
+                    listOf(R.string.guide_uninstall_btn, R.string.guide_deny_btn).forEach {
+                        Text(stringResource(it), Modifier.weight(1f), fontSize = MumchitType.Caption1,
+                            color = MumchitColors.FgTertiary, textAlign = TextAlign.Center)
+                        Box(Modifier.width(1.dp).height(18.dp).background(MumchitColors.Disabled))
+                    }
+                    Text(stringResource(R.string.guide_allow_btn), Modifier.weight(1f), fontSize = MumchitType.Caption1,
                         fontWeight = FontWeight.Bold, color = MumchitColors.SkyText, textAlign = TextAlign.Center)
                 }
             }
