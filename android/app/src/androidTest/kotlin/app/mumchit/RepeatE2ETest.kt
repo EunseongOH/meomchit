@@ -87,6 +87,9 @@ class RepeatE2ETest {
     @Test fun leavingForAMinuteCountsAsGivingUp() {
         val before = openNoisy()
         val gaveUp = runBlocking { EngineRuntime.get(ctx).today(NOISY) }.gaveUp
+        // 진짜 앱처럼 홈으로 나간 뒤에는 신호를 보내지 않게 해요. 계속 보내면 다시 연 것으로 봐서 멈칫 화면이 또 떠요.
+        shell("am broadcast -a $NOISY.QUIET")
+        Thread.sleep(1_000)
         device.pressHome()
         Thread.sleep(8_000) // 5초가 지나면 새 시도예요
         openNoisy()
