@@ -18,6 +18,17 @@ class RuleDiffTest {
         assertTrue(RuleDiff.isLooser(n, n.copy(freeN = 4)))
     }
 
+    @Test fun `시간을 늘리거나 횟수와 시간을 서로 바꾸면 느슨해져요`() {
+        val count = base.copy(rule = RestrictedAppEntity.RULE_N_FREE, freeN = 3)
+        val time = base.copy(rule = RestrictedAppEntity.RULE_TIME, timeMin = 30)
+        assertTrue(RuleDiff.isLooser(time, time.copy(timeMin = 40)))
+        assertFalse(RuleDiff.isLooser(time, time.copy(timeMin = 20)))
+        assertTrue(RuleDiff.isLooser(base, time))
+        assertFalse(RuleDiff.isLooser(time, base))
+        assertTrue(RuleDiff.isLooser(count, time))
+        assertTrue(RuleDiff.isLooser(time, count))
+    }
+
     @Test fun `봐주기와 시간대`() {
         assertTrue(RuleDiff.isLooser(base, base.copy(reentrySec = 300)))
         assertTrue(RuleDiff.isLooser(base, base.copy(windowMode = RestrictedAppEntity.WINDOW_WINDOWS)))

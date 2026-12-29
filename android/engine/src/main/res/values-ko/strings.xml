@@ -33,9 +33,17 @@
     <string name="emergency_reason_route">길 찾기, 연락처 확인</string>
     <string name="emergency_reason_work">일이나 공부 때문에</string>
     <string name="emergency_reason_just">그냥 쓸래요</string>
-    <string name="emergency_note">고른 이유는 기록에만 남아요.</string>
+    <string name="emergency_note">고르지 않아도 돼요. 고른 이유는 앱별 기록에서 다시 볼 수 있어요.</string>
     <string name="emergency_open">바로 열기</string>
     <string name="emergency_back">멈칫 화면으로 돌아가기</string>
+    <string name="open_reason_title">지금 왜 열려고 해요?</string>
+    <string name="open_reason_body">고르지 않아도 돼요. 고른 이유는 앱별 기록에서 다시 볼 수 있어요.</string>
+    <string name="open_reason_next">다음</string>
+    <string name="reason_reply">연락이나 알림 확인</string>
+    <string name="reason_rest">쉬고 싶어서</string>
+    <string name="reason_out">약속이나 여행 중이라서</string>
+    <string name="reason_write">기타 (직접 쓰기)</string>
+    <string name="reason_note_label">이유를 짧게 써요</string>
     <string name="success_title">잘 참았어!</string>
     <string name="success_body">%1$s 대신 나랑 쉬어줘서 고마워</string>
     <string name="success_count">오늘 %1$d번 참았어요</string>
@@ -59,4 +67,14 @@
     <string name="pack_world">해외 고전</string>
     <string name="pack_english">영어 원문</string>
     <string name="pack_japanese">일본 고전</string>
+    <string name="duration_m">%1$d분</string>
+    <string name="duration_h">%1$d시간</string>
+    <string name="duration_hm">%1$d시간 %2$d분</string>
+    <string name="pass_toast_time_title">%1$s 오늘 %2$s</string>
+    <string name="pass_toast_time_left">그냥 쓸 수 있는 시간은 %1$s 남았어</string>
+    <string name="pass_toast_time_soon">%1$s 뒤에 내가 나타날게</string>
+    <string name="limit_up_bubble">오늘 쓰기로 한 %1$s, 다 됐어</string>
+    <string name="limit_spent_bubble">오늘 쓰기로 한 %1$s, 다 썼어</string>
+    <string name="limit_used_today">오늘 %1$s 썼어요</string>
+    <string name="time_up_body">잠시 숨 고르고, 정말 더 써야 하는지 생각해 봐요.</string>
 </resources>

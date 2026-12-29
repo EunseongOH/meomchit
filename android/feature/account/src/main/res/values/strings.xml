@@ -336,6 +336,7 @@
     <string name="plus_year">1 year</string>
     <string name="plus_month">1 month</string>
     <string name="plus_yearly_detail">Save %1$d%%</string>
+    <string name="plus_yearly_month">%1$s a month, save %2$d%%</string>
     <string name="plus_cancel_any">Cancel any time</string>
     <string name="plus_try">Try it free</string>
     <string name="plus_start">Start Plus</string>
@@ -347,6 +348,10 @@
     <string name="welcome_trial">Your first payment is after the %1$d-day free trial</string>
     <string name="push_export_ready">Your data file is ready. Download it from Account within 7 days</string>
     <string name="push_trial_ending">Your Restnote Plus free trial ends tomorrow</string>
+    <string name="welcome_open">To celebrate our launch, it’s free for everyone.\nWe’ll let you know before that changes.</string>
+    <string name="open_active">You’re on Plus,\nfree for now</string>
+    <string name="open_note">We’ll tell you before that changes.\nNo automatic charges.</string>
+    <string name="open_features">What you get</string>
     <string name="sub_title">Manage Restnote Plus</string>
     <string name="sub_active">You’re on\nRestnote Plus</string>
     <string name="sub_until">Active until %1$s</string>

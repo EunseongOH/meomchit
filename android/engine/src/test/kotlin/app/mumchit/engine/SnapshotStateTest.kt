@@ -32,6 +32,27 @@ class SnapshotStateTest {
         assertFalse(s.withinReentryGrace("insta", at(62_000)))
     }
 
+    @Test fun `시간 규칙은 오늘 쓴 만큼 줄고 1분도 안 남으면 그냥 열지 않아요`() {
+        val time = insta.copy(rule = RestrictedAppEntity.RULE_TIME, timeMin = 30)
+        fun used(ms: Long) = state(app = time).copy(usedMs = mapOf("insta" to ms))
+        assertEquals(18 * 60_000L, used(12 * 60_000L).timeLeftMs("insta"))
+        assertTrue(used(29 * 60_000L).freeTimeLeft("insta"))
+        assertFalse(used(29 * 60_000L + 1).freeTimeLeft("insta"))
+        assertEquals(0L, used(40 * 60_000L).timeLeftMs("insta"))
+        assertEquals(0, used(0).freeOpensLeft("insta", at(0)))
+        assertEquals(null, state().timeLeftMs("insta"))
+    }
+
+    @Test fun `잠시 쉬는 동안과 허락받은 해제 동안은 시간을 세지 않아요`() {
+        assertTrue(state().countsTime("insta", at(0)))
+        assertFalse(state().copy(unlockGrants = mapOf("insta" to 1_000L)).countsTime("insta", at(0)))
+        val outside = insta.copy(windowMode = RestrictedAppEntity.WINDOW_WINDOWS)
+        // 1970-01-01 0시는 목요일이라 월요일 시간대 밖이에요.
+        val windows = mapOf("insta" to listOf(app.mumchit.core.model.TimeWindow(days = 1, startMin = 60, endMin = 120)))
+        assertFalse(state(app = outside).copy(windows = windows).countsTime("insta", at(0)))
+        assertTrue(state(app = outside).copy(windows = windows, challengeApps = setOf("insta")).countsTime("insta", at(0)))
+    }
+
     @Test fun `재부팅해서 시계가 되돌아가면 봐주기가 끝나요`() {
         val s = state(session = SnapshotState.Session(leftAt = mapOf("insta" to 500_000L)))
         assertFalse(s.withinReentryGrace("insta", at(10_000)))

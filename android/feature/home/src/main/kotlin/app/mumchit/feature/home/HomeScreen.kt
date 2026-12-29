@@ -45,6 +45,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.mumchit.core.data.MumchitDatabase
 import app.mumchit.core.data.Settings
+import app.mumchit.core.data.SnoozeEntity
 import app.mumchit.core.data.SettingsStore
 import app.mumchit.core.data.Track
 import app.mumchit.core.design.BrandLogo
@@ -59,7 +60,10 @@ import app.mumchit.core.design.UiButton
 import app.mumchit.engine.AccessibilityStatus
 import app.mumchit.engine.AccessibilitySettings
 import app.mumchit.engine.EngineRuntime
+import app.mumchit.engine.Reason
+import java.util.UUID
 import app.mumchit.engine.TypeToConfirm
+import app.mumchit.engine.durationText
 import kotlinx.datetime.LocalDate
 
 private val sky = Brush.verticalGradient(listOf(MumchitColors.GradientTop, MumchitColors.GradientMid, MumchitColors.White))
@@ -83,6 +87,7 @@ fun HomeScreen(
     val apps by db.restrictedApps().observeAll().collectAsState(initial = emptyList())
     val dayKey by runtime.todayKeys.collectAsStateWithLifecycle(runtime.todayKey())
     val attempts by remember(dayKey) { db.attempts().observeDay(dayKey) }.collectAsState(initial = emptyList())
+    val usage by remember(dayKey) { db.usage().observeDay(dayKey) }.collectAsState(initial = emptyList())
     var accessibilityOn by remember { mutableStateOf(AccessibilityStatus.isEnabled(context)) }
     var stuck by remember { mutableStateOf(false) }
     var moreLeft by remember { mutableStateOf(0) }
@@ -98,15 +103,21 @@ fun HomeScreen(
         stuck = AccessibilityStatus.isStuck(context)
     }
     var showPause by remember { mutableStateOf(false) }
-    var strictPause by remember { mutableStateOf<Int?>(null) }
+    var strictPause by remember { mutableStateOf<Pair<Int, Reason?>?>(null) }
 
-    fun pauseFor(option: Int) {
+    fun pauseFor(option: Int, reason: Reason?) {
         Track.log(Event.SNOOZE, "option" to PauseOptions.keys[option], "strict" to settings.strictMode)
-        runtime.launch { pauseNow(option, settings).let { store.setPause(it); PauseNotifier.show(context, it) } }
+        val pause = pauseNow(option, settings)
+        runtime.launch {
+            store.setPause(pause)
+            PauseNotifier.show(context, pause)
+            db.snoozes().insert(SnoozeEntity(id = UUID.randomUUID().toString(), startedAt = pause.untilWall - pause.durationMs, dayKey = runtime.todayKey(),
+                option = PauseOptions.keys[option], until = pause.untilWall, reason = reason?.key, reasonNote = reason?.savedNote))
+        }
     }
 
-    strictPause?.let { option ->
-        val labels = listOf(R.string.pause_15m, R.string.pause_1h, R.string.pause_today)
+    strictPause?.let { (option, reason) ->
+        val labels = PauseOptions.labels
         TypeToConfirm(
             title = stringResource(R.string.strict_pause_title, stringResource(labels[option])),
             body = stringResource(if (option == PauseOptions.TODAY) R.string.strict_pause_body_today else R.string.strict_pause_body, stringResource(labels[option])),
@@ -114,17 +125,23 @@ fun HomeScreen(
             confirmLabel = stringResource(R.string.pause_confirm, stringResource(labels[option])),
             onBack = { strictPause = null },
             onConfirm = {
-                pauseFor(option)
+                pauseFor(option, reason)
                 strictPause = null
             },
         )
         return
     }
 
-    val now = runtime.now()
+    // 홈을 켜 둔 채로 쉬는 시간이 끝나면 화면도 바로 바꿔요.
+    var pauseEnds by remember { mutableStateOf(0) }
+    LaunchedEffect(settings.pause, resumes) {
+        val left = runtime.now().let { n -> settings.pause?.leftMs(n.wallMs, n.elapsedMs) } ?: 0
+        if (left > 0) { kotlinx.coroutines.delay(left); pauseEnds++ }
+    }
+    val now = remember(settings.pause, resumes, pauseEnds) { runtime.now() }
     val pause = settings.pause?.takeIf { it.isActive(now.wallMs, now.elapsedMs) }
     val totals = HomeModel.totals(attempts)
-    val rows = HomeModel.rows(apps, attempts)
+    val rows = HomeModel.rows(apps, attempts, usage)
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Column(Modifier.fillMaxWidth().background(sky).padding(bottom = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -134,7 +151,7 @@ fun HomeScreen(
                 TextButton(onClick = {
                     if (pause != null) {
                         Track.log(Event.SNOOZE_END)
-                        runtime.launch { store.setPause(null); PauseNotifier.cancel(context) }
+                        runtime.launch { store.setPause(null); PauseNotifier.cancel(context); db.snoozes().endNow(System.currentTimeMillis()) }
                     } else showPause = true
                 }) { Text(stringResource(if (pause != null) R.string.resume else R.string.pause), color = MumchitColors.Fg) }
                 IconButton(onClick = onSettings) { UiIcon(MIcon.Settings, MumchitColors.Fg, contentDescription = stringResource(R.string.settings)) }
@@ -216,7 +233,12 @@ fun HomeScreen(
                 Column(Modifier.weight(1f)) {
                     Text(r.app.label, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     Text(
-                        if (r.freeLeft != null) stringResource(R.string.free_left, r.freeLeft) else stringResource(R.string.every_gave_up, r.counts.gaveUp),
+                        when {
+                            r.timeLeft != null && r.timeLeft > 0 -> stringResource(R.string.time_left, context.durationText(r.timeLeft))
+                            r.timeLeft != null -> stringResource(R.string.time_spent)
+                            r.freeLeft != null -> stringResource(R.string.free_left, r.freeLeft)
+                            else -> stringResource(R.string.every_gave_up, r.counts.gaveUp)
+                        },
                         fontSize = 13.sp, color = MumchitColors.FgTertiary,
                     )
                 }
@@ -237,9 +259,9 @@ fun HomeScreen(
     }
 
     if (showPause) {
-        PauseSheet(settings, onDismiss = { showPause = false }) { option ->
+        PauseSheet(settings, onDismiss = { showPause = false }) { option, reason ->
             showPause = false
-            if (settings.strictMode) strictPause = option else pauseFor(option)
+            if (settings.strictMode) strictPause = option to reason else pauseFor(option, reason)
         }
     }
 }

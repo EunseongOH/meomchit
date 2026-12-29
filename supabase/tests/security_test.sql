@@ -2,7 +2,7 @@
 -- 새 표나 함수를 만들 때 이 테스트가 깨지면, 정말 앱이 직접 써야 하는지 먼저 확인해요.
 create extension if not exists pgtap with schema extensions;
 begin;
-select plan(23);
+select plan(24);
 
 create function pg_temp.u(n text) returns uuid language sql immutable as $$ select ('00000000-0000-0000-0000-00000000000' || n)::uuid $$;
 create function pg_temp.login(n text) returns void language sql as $$
@@ -23,7 +23,7 @@ select is_empty($$
   '칸 단위로도 직접 고칠 수 없어요');
 select bag_eq($$
   select c.relname::text from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'v') and has_table_privilege('anon', c.oid, 'SELECT') $$,
-  array['config_meta', 'features', 'plan_features', 'plans', 'products'],
+  array['config_meta', 'features', 'plan_features', 'plans', 'product_prices', 'products'],
   '로그인 전에는 요금제 안내 표만 읽어요');
 select bag_eq($$
   select p.proname::text from pg_proc p
@@ -36,7 +36,7 @@ select bag_eq($$
     and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e') $$,
   array['my_entitlements', 'plan_defaults'], '로그인한 사람이 부를 수 있는 함수');
 select ok(not has_table_privilege('authenticated', 'public.' || t, 'SELECT'), t || '는 서버만 읽어요')
-  from unnest(array['consents', 'naver_identities', 'notify_queue', 'processed_requests', 'reports']) t;
+  from unnest(array['consents', 'naver_identities', 'notify_queue', 'open_plans', 'processed_requests', 'reports']) t;
 create table public.made_later (id int);
 select ok(not has_table_privilege('authenticated', 'public.made_later', 'SELECT'), '새로 만든 표는 저절로 열리지 않아요');
 

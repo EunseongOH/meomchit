@@ -29,9 +29,9 @@
 | `onboarding_done` | 온보딩을 마칠 때 | `goals`(쉼표로 이음), `apps`(개수), `rule`, `free_n`, `typing`, `meditation`, `escalate`, `invited` |
 | `permission_change` | 권한이 지난번과 달라졌을 때 | `kind`(accessibility, usage, notifications, battery), `on` |
 | `intervention_shown` | 멈칫 화면이 뜰 때 | `attempt`(한 시도를 잇는 값), `method`, `nth`(오늘 몇 번째. 고르지 않고 나간 것도 세서 화면에 보이는 숫자보다 클 수 있어요), `challenge`(도전 중인 앱인지) |
-| `intervention_step` | 멈칫 화면에서 다음 단계로 갈 때 | `attempt`, `step`(emergency, task, time), `sentences`(문장 수), `cheer`(친구 응원이 나왔는지) |
-| `intervention_result` | 멈칫 화면이 끝날 때 | `attempt`, `method`, `outcome`(GAVE_UP, PASSED, EMERGENCY, LEFT), `seconds`, `minutes`(고른 시간), `reason`(급한 일), `challenge` |
-| `time_up_result` | 고른 시간이 끝나 다시 뜬 화면이 끝날 때 | `method`, `outcome`, `seconds`, `minutes` |
+| `intervention_step` | 멈칫 화면에서 다음 단계로 갈 때 | `attempt`, `step`(emergency, reason, task, time), `sentences`(문장 수), `cheer`(친구 응원이 나왔는지) |
+| `intervention_result` | 멈칫 화면이 끝날 때 | `attempt`, `method`, `outcome`(GAVE_UP, PASSED, EMERGENCY, LEFT), `seconds`, `minutes`(고른 시간), `reason`(급한 일로 열 때 고른 것. 직접 쓴 글은 넣지 않아요), `challenge` |
+| `time_up_result` | 고른 시간이나 하루에 정한 시간이 끝나 뜬 화면이 끝날 때 | `method`, `outcome`, `seconds`, `minutes` |
 | `limited_open` | 제한한 앱이 멈칫 화면 없이 열릴 때 | `how`(FREE_OPEN, PAUSED_OPEN, OUTSIDE_WINDOW, UNLOCKED_OPEN), `nth`, `challenge` |
 | `app_add` | 제한 앱을 더할 때 | `count`(더한 뒤 개수) |
 | `app_remove` | 제한 앱을 뺄 때 | `count`(뺀 개수) |
@@ -50,10 +50,10 @@
 | `invite_open` | 초대를 받아 앱이 열릴 때 | `from`(link, store) |
 | `push_shown` | 알림이 뜰 때 | `type` |
 | `push_open` | 알림을 눌러 열 때 | `type` |
-| `purchase` | 멈칫 플러스를 살 때 | `step`(start, done, canceled, failed), `product` |
+| `purchase` | 멈칫 플러스 시작하기를 누를 때와 그 결과 | `step`(start, open, done, canceled, failed. open은 무료 공개로 결제 없이 열린 것), `product`(고른 상품. plus_yearly는 1년, plus_monthly는 1개월) |
 | `daily_state` | 하루에 한 번. 앱을 열지 않아도 남겨요 | `apps`, `rule_every`, `typing`, `meditation`, `windows`, `sentences`, `challenges`, `strict`, `accessibility`, `usage`, `notifications`, `battery` |
 
-이벤트마다 시각, 앱 버전, 안드로이드 버전, 언어, 로그인했는지, 구독 중인지, 앱을 한 번 쓰는 동안을 묶는 `session_id`가 함께 남아요.
+이벤트마다 시각, 앱 버전, 안드로이드 버전, 언어, 로그인했는지, 구독이나 무료 공개로 플러스를 쓰는 중인지, 앱을 한 번 쓰는 동안을 묶는 `session_id`가 함께 남아요.
 
 ## 어떻게 보나요
 
@@ -70,7 +70,8 @@ Supabase의 SQL 편집기에서 `analytics`의 뷰를 봐요. 앱과 이용자�
 | `analytics.stats_daily` | 날마다 쓴 휴대폰 수 |
 | `analytics.stats_pause` | 멈칫 화면에서 그만둔 비율과 걸린 시간 |
 | `analytics.stats_actions` | 초대, 도전, 응원 요청 수와 실패 |
-| `analytics.stats_plus` | 멈칫 플러스 안내부터 구독까지 |
+| `analytics.stats_plus` | 멈칫 플러스 안내부터 시작까지. 1년과 1개월 중 무엇을 골랐는지 |
+| `analytics.stats_plus_installs` | 멈칫 플러스 안내를 본 휴대폰마다 한 줄로. 언제 누르고 무엇을 골랐는지, 언어와 처음 고른 목표, 그 뒤로 며칠을 더 썼는지 |
 
 코호트를 한 줄에 한 주씩 펼쳐 보려면:
 

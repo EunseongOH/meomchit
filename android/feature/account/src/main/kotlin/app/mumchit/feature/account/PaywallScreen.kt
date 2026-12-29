@@ -34,11 +34,14 @@ import app.mumchit.core.design.LegalDoc
 import app.mumchit.core.design.LegalDocScreen
 import app.mumchit.core.design.Mascot
 import app.mumchit.core.design.Mood
+import app.mumchit.core.design.MIcon
 import app.mumchit.core.design.MumchitColors
 import app.mumchit.core.design.SelectMode
 import app.mumchit.core.design.UiButton
+import app.mumchit.core.design.UiIcon
 import app.mumchit.core.design.UiListRow
 import app.mumchit.core.design.UiPageHeading
+import app.mumchit.core.design.UiSectionLabel
 import app.mumchit.core.design.UiSelectCard
 import app.mumchit.core.design.UiTextLink
 import app.mumchit.core.design.UiTopNav
@@ -64,13 +67,15 @@ fun PaywallScreen(onBack: () -> Unit) {
     var picked by remember { mutableStateOf<PlusOffer?>(null) }
     var done by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var starting by remember { mutableStateOf(false) }
     val failed = stringResource(R.string.purchase_failed)
     LaunchedEffect(Unit) {
-        offers = runCatching { billing.offers() }.getOrDefault(emptyList())
+        offers = runCatching { billing.offers(AppLanguage.of(context)) }.getOrDefault(emptyList())
         picked = offers?.maxByOrNull { it.product.period.endsWith("Y") } ?: offers?.firstOrNull()
     }
     LaunchedEffect(Unit) {
         billing.events.collect { e ->
+            starting = false
             when (e) {
                 PurchaseEvent.Done -> done = true
                 PurchaseEvent.Failed -> error = failed
@@ -106,7 +111,8 @@ fun PaywallScreen(onBack: () -> Unit) {
                             val yearly = o.product.period.endsWith("Y")
                             val detail = if (yearly && monthly != null && monthly.priceMicros > 0) {
                                 val save = 100 - (o.priceMicros * 100 / (monthly.priceMicros * 12)).toInt()
-                                stringResource(R.string.plus_yearly_detail, save)
+                                val each = o.perMonth
+                                if (each != null) stringResource(R.string.plus_yearly_month, each, save) else stringResource(R.string.plus_yearly_detail, save)
                             } else stringResource(R.string.plus_cancel_any)
                             UiSelectCard(stringResource(if (yearly) R.string.plus_year else R.string.plus_month), { picked = o },
                                 detail = detail, meta = o.price, on = picked == o, mode = SelectMode.RADIO)
@@ -120,14 +126,17 @@ fun PaywallScreen(onBack: () -> Unit) {
             val p = picked
             UiButton(stringResource(if (p?.freeTrial == true) R.string.plus_try else R.string.plus_start), {
                 val activity = context.activity() ?: return@UiButton
-                if (p != null) { error = null; billing.buy(activity, p) }
-            }, enabled = p != null)
+                if (p != null) { error = null; starting = p.open; billing.buy(activity, p) }
+            }, enabled = p != null, loading = starting)
             Gap(8)
             if (p?.freeTrial == true) Text(stringResource(R.string.plus_trial_note, p.product.trialDays), fontSize = 12.sp, color = MumchitColors.FgTertiary, textAlign = TextAlign.Center)
-            Text(stringResource(R.string.plus_managed), fontSize = 12.sp, color = MumchitColors.FgTertiary, textAlign = TextAlign.Center)
-            UiTextLink(stringResource(R.string.plus_manage), {
-                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/account/subscriptions")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-            })
+            // 무료 공개 중에는 자동으로 결제되지 않고, Play에서 관리할 구독도 없어요.
+            if (p?.open != true) {
+                Text(stringResource(R.string.plus_managed), fontSize = 12.sp, color = MumchitColors.FgTertiary, textAlign = TextAlign.Center)
+                UiTextLink(stringResource(R.string.plus_manage), {
+                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/account/subscriptions")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                })
+            }
             // 일본에서는 사기 전에 판매자와 판매 조건을 볼 수 있어야 해요(특정상거래법)
             if (AppLanguage.of(context) == AppLanguage.JAPANESE) UiTextLink(stringResource(app.mumchit.core.design.R.string.legal_commerce), { seller = true })
         }
@@ -151,6 +160,10 @@ fun PlusWelcomeScreen(offer: PlusOffer?, onDone: () -> Unit) {
         Mascot(Mood.CHEER, 150)
         Gap(16)
         Text(stringResource(R.string.welcome_title), fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        if (offer?.open == true) {
+            Gap(8)
+            Text(stringResource(R.string.welcome_open), fontSize = 14.sp, lineHeight = 22.sp, color = MumchitColors.FgSecondary, textAlign = TextAlign.Center)
+        }
         if (offer?.freeTrial == true) {
             Gap(6)
             Text(stringResource(R.string.welcome_trial, offer.product.trialDays), fontSize = 14.sp, color = MumchitColors.FgSecondary, textAlign = TextAlign.Center)
@@ -160,11 +173,34 @@ fun PlusWelcomeScreen(offer: PlusOffer?, onDone: () -> Unit) {
     }
 }
 
+/** SubscriptionManage: 무료 공개로 쓰는 중일 때. 지금 쓸 수 있는 기능을 보여줘요. */
+@Composable
+private fun OpenPlanScreen(onBack: () -> Unit) {
+    Column(Modifier.fillMaxSize()) {
+        UiTopNav(onBack = onBack, title = stringResource(R.string.sub_title))
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            PlusHeading(stringResource(R.string.open_active), Mood.CHEER, stringResource(R.string.open_note))
+            Gap(12)
+            UiSectionLabel(stringResource(R.string.open_features))
+            listOf(R.string.plus_apps, R.string.plus_sentences, R.string.plus_history, R.string.plus_group).forEach {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    UiIcon(MIcon.Check, MumchitColors.Control, size = 20.dp)
+                    Text(stringResource(it), Modifier.padding(start = 12.dp), fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                }
+            }
+        }
+    }
+}
+
 /** SubscriptionManage: 구독 중일 때 설정의 멈칫 플러스 줄. 결제와 해지는 스토어에서 해요(기능 명세 9.1). */
 @Composable
 fun SubscriptionManageScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val entitlements by remember { EntitlementRepository.get(context).current }.collectAsState()
+    if (entitlements.openFree) {
+        OpenPlanScreen(onBack)
+        return
+    }
     val until = entitlements.validUntil?.let { runCatching { kotlin.time.Instant.parse(it) }.getOrNull() }
     val date = until?.let {
         AppLanguage.format(context, "yMMMd", java.util.Date(it.toEpochMilliseconds()))

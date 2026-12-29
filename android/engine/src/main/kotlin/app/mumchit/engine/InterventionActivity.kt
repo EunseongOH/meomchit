@@ -47,6 +47,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import app.mumchit.core.data.SentencePackId
+import app.mumchit.core.data.TimeLimit
 import app.mumchit.core.data.Track
 import app.mumchit.core.design.ButtonVariant
 import app.mumchit.core.design.Gap
@@ -67,7 +68,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * 멈칫 화면. 캔버스의 Entry, EmergencySheet, Typing, Wait, TimeSelect, Success, TimeUp을 한 액티비티에서 보여줘요.
+ * 멈칫 화면. 캔버스의 Entry, EmergencySheet, OpenReason, Typing, Wait, TimeSelect, Success, TimeUp을 한 액티비티에서 보여줘요.
  */
 class InterventionActivity : ComponentActivity() {
 
@@ -117,6 +118,7 @@ class InterventionActivity : ComponentActivity() {
                         label = label,
                         method = method,
                         timeUp = timeUp,
+                        limitMin = intent.getIntExtra(EXTRA_LIMIT_MIN, 0).takeIf { it > 0 },
                         today = today,
                         task = task,
                         fixedPassMinutes = app?.passMinutes,
@@ -144,22 +146,22 @@ class InterventionActivity : ComponentActivity() {
         listOf(EXTRA_PKG, EXTRA_ATTEMPT).all { a.getStringExtra(it) == b.getStringExtra(it) } &&
             listOf(EXTRA_TIME_UP, EXTRA_PREVIEW).all { a.getBooleanExtra(it, false) == b.getBooleanExtra(it, false) }
 
-    private fun pass(minutes: Int) {
+    private fun pass(minutes: Int, reason: Reason?) {
         if (resolved) return
         resolved = true
         if (preview) return finish()
-        attemptId?.let { id -> runtime.launch { runtime.finish(id, pkg, Outcome.PASSED, elapsed(), minutes) } } ?: timeUpResult(Outcome.PASSED, minutes)
+        attemptId?.let { id -> runtime.launch { runtime.finish(id, pkg, Outcome.PASSED, elapsed(), minutes, reason) } } ?: timeUpResult(Outcome.PASSED, minutes)
         runtime.grantPass(pkg, minutes)
         MumchitAccessibilityService.instance?.onPassed(pkg)
         finish()
     }
 
     /** 급한 일 바로 열기. 통과 시간 없이 열고, 나갔다 오면 다시 판정해요. */
-    private fun emergency(reason: String?) {
+    private fun emergency(reason: Reason?) {
         if (resolved) return
         resolved = true
         if (preview) return finish()
-        attemptId?.let { id -> runtime.launch { runtime.finishEmergency(id, pkg, reason, elapsed()) } }
+        attemptId?.let { id -> runtime.launch { runtime.finish(id, pkg, Outcome.EMERGENCY, elapsed(), reason = reason) } }
         MumchitAccessibilityService.instance?.onOpened(pkg)
         finish()
     }
@@ -228,15 +230,17 @@ class InterventionActivity : ComponentActivity() {
         private const val EXTRA_ATTEMPT = "attempt"
         private const val EXTRA_METHOD = "method"
         private const val EXTRA_TIME_UP = "time_up"
+        private const val EXTRA_LIMIT_MIN = "limit_min"
         private const val EXTRA_PREVIEW = "preview"
         private const val EXTRA_LABEL = "label"
 
-        fun intent(context: Context, pkg: String, attemptId: String?, method: Method, timeUp: Boolean) =
+        fun intent(context: Context, pkg: String, attemptId: String?, method: Method, timeUp: Boolean, limitMin: Int? = null) =
             Intent(context, InterventionActivity::class.java)
                 .putExtra(EXTRA_PKG, pkg)
                 .putExtra(EXTRA_ATTEMPT, attemptId)
                 .putExtra(EXTRA_METHOD, method.name)
                 .putExtra(EXTRA_TIME_UP, timeUp)
+                .putExtra(EXTRA_LIMIT_MIN, limitMin ?: 0)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NO_ANIMATION)
 
         /** 온보딩 미리 해보기. 실제 앱을 열지 않고 멈칫 화면만 한 번 보여줘요. */
@@ -246,14 +250,10 @@ class InterventionActivity : ComponentActivity() {
     }
 }
 
-private enum class Step { ENTRY, EMERGENCY, TASK, TIME, SUCCESS }
+private enum class Step { ENTRY, EMERGENCY, REASON, TASK, TIME, SUCCESS }
 
 /** 통과 후 쓸 시간 선택지(분). 기능 명세 1장. */
 private val PASS_CHOICES = listOf(5, 15, 30)
-
-/** 급한 일 이유 키. 기록에만 남아요. */
-private val EMERGENCY_REASONS = listOf("route" to R.string.emergency_reason_route, "work" to R.string.emergency_reason_work,
-    "just" to R.string.emergency_reason_just)
 
 private val sky = Brush.verticalGradient(listOf(MumchitColors.GradientTop, MumchitColors.GradientMid, MumchitColors.White))
 
@@ -262,18 +262,22 @@ private fun InterventionFlow(
     label: String,
     method: Method,
     timeUp: Boolean,
+    /** 쓰던 중 하루에 그냥 쓸 시간을 다 써서 떴으면 그 시간(분) */
+    limitMin: Int?,
     today: EngineRuntime.Today?,
     task: EngineRuntime.Task?,
     fixedPassMinutes: Int?,
     onGiveUp: () -> Unit,
     onLeaveToHome: () -> Unit,
-    onPass: (Int) -> Unit,
-    onEmergency: (String?) -> Unit,
+    onPass: (Int, Reason?) -> Unit,
+    onEmergency: (Reason?) -> Unit,
     onStep: (String) -> Unit,
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     var step by remember { mutableStateOf(Step.ENTRY) }
     LaunchedEffect(step) { if (step != Step.ENTRY && step != Step.SUCCESS) onStep(step.name.lowercase()) }
-    val afterTask = { if (fixedPassMinutes != null) onPass(fixedPassMinutes) else step = Step.TIME }
+    var openReason by remember { mutableStateOf<Reason?>(null) }
+    val afterTask = { if (fixedPassMinutes != null) onPass(fixedPassMinutes, openReason) else step = Step.TIME }
     val giveUp = { onGiveUp(); step = Step.SUCCESS }
 
     Column(
@@ -286,8 +290,11 @@ private fun InterventionFlow(
             Step.ENTRY -> {
                 Gap(24)
                 val nth = today?.let { it.attempts + 1 } // 지금 이 화면까지
+                val spentMin = today?.timeLimitMin
                 UiBubble(when {
+                    timeUp && limitMin != null -> stringResource(R.string.limit_up_bubble, context.durationText(limitMin))
                     timeUp -> stringResource(R.string.time_up_bubble)
+                    spentMin != null -> stringResource(R.string.limit_spent_bubble, context.durationText(spentMin))
                     nth != null && nth > 1 -> stringResource(R.string.entry_bubble_nth, nth)
                     else -> stringResource(R.string.entry_bubble)
                 })
@@ -299,14 +306,15 @@ private fun InterventionFlow(
                     fontSize = 24.sp, fontWeight = FontWeight.Bold, color = MumchitColors.Fg, textAlign = TextAlign.Center,
                 )
                 Gap(8)
-                Text(stringResource(R.string.entry_body), color = MumchitColors.FgSecondary, textAlign = TextAlign.Center)
+                Text(stringResource(if (timeUp) R.string.time_up_body else R.string.entry_body), color = MumchitColors.FgSecondary, textAlign = TextAlign.Center)
                 if (today != null && !timeUp) {
                     Gap(16)
-                    Text(stringResource(R.string.entry_today, today.gaveUp, today.opened), fontSize = 14.sp, color = MumchitColors.FgSecondary)
+                    Text(if (spentMin != null) stringResource(R.string.limit_used_today, context.durationText(TimeLimit.usedMin(today.usedMs)))
+                        else stringResource(R.string.entry_today, today.gaveUp, today.opened), fontSize = 14.sp, color = MumchitColors.FgSecondary)
                 }
                 Gap(28)
                 UiButton(stringResource(if (timeUp) R.string.time_up_stop else R.string.give_up), giveUp, variant = ButtonVariant.BRAND)
-                UiTextLink(stringResource(if (timeUp) R.string.time_up_more else R.string.open_anyway), { step = Step.TASK })
+                UiTextLink(stringResource(if (timeUp) R.string.time_up_more else R.string.open_anyway), { step = if (timeUp) Step.TASK else Step.REASON })
                 if (today != null && today.emergencyPerDay > 0 && !timeUp) {
                     if (today.emergencyLeft > 0) {
                         UiTextLink(stringResource(R.string.emergency_link, today.emergencyLeft), { step = Step.EMERGENCY })
@@ -316,20 +324,28 @@ private fun InterventionFlow(
                 }
             }
             Step.EMERGENCY -> {
-                var reason by remember { mutableStateOf<String?>(null) }
+                var reason by remember { mutableStateOf<Reason?>(null) }
                 Text(stringResource(R.string.emergency_title), fontSize = 24.sp, fontWeight = FontWeight.Bold)
                 Gap(8)
                 Text(stringResource(R.string.emergency_body, today?.emergencyLeft ?: 0), color = MumchitColors.FgSecondary, textAlign = TextAlign.Center)
                 Gap(20)
-                EMERGENCY_REASONS.forEach { (key, res) ->
-                    UiSelectCard(stringResource(res), { reason = if (reason == key) null else key }, on = reason == key,
-                        mode = SelectMode.RADIO, modifier = Modifier.padding(vertical = 4.dp))
-                }
+                ReasonPicker(Reason.EMERGENCY, reason, { reason = it })
                 Gap(8)
                 Text(stringResource(R.string.emergency_note), fontSize = 12.sp, color = MumchitColors.FgTertiary, textAlign = TextAlign.Center)
                 Gap(20)
                 UiButton(stringResource(R.string.emergency_open), { onEmergency(reason) })
                 UiTextLink(stringResource(R.string.emergency_back), { step = Step.ENTRY })
+            }
+            // OpenReason: 이유는 고르지 않아도 넘어갈 수 있어요. 통과 시간이 끝나 다시 뜬 화면은 새 시도가 아니라 묻지 않아요.
+            Step.REASON -> {
+                Text(stringResource(R.string.open_reason_title), fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                Gap(8)
+                Text(stringResource(R.string.open_reason_body), color = MumchitColors.FgSecondary, textAlign = TextAlign.Center)
+                Gap(20)
+                ReasonPicker(Reason.OPEN, openReason, { openReason = it })
+                Gap(20)
+                UiButton(stringResource(R.string.open_reason_next), { step = Step.TASK })
+                UiTextLink(stringResource(R.string.give_up), giveUp)
             }
             Step.TASK -> when {
                 task == null -> Unit
@@ -340,7 +356,7 @@ private fun InterventionFlow(
                 Text(stringResource(R.string.time_select_title), fontSize = 24.sp, fontWeight = FontWeight.Bold)
                 Gap(24)
                 PASS_CHOICES.forEach { m ->
-                    UiSelectCard(stringResource(R.string.minutes, m), { onPass(m) }, mode = SelectMode.NONE, modifier = Modifier.padding(vertical = 4.dp))
+                    UiSelectCard(stringResource(R.string.minutes, m), { onPass(m, openReason) }, mode = SelectMode.NONE, modifier = Modifier.padding(vertical = 4.dp))
                 }
                 UiTextLink(stringResource(R.string.give_up), giveUp)
             }
@@ -352,9 +368,11 @@ private fun InterventionFlow(
                 Gap(8)
                 Text(stringResource(R.string.success_body, label),
                     color = MumchitColors.FgSecondary, textAlign = TextAlign.Center)
-                if (today != null) {
+                // 쓰던 중에 뜬 화면에서 그만둔 것은 새로 연 시도가 아니라 참은 횟수에 더하지 않아요.
+                val gaveUp = today?.let { if (timeUp) it.gaveUp else it.gaveUp + 1 } ?: 0
+                if (gaveUp > 0) {
                     Gap(16)
-                    Text(stringResource(R.string.success_count, today.gaveUp + 1), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MumchitColors.SkyText)
+                    Text(stringResource(R.string.success_count, gaveUp), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MumchitColors.SkyText)
                 }
                 Gap(24)
                 Text(stringResource(R.string.success_home), fontSize = 13.sp, color = MumchitColors.FgTertiary)

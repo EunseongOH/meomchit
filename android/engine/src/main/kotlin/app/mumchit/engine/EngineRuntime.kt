@@ -62,6 +62,8 @@ class EngineRuntime private constructor(private val appContext: Context) {
 
     private var countsDay: String? = null
     private val counts = HashMap<Pair<String, Outcome>, Int>()
+    /** 오늘 앱마다 쓴 시간(ms) */
+    private val used = HashMap<String, Long>()
     private var session = SnapshotState.Session()
     private val repeat = RepeatGuard()
 
@@ -71,7 +73,11 @@ class EngineRuntime private constructor(private val appContext: Context) {
 
     init {
         db.restrictedApps().observeAll().onEach { list -> apps.value = list.associateBy { it.pkg }; loading[0].complete(Unit) }.launchIn(scope)
-        settingsStore.settings.onEach { settings.value = it; loading[1].complete(Unit) }.launchIn(scope)
+        scope.launch {
+            // 재부팅한 뒤 첫 판정 전에 쉬던 것을 이어 둬야 쉬는 중에 멈칫하지 않아요. 실패해도 설정은 읽어요.
+            runCatching { settingsStore.continuePauseAfterReboot()?.let { onPauseContinued?.invoke(it) } }
+            settingsStore.settings.collect { settings.value = it; loading[1].complete(Unit) }
+        }
         db.timeWindows().observeAll().onEach { list -> windows.value = list.groupBy({ it.pkg }, { it.toModel() }); loading[2].complete(Unit) }.launchIn(scope)
         db.sentences().observeAll().onEach { sentences.value = it }.launchIn(scope)
         settingsStore.cheers.onEach { cheers.value = it }.launchIn(scope)
@@ -112,6 +118,8 @@ class EngineRuntime private constructor(private val appContext: Context) {
                 val outcome = runCatching { Outcome.valueOf(c.outcome) }.getOrNull() ?: return@forEach
                 counts[c.pkg to outcome] = c.n
             }
+            used.clear()
+            db.usage().forDay(key).forEach { used[it.pkg] = it.ms }
             countsDay = key
         }
         return key
@@ -138,6 +146,7 @@ class EngineRuntime private constructor(private val appContext: Context) {
                 append(" pause=").append(s.pauseActive(pkg, n))
                 append(" unlock=").append(s.unlockActive(pkg, n))
                 append(" free=").append(s.freeOpensLeft(pkg, n))
+                s.timeLeftMs(pkg)?.let { append(" timeLeftSec=").append(it / 1_000) }
             })
         }
         d
@@ -178,15 +187,17 @@ class EngineRuntime private constructor(private val appContext: Context) {
     }
 
     /** 멈칫 화면의 결과로 시도를 고쳐요. 나갔다가 이어 간 시도는 LEFT에서 고른 결과로 바뀌어요. */
-    suspend fun finish(id: String, pkg: String, outcome: Outcome, durationMs: Long, minutes: Int? = null, reason: String? = null) = mutex.withLock {
+    suspend fun finish(id: String, pkg: String, outcome: Outcome, durationMs: Long, minutes: Int? = null, reason: Reason? = null) = mutex.withLock {
         val key = ensureCounts()
         val before = db.attempts().byId(id) ?: return@withLock
         repeat.onFinished(id, outcome, SystemClock.elapsedRealtime())
         // 늦게 끝난 화면의 "나감"이 이미 고른 결과를 덮지 않게 해요.
         if (outcome == Outcome.LEFT && before.outcome != Outcome.PENDING.name) return@withLock
         db.attempts().finish(id, outcome.name, durationMs)
+        if (minutes != null || reason != null) db.attempts().setDetail(id, reason?.key, reason?.savedNote, minutes)
+        // 이유는 급한 일로 열 때 고른 키만 남겨요. 직접 쓴 글은 넣지 않아요.
         Track.log(Event.INTERVENTION_RESULT, "attempt" to short(id), "method" to before.method, "outcome" to outcome.name, "seconds" to durationMs / 1000,
-            "minutes" to minutes, "reason" to reason, "challenge" to (pkg in settings.value.challengeApps))
+            "minutes" to minutes, "reason" to reason?.key?.takeIf { outcome == Outcome.EMERGENCY }, "challenge" to (pkg in settings.value.challengeApps))
         // 하루 시작 시간을 넘겨서 고른 시도는 어제 기록이라 오늘 숫자를 바꾸지 않아요.
         if (before.dayKey != key) return@withLock
         val old = pkg to Outcome.valueOf(before.outcome)
@@ -194,7 +205,7 @@ class EngineRuntime private constructor(private val appContext: Context) {
         counts[pkg to outcome] = (counts[pkg to outcome] ?: 0) + 1
     }
 
-    private fun snapshot() = SnapshotState(apps.value, counts.toMap(), session, settings.value.pause, windows.value, settings.value.zoneId, settings.value.challengeApps, settings.value.unlockGrants)
+    private fun snapshot() = SnapshotState(apps.value, counts.toMap(), session, settings.value.pause, windows.value, settings.value.zoneId, settings.value.challengeApps, settings.value.unlockGrants, used.toMap())
 
     /** 멈칫 화면에 쓸 문장과 명상 길이. 많이 열수록 길어지는 단계를 반영해요. */
     data class Task(val sentences: List<BookSentence>, val meditationSec: Int, val cheer: app.mumchit.core.data.CheerCache? = null)
@@ -232,15 +243,24 @@ class EngineRuntime private constructor(private val appContext: Context) {
     /** 멈칫 화면 더보기: 신고하기. 기기에 모아 두고 계정 모듈이 보내요. */
     fun reportCheer(c: app.mumchit.core.data.CheerCache) { Track.log(Event.CHEER_ACTION, "what" to "report"); scope.launch { settingsStore.queueCheerReport(c.id, c.fromId) } }
 
-    suspend fun finishEmergency(id: String, pkg: String, reason: String?, durationMs: Long) {
-        finish(id, pkg, Outcome.EMERGENCY, durationMs, reason = reason)
-        if (reason != null) db.attempts().setEmergencyReason(id, reason)
+    /** 앱을 쓴 시간을 오늘에 더하고, 정한 시간 중 남은 시간을 돌려줘요. 시간 규칙이 아니거나 지금 시간을 세지 않으면 null */
+    suspend fun addUsage(pkg: String, ms: Long): Long? = mutex.withLock {
+        val key = ensureCounts()
+        if (!snapshot().countsTime(pkg, now())) return@withLock null
+        if (ms > 0) {
+            db.usage().add(pkg, key, ms)
+            used[pkg] = (used[pkg] ?: 0) + ms
+        }
+        snapshot().timeLeftMs(pkg)
     }
 
     fun freeOpensLeftNow(pkg: String): Int = snapshot().freeOpensLeft(pkg, now())
 
     /** 멈칫 화면에 보여줄 오늘 숫자. 시도 = 참음 + 열림이라 지금 떠 있는 멈칫 화면은 아직 들어가지 않아요. */
-    data class Today(val attempts: Int, val gaveUp: Int, val opened: Int, val emergencyLeft: Int, val emergencyPerDay: Int)
+    data class Today(val attempts: Int, val gaveUp: Int, val opened: Int, val emergencyLeft: Int, val emergencyPerDay: Int,
+        val usedMs: Long = 0,
+        /** 시간 규칙인 앱의 하루에 그냥 쓸 시간(분). 다른 규칙이면 null */
+        val timeLimitMin: Int? = null)
 
     suspend fun today(pkg: String): Today = mutex.withLock {
         ensureCounts()
@@ -255,11 +275,23 @@ class EngineRuntime private constructor(private val appContext: Context) {
             opened = opened,
             emergencyLeft = (perDay - usedEmergency).coerceAtLeast(0),
             emergencyPerDay = perDay,
+            usedMs = used[pkg] ?: 0,
+            timeLimitMin = apps.value[pkg]?.takeIf { it.rule == RestrictedAppEntity.RULE_TIME }?.timeMin,
         )
     }
 
     fun grantPass(pkg: String, minutes: Int) {
         session = session.copy(passUntil = session.passUntil + (pkg to now().elapsedMs + minutes * 60_000L))
+    }
+
+    /** 잠시 쉬기나 허락으로 열린 앱이 그 이유로 더 열려 있을 수 있는 시간(ms). 끝을 모르는 이유면 null */
+    fun basisLeftMs(pkg: String, basis: Outcome): Long? {
+        val n = now()
+        return when (basis) {
+            Outcome.PAUSED_OPEN -> settings.value.pause?.leftMs(n.wallMs, n.elapsedMs) ?: 0
+            Outcome.UNLOCKED_OPEN -> ((settings.value.unlockGrants[pkg] ?: 0) - n.wallMs).coerceAtLeast(0)
+            else -> null
+        }
     }
 
     fun passUntil(pkg: String): Long? = session.passUntil[pkg]
@@ -280,6 +312,8 @@ class EngineRuntime private constructor(private val appContext: Context) {
 
         private const val LOAD_WAIT_MS = 2_000L
         private const val DAY_CHECK_MS = 30_000L
+        /** 재부팅한 뒤 쉬기를 이어 갔을 때. 사라진 "쉬는 중" 알림을 앱이 다시 띄워요. */
+        @Volatile var onPauseContinued: ((app.mumchit.core.data.PauseState) -> Unit)? = null
         @Volatile private var instance: EngineRuntime? = null
         fun get(context: Context): EngineRuntime =
             instance ?: synchronized(this) {

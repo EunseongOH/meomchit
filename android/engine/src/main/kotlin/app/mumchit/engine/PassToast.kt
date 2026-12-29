@@ -46,10 +46,22 @@ internal class PassToast(private val service: AccessibilityService) {
     private var shownFor: String? = null
 
     /** @param nth 오늘 이 앱을 연 순서, @param left 이번에 열고 나서 남은 그냥 열기 횟수 */
-    fun show(pkg: String, label: String, nth: Int, left: Int) {
+    fun showOpens(pkg: String, label: String, nth: Int, left: Int) = show(pkg, service.getString(R.string.pass_toast_title, label, nth),
+        if (left > 0) service.getString(R.string.pass_toast_left, left) else service.getString(R.string.pass_toast_last))
+
+    /** 시간 규칙인 앱을 열었을 때. 오늘 처음이면 쓴 시간 없이 앱 이름만 보여줘요. */
+    fun showTime(pkg: String, label: String, usedMin: Int, leftMin: Int) =
+        show(pkg, timeTitle(label, usedMin), service.getString(R.string.pass_toast_time_left, service.durationText(leftMin)))
+
+    /** 쓰던 중 정한 시간이 얼마 안 남았을 때 */
+    fun showTimeSoon(pkg: String, label: String, usedMin: Int, leftMin: Int) =
+        show(pkg, timeTitle(label, usedMin), service.getString(R.string.pass_toast_time_soon, service.durationText(leftMin)))
+
+    private fun timeTitle(label: String, usedMin: Int) =
+        if (usedMin == 0) label else service.getString(R.string.pass_toast_time_title, label, service.durationText(usedMin))
+
+    private fun show(pkg: String, title: String, body: String) {
         remove()
-        val title = service.getString(R.string.pass_toast_title, label, nth)
-        val body = if (left > 0) service.getString(R.string.pass_toast_left, left) else service.getString(R.string.pass_toast_last)
         // 안내를 못 띄워도 판정과 통과 시간은 그대로 이어져야 해요.
         try {
             val card = card(title, body)

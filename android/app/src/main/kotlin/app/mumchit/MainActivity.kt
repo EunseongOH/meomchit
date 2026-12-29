@@ -284,8 +284,8 @@ private fun MainTabs(inviteSignal: Int) {
                 val version = remember { AppVersion.text(context) }
                 SettingsScreen(
                     onBack = { nav.popBackStack() }, versionName = version, onPlus = {
-                        // 구독 중이면 관리 화면, 아니면 안내 화면. 요금제 이름 대신 유효 기간으로 봐요.
-                        val subscribed = app.mumchit.core.data.EntitlementRepository.get(context).current.value.validUntil != null
+                        // 구독 중이거나 무료 공개로 쓰는 중이면 관리 화면, 아니면 안내 화면
+                        val subscribed = app.mumchit.core.data.EntitlementRepository.get(context).current.value.subscribed
                         nav.navigate(if (subscribed) "SubscriptionManage" else "Paywall")
                     },
                     onAccount = { nav.navigate("AccountInfo") },

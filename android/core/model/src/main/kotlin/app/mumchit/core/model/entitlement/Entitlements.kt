@@ -12,8 +12,13 @@ data class Entitlements(
     val plan: String,
     @SerialName("config_version") val configVersion: Int,
     @SerialName("valid_until") val validUntil: String? = null,
+    /** 구독이 아니라 무료 공개로 쓰는 중이에요. */
+    @SerialName("open_free") val openFree: Boolean = false,
     val features: Map<String, FeatureGrant>,
-)
+) {
+    /** 유료 요금제를 쓰는 중인지(구독이나 무료 공개). 설정에서 안내와 관리 중 무엇을 열지 고를 때만 써요. */
+    val subscribed: Boolean get() = validUntil != null || openFree
+}
 
 @Serializable
 data class FeatureGrant(
@@ -36,4 +41,6 @@ enum class Feature(val key: String) {
     PREMIUM_SENTENCE_PACKS("sentence_packs.premium"),
     ENGLISH_SENTENCES("sentence_packs.english"),
     TIME_WINDOWS("time_windows.max"),
+    REASON_NOTE("reasons.note"),
+    TIME_LIMIT("time_limit"),
 }

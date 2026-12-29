@@ -24,7 +24,7 @@ object EventUpload {
                 repo.sendEvents(buildJsonObject { put("action", "forget"); put("install", f.install); put("pause_only", f.pauseOnly) })
                 Track.forgotten(f)
             }
-            val plus = EntitlementRepository.get(context).current.value.validUntil != null
+            val plus = EntitlementRepository.get(context).current.value.subscribed
             while (true) {
                 val batch = Track.batch(BATCH) ?: break
                 val body = buildJsonObject {

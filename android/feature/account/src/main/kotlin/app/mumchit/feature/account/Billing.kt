@@ -24,10 +24,17 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import java.text.NumberFormat
+import java.util.Currency
 import kotlin.coroutines.resume
 
-/** 상품과 Play가 알려준 가격 */
-data class PlusOffer(val product: PlusProduct, val details: ProductDetails, val offerToken: String, val price: String, val priceMicros: Long, val freeTrial: Boolean)
+/** 상품과 가격. [perMonth]는 1년 상품을 한 달로 나눈 가격이에요. [play]가 없으면 무료 공개 중이라 결제 없이 열어요. */
+data class PlusOffer(val product: PlusProduct, val price: String, val perMonth: String?, val priceMicros: Long, val freeTrial: Boolean, val play: PlayOffer?) {
+    val open: Boolean get() = play == null
+}
+
+/** Play 구매 창을 열 때 필요한 값 */
+class PlayOffer(val details: ProductDetails, val token: String)
 
 sealed interface PurchaseEvent {
     data object Done : PurchaseEvent
@@ -84,8 +91,13 @@ class Billing private constructor(private val context: Context) {
         }
     }
 
-    /** 서버 products 표의 상품을 Play에서 찾아 가격을 붙여요. 첫 혜택(무료 체험이 있으면 그것)을 써요. */
-    suspend fun offers(): List<PlusOffer> {
+    /**
+     * 무료 공개 중이면 서버에 적어 둔 가격을 보여줘요. 아니면 서버 products 표의 상품을 Play에서 찾아 가격을 붙이고,
+     * 첫 혜택(무료 체험이 있으면 그것)을 써요.
+     */
+    suspend fun offers(lang: String): List<PlusOffer> {
+        val open = runCatching { sync.openOffers(lang) }.getOrDefault(emptyList())
+        if (open.isNotEmpty()) return open.map { PlusOffer(it.product, it.price, it.perMonth, it.priceMicros, freeTrial = false, play = null) }
         val products = runCatching { sync.products() }.getOrDefault(emptyList())
         if (products.isEmpty() || !connect()) return emptyList()
         val params = QueryProductDetailsParams.newBuilder().setProductList(products.map {
@@ -97,14 +109,33 @@ class Billing private constructor(private val context: Context) {
             val offer = d.subscriptionOfferDetails?.maxByOrNull { o -> o.pricingPhases.pricingPhaseList.size } ?: return@mapNotNull null
             val phases = offer.pricingPhases.pricingPhaseList
             val paid = phases.lastOrNull() ?: return@mapNotNull null
-            PlusOffer(p, d, offer.offerToken, paid.formattedPrice, paid.priceAmountMicros, phases.any { it.priceAmountMicros == 0L })
+            PlusOffer(p, paid.formattedPrice, perMonth(p, paid.priceAmountMicros, paid.priceCurrencyCode), paid.priceAmountMicros, phases.any { it.priceAmountMicros == 0L }, PlayOffer(d, offer.offerToken))
         }
     }
 
+    private fun perMonth(p: PlusProduct, micros: Long, currency: String): String? = if (!p.period.endsWith("Y")) null else runCatching {
+        val money = Currency.getInstance(currency)
+        NumberFormat.getCurrencyInstance().apply {
+            this.currency = money
+            minimumFractionDigits = money.defaultFractionDigits
+            maximumFractionDigits = money.defaultFractionDigits
+        }.format(micros / 12 / 1_000_000.0)
+    }.getOrNull()
+
     fun buy(activity: Activity, offer: PlusOffer) {
-        Track.log(Event.PURCHASE, "step" to "start", "product" to offer.product.productId.replace('.', '_'))
+        val product = offer.product.productId.replace('.', '_')
+        Track.log(Event.PURCHASE, "step" to "start", "product" to product)
+        val play = offer.play
+        if (play == null) {
+            scope.launch {
+                val ok = sync.startOpen(offer.product.productId)
+                _events.tryEmit(if (ok) PurchaseEvent.Done else PurchaseEvent.Failed)
+                Track.log(Event.PURCHASE, "step" to if (ok) "open" else "failed", "product" to product)
+            }
+            return
+        }
         val params = BillingFlowParams.newBuilder().setProductDetailsParamsList(listOf(
-            BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(offer.details).setOfferToken(offer.offerToken).build(),
+            BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(play.details).setOfferToken(play.token).build(),
         )).build()
         client.launchBillingFlow(activity, params)
     }

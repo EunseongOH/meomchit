@@ -14,6 +14,8 @@ import androidx.test.uiautomator.Until
 import app.mumchit.core.data.AppLanguage
 import app.mumchit.core.data.Event
 import app.mumchit.core.data.MumchitDatabase
+import app.mumchit.core.data.PauseState
+import app.mumchit.core.data.SettingsStore
 import app.mumchit.core.data.SentencePackId
 import app.mumchit.core.data.RestrictedAppEntity
 import app.mumchit.core.data.Track
@@ -83,6 +85,22 @@ class FlowsE2ETest {
         InstrumentationRegistry.getInstrumentation().sendStatus(0, android.os.Bundle().apply { putString("sentence_load_ms", "$ms") })
         assertTrue((SentencePackId.available(AppLanguage.of(ctx)) - SentencePackId.BASIC).all { book[it].isNotEmpty() })
         assertTrue("문장 파일을 읽는 데 ${ms}ms 걸렸어요", ms < 1_000)
+    }
+
+    /** 재부팅하면 경과 시간이 되돌아가요. 저장해 둔 쉬기가 남은 시간만큼 이어지는지 봐요. */
+    @Test
+    fun snoozeContinuesAfterReboot() = runBlocking {
+        val store = SettingsStore(ctx)
+        try {
+            val elapsed = android.os.SystemClock.elapsedRealtime()
+            store.setPause(PauseState(System.currentTimeMillis() + 600_000, elapsed + 3_600_000, 900_000))
+            val left = store.continuePauseAfterReboot()?.leftMs(System.currentTimeMillis(), android.os.SystemClock.elapsedRealtime()) ?: 0
+            assertTrue("남은 10분을 이어서 쉬어야 해요: $left", left in 590_000L..600_000L)
+            assertTrue("한 번 이어 간 뒤에는 그대로예요", store.continuePauseAfterReboot() == null)
+            assertTrue(store.settings.first().pause!!.isActive(System.currentTimeMillis(), android.os.SystemClock.elapsedRealtime()))
+        } finally {
+            store.setPause(null)
+        }
     }
 
     private val ctx: Context get() = InstrumentationRegistry.getInstrumentation().targetContext
@@ -184,6 +202,14 @@ class FlowsE2ETest {
         }
     }
 
+    /** 이유에서 "기타"를 고르고 직접 써요. */
+    private fun writeReason(text: String) {
+        val other = s(Eng.string.reason_write)
+        scrollTo(other)
+        tap(other)
+        typeUpTo(By.clazz("android.widget.EditText"), text)
+    }
+
     /** 창 목록에서 그냥 열림 알림 창 부분. 없으면 빈 글이에요. */
     private fun passToastWindow(): String = shell("dumpsys window windows").split(Regex("(?m)^  Window #"))
         .firstOrNull { "MumchitPassToast" in it.lineSequence().first() }.orEmpty()
@@ -221,13 +247,19 @@ class FlowsE2ETest {
         shot("app_select")
         tap(s(Onb.string.app_select_done, 1))
         shot("rule_first")
-        tap(s(Onb.string.rule_every))                  // RuleFirst: 열 때마다
+        tap(s(Onb.string.rule_time))                   // RuleFirst: 정한 시간이 지나면
+        waitText(s(Onb.string.rule_time_n))
+        shot("rule_first_time")
+        tap(s(Onb.string.rule_every))                  // 열 때마다
         tap(s(Onb.string.next))
         shot("method_pick")
         tap(s(Onb.string.next))                        // MethodPick
         shot("preview")
         tap(s(Onb.string.preview_try))                 // Preview: 문장 쓰는 화면까지 체험해요
         tap(s(Eng.string.open_anyway))
+        waitText(s(Eng.string.open_reason_title))
+        shot("open_reason")
+        tap(s(Eng.string.open_reason_next))
         waitText(s(Eng.string.typing_title))
         shot("typing")
         backFrom(s(Eng.string.typing_title))
@@ -281,10 +313,16 @@ class FlowsE2ETest {
         val emergency = s(Eng.string.emergency_link, 0).substringBefore("0").trim()
         clickFresh(By.textContains(emergency), emergency, 10_000)
         shot("emergency")
+        writeReason("0123456789012345678")
+        find(By.clazz("android.widget.EditText"), "이유 쓰는 칸").text = "0123456789012345678901234" // 20자를 넘으면 받지 않아요
+        shot("emergency_note")
+        device.pressEnter()                            // 완료: 키보드를 닫아요
+        Thread.sleep(1_000)
+        scrollTo(s(Eng.string.emergency_open))
         tap(s(Eng.string.emergency_open))
         Thread.sleep(2_000)
         val before = runBlocking { MumchitDatabase.get(ctx).attempts().forApp(TARGET, today, today) }
-        assertTrue("급한 일 기록이 있어야 해요", before.any { it.outcome == "EMERGENCY" })
+        assertTrue("급한 일 기록과 직접 쓴 이유가 있어야 해요: $before", before.any { it.outcome == "EMERGENCY" && it.reasonNote == "0123456789012345678" })
         // 알림창을 내렸다 올리면 같은 앱의 창 신호가 다시 와요
         repeat(3) {
             device.openNotification(); Thread.sleep(1_500)
@@ -332,6 +370,46 @@ class FlowsE2ETest {
         while (passToastWindow().isNotEmpty() && System.currentTimeMillis() < end) Thread.sleep(300)
         assertTrue("앱에서 나가면 알림도 사라져요", passToastWindow().isEmpty())
 
+        // 3-2-1. 정한 시간 규칙이면 쓰던 중에도 시간이 다 되는 순간 멈칫하고, 그 뒤로는 열 때마다 멈칫해요
+        val runtime = EngineRuntime.get(ctx)
+        val limitMin = 10
+        runBlocking {
+            val db = MumchitDatabase.get(ctx)
+            db.restrictedApps().upsert(db.restrictedApps().observe(TARGET).first()!!.copy(rule = RestrictedAppEntity.RULE_TIME, timeMin = limitMin))
+            // 5분 10초가 남게 맞춰서, 열고 조금 뒤에 5분 남았다는 알림이 뜨는지 봐요.
+            db.usage().deleteAll()
+            db.usage().add(TARGET, today, 290_000)
+            runtime.invalidateCounts()
+        }
+        Thread.sleep(2_000)
+        runtime.clearLeft(TARGET)
+        val soon = s(Eng.string.pass_toast_time_soon, s(Eng.string.duration_m, 5))
+        try {
+            InstrumentationRegistry.getInstrumentation().getUiAutomation(FLAGS).executeAndWaitForEvent(
+                { ctx.startActivity(pm.getLaunchIntentForPackage(TARGET)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) },
+                { e -> e.packageName == PKG && e.text.any { it.toString() == soon } }, 40_000)
+        } catch (e: java.util.concurrent.TimeoutException) {
+            throw AssertionError("5분 남았다는 알림이 안 떴어요: $soon\n[판정 기록]\n${app.mumchit.core.data.DiagLog.report(ctx)}\n[오류 기록]\n${app.mumchit.core.data.CrashLog.read(ctx)}", e)
+        }
+        Thread.sleep(500)
+        shot("time_soon")
+        runBlocking { runtime.addUsage(TARGET, 285_000) } // 쓰는 중에 시간이 거의 다 된 것으로
+        val limitUp = s(Eng.string.limit_up_bubble, s(Eng.string.duration_m, limitMin))
+        find(By.text(limitUp), "$limitUp\n${app.mumchit.core.data.DiagLog.report(ctx)}", 60_000)
+        shot("time_limit_up")
+        val attemptsBefore = runBlocking { MumchitDatabase.get(ctx).attempts().forApp(TARGET, today, today) }.size
+        tap(s(Eng.string.time_up_stop))
+        waitText(s(Eng.string.success_title))
+        Thread.sleep(4_000)
+        assertTrue("쓰던 중에 뜬 화면은 새 시도로 세지 않아요",
+            attemptsBefore == runBlocking { MumchitDatabase.get(ctx).attempts().forApp(TARGET, today, today) }.size)
+        ctx.startActivity(pm.getLaunchIntentForPackage(TARGET)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        waitText(s(Eng.string.limit_spent_bubble, s(Eng.string.duration_m, limitMin)), 20_000)
+        shot("time_limit_entry")
+        tap(giveUp)
+        waitText(s(Eng.string.success_title))
+        Thread.sleep(4_000)
+
         // 3-3. 많이 열어서 여러 문장을 이어 쓸 때, 한 문장을 다 쓰면 체크가 보이고 다음 문장으로 넘어가요
         runBlocking {
             val db = MumchitDatabase.get(ctx)
@@ -345,6 +423,7 @@ class FlowsE2ETest {
         for (attempt in 1..6) {
             ctx.startActivity(InterventionActivity.intent(ctx, TARGET, attemptId = null, method = Method.TYPING, timeUp = false).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             tap(s(Eng.string.open_anyway), 20_000)
+            tap(s(Eng.string.open_reason_next))
             waitText(s(Eng.string.typing_title))
             if (shownSentences().size > 1) break
             device.pressHome()
@@ -365,6 +444,45 @@ class FlowsE2ETest {
         assertTrue("첫 문장만 다 썼어요", device.findObjects(By.desc(s(Eng.string.sentence_done))).size == 1)
         shot("typing_many_next")
         device.pressHome()
+
+        // 3-4. 쉬는 시간이 끝나면 앱을 그대로 쓰고 있어도 바로 멈칫해요. 이어서 이유와 시간을 고르고 열면 기록에 남아요
+        Thread.sleep(3_000)
+        val db = MumchitDatabase.get(ctx)
+        val rule = runBlocking { db.restrictedApps().observe(TARGET).first()!! }
+        runBlocking {
+            db.restrictedApps().upsert(rule.copy(rule = RestrictedAppEntity.RULE_EVERY, method = RestrictedAppEntity.METHOD_MEDITATION,
+                meditationSec = 1, escalate = false, passMinutes = null))
+        }
+        Thread.sleep(2_000)
+        EngineRuntime.get(ctx).clearLeft(TARGET)
+        fun usedMs() = runBlocking { db.usage().forDay(today) }.firstOrNull { it.pkg == TARGET }?.ms ?: 0
+        val usedBefore = usedMs()
+        val snoozeMs = 20_000L
+        val snoozeFrom = android.os.SystemClock.elapsedRealtime()
+        runBlocking { SettingsStore(ctx).setPause(PauseState(System.currentTimeMillis() + snoozeMs, snoozeFrom, snoozeMs)) }
+        Thread.sleep(1_000)
+        ctx.startActivity(pm.getLaunchIntentForPackage(TARGET)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        find(By.text(giveUp), giveUp, 40_000)
+        val snoozed = android.os.SystemClock.elapsedRealtime() - snoozeFrom
+        assertTrue("쉬는 시간보다 먼저 멈칫하면 안 돼요: ${snoozed}ms", snoozed >= snoozeMs)
+        Thread.sleep(1_000)
+        val counted = usedMs() - usedBefore
+        assertTrue("쉬는 동안 쓴 시간은 세지 않아요: ${counted}ms", counted < 3_000)
+        assertTrue("쉬는 중에 연 기록이 있어야 해요", runBlocking { db.attempts().forApp(TARGET, today, today) }.any { it.outcome == "PAUSED_OPEN" })
+        tap(s(Eng.string.open_anyway))
+        tap(s(Eng.string.emergency_reason_work))
+        tap(s(Eng.string.open_reason_next))
+        tap(s(Eng.string.meditation_done))
+        tap(s(Eng.string.minutes, 15))
+        Thread.sleep(2_000)
+        val passed = runBlocking { db.attempts().forApp(TARGET, today, today) }.filter { it.outcome == "PASSED" }
+        assertTrue("쓰기로 한 시간과 이유가 남아야 해요: $passed", passed.any { it.passMinutes == 15 && it.emergencyReason == "work" })
+        device.pressHome()
+        Thread.sleep(1_500)
+        // 같은 앱을 쓰는 다음 테스트가 통과 시간이나 봐주기 시간에 걸리지 않게 끝내 둬요.
+        EngineRuntime.get(ctx).grantPass(TARGET, 0)
+        EngineRuntime.get(ctx).clearLeft(TARGET)
+        runBlocking { db.restrictedApps().upsert(rule) }
 
         // 4. 멈칫으로 돌아와서 탭과 화면을 모두 열어 봐요(꺼지지 않는지)
         Thread.sleep(3_000)
@@ -414,6 +532,26 @@ class FlowsE2ETest {
         // 홈의 날짜는 횟수와 같은 하루예요. 하루 시작 시간 전이면 아직 어제 날짜예요.
         waitText(AppLanguage.date(ctx, "MMMMEEEEd", kotlinx.datetime.LocalDate.parse(EngineRuntime.get(ctx).todayKey())))
         shot("home")
+        // 잠시 쉬기: 고른 시간과 직접 쓴 이유가 기록 탭에 보여요
+        val homeText = app.mumchit.feature.home.R.string.pause
+        tap(s(homeText))
+        val hour = s(app.mumchit.feature.home.R.string.pause_1h)
+        tap(hour)
+        writeReason("eye break")
+        shot("snooze_sheet")
+        device.pressEnter()
+        Thread.sleep(1_000)
+        tap(s(app.mumchit.feature.home.R.string.pause_confirm, hour))
+        waitText(s(app.mumchit.feature.home.R.string.paused_title))
+        val snooze = runBlocking { MumchitDatabase.get(ctx).snoozes().all() }.last()
+        assertTrue("고른 시간과 이유가 남아야 해요: $snooze", snooze.option == "1h" && snooze.reasonNote == "eye break" && snooze.until - snooze.startedAt == 3_600_000L)
+        tap(s(app.mumchit.feature.home.R.string.resume))
+        tap(s(R.string.tab_records))
+        val reasonLine = s(app.mumchit.feature.home.R.string.history_reason, "eye break")
+        scrollTo(reasonLine)
+        waitText(reasonLine)
+        shot("records_snooze")
+        tap(s(R.string.tab_home))
         tap(settingsLabel)                             // AppRule
         shot("app_rule")
         val sentences = s(app.mumchit.feature.apps.R.string.opt_source)

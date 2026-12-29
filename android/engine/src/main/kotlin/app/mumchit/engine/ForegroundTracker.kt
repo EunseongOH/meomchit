@@ -27,11 +27,19 @@ class ForegroundTracker(private val onLeft: (String) -> Unit) {
     /**
      * 어떻게 열렸는지.
      * @property until 통과해서 열었을 때 끝나는 시각. 통과 시간 없이 열었으면 null
+     * @property free 그냥 열기로 열었는지. 정한 시간이 있으면 쓰던 중에도 끝나요
      * @property basis 끝날 수 있는 이유(잠시 쉬기, 허락, 시간대 밖)로 열었으면 그 이유
      */
-    private data class Opened(val until: Long? = null, val basis: Outcome? = null)
+    private data class Opened(val until: Long? = null, val basis: Outcome? = null, val free: Boolean = false)
 
     private var opened = Opened()
+    /** 지금 앞에 있는 앱이 끝이 있는 이유로 열려 있으면 그 이유 */
+    val basis: Outcome? get() = opened.basis.takeIf { isOpen }
+    /** 휴대폰 설정이나 멈칫 앱처럼 판정하지 않는 화면이 앞에 와 있는지. 열린 상태는 그대로 두고 시간만 재지 않아요. */
+    private var away = false
+
+    /** 지금 시간을 재야 할 앱. 열어 준 앱이 맨 앞에 있을 때만 있어요. */
+    val using: String? get() = current?.takeIf { isOpen && !away }
     /** 나갔다가 봐주기 시간 안에 돌아오면 열린 이유를 이어 가요. 다시 연다고 시간이 늘지 않아요. */
     private val lastOpened = HashMap<String, Opened>()
     /** 멈칫 화면이 맨 앞에서 가리고 있는 앱 */
@@ -48,6 +56,7 @@ class ForegroundTracker(private val onLeft: (String) -> Unit) {
     private var lastAt = 0L
 
     fun onEvent(pkg: String, now: Long): Action {
+        away = false
         if (pkg == current && isOpen) {
             val until = opened.until
             return when {
@@ -82,7 +91,7 @@ class ForegroundTracker(private val onLeft: (String) -> Unit) {
         open(pkg, when {
             passUntil != null -> Opened(until = passUntil)
             reason == null -> lastOpened[pkg] ?: Opened()
-            else -> Opened(basis = reason.takeIf { it in ENDING })
+            else -> Opened(basis = reason.takeIf { it in ENDING }, free = reason == Outcome.FREE_OPEN)
         })
     }
 
@@ -94,6 +103,7 @@ class ForegroundTracker(private val onLeft: (String) -> Unit) {
 
     private fun open(pkg: String, how: Opened) {
         isOpen = true
+        away = false
         awaiting = null
         opened = how
         lastOpened[pkg] = how
@@ -123,6 +133,15 @@ class ForegroundTracker(private val onLeft: (String) -> Unit) {
         val until = opened.until
         return if (pkg == current && isOpen && until != null && now >= until) expire() else Action.IGNORE
     }
+
+    /** 앞에 있는 앱을 그냥 열기로 쓰고 있는지. 통과했거나 급한 일로 열었으면 아니에요. */
+    fun usingFree(pkg: String): Boolean = using == pkg && opened.free
+
+    /** 정한 시간을 다 썼어요. 그냥 열기로 쓰던 중이면 TIME_UP */
+    fun onLimitReached(pkg: String): Action = if (usingFree(pkg)) expire() else Action.IGNORE
+
+    /** 판정하지 않는 화면(휴대폰 설정, 멈칫 앱)이 앞에 나왔어요. */
+    fun onAway() { away = true }
 
     private fun expire(): Action {
         close()

@@ -25,7 +25,7 @@
     <string name="free_left">그냥 열 수 있는 횟수 %1$d번 남았어요</string>
     <string name="every_gave_up">열 때마다 멈칫, 오늘 %1$d번 참았어요</string>
     <string name="first_tips_title">첫날 이렇게 해보세요</string>
-    <string name="first_tip1">평소처럼 폰을 써요. 멈칫 화면은 정한 횟수가 지나야 떠요</string>
+    <string name="first_tip1">평소처럼 폰을 써요. 멈칫 화면은 정한 횟수나 시간이 지나야 떠요</string>
     <string name="first_tip2">밤에 기록 탭에서 오늘 몇 번 열었는지 봐요</string>
     <string name="first_tip3">며칠 지나면 기록을 보며 규칙을 다듬어요</string>
     <string name="pause_title">멈칫을 쉬어갈까요?</string>
@@ -80,4 +80,14 @@
     <string name="outcome_other">기록</string>
     <string name="records_solo">혼자</string>
     <string name="records_together">같이</string>
+    <string name="pause_reason">쉬는 이유 (선택)</string>
+    <string name="history_use_minutes">%1$d분 쓰기로 했어요</string>
+    <string name="history_reason">이유: %1$s</string>
+    <string name="snooze_chosen">%1$s 쉬기로 했어요</string>
+    <string name="snooze_when">%1$s %2$s~%3$s</string>
+    <string name="snooze_ended_early">%1$s에 다시 켰어요</string>
+    <string name="time_left">그냥 쓸 수 있는 시간 %1$s 남았어요</string>
+    <string name="time_spent">정한 시간을 다 썼어요</string>
+    <string name="history_time">사용 시간</string>
+    <string name="history_day_line_time">%1$s, 열림 %2$d번, 참음 %3$d번</string>
 </resources>

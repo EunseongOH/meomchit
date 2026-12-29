@@ -85,6 +85,8 @@ class StoreShotsTest {
         assertTrue(device.wait(Until.hasObject(By.text(ctx.getString(R.string.give_up))), 20_000))
         shot("entry")
         device.findObject(By.text(ctx.getString(R.string.open_anyway))).click()
+        assertTrue(device.wait(Until.hasObject(By.text(ctx.getString(R.string.open_reason_next))), 10_000))
+        device.findObject(By.text(ctx.getString(R.string.open_reason_next))).click()
         assertTrue(device.wait(Until.hasObject(By.text(ctx.getString(R.string.typing_done))), 10_000))
         shot("typing")
         // 한 글자씩 따라 쓰는 중인 모습

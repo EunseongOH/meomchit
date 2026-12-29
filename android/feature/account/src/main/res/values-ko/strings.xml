@@ -330,6 +330,7 @@
     <string name="plus_year">1년</string>
     <string name="plus_month">1개월</string>
     <string name="plus_yearly_detail">%1$d%% 할인</string>
+    <string name="plus_yearly_month">한 달에 %1$s꼴, %2$d%% 할인</string>
     <string name="plus_cancel_any">언제든 해지할 수 있어요</string>
     <string name="plus_try">무료로 써보기</string>
     <string name="plus_start">플러스 시작하기</string>
@@ -341,6 +342,10 @@
     <string name="welcome_trial">%1$d일 무료 체험 뒤 첫 결제가 돼요</string>
     <string name="push_export_ready">내 정보 파일이 준비됐어요. 7일 안에 계정 정보에서 받아 주세요</string>
     <string name="push_trial_ending">내일 멈칫 플러스 무료 체험이 끝나요</string>
+    <string name="welcome_open">출시 기념으로 지금은 모두 무료예요.\n유료로 바뀌기 전에 미리 알려드려요.</string>
+    <string name="open_active">멈칫 플러스를\n무료로 쓰고 있어요</string>
+    <string name="open_note">유료로 바뀌기 전에 미리 알려드려요.\n자동으로 결제되지 않아요.</string>
+    <string name="open_features">지금 쓸 수 있는 기능</string>
     <string name="sub_title">멈칫 플러스 관리</string>
     <string name="sub_active">멈칫 플러스를\n쓰고 있어요</string>
     <string name="sub_until">%1$s까지 이용할 수 있어요</string>

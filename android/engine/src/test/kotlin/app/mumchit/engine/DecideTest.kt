@@ -15,6 +15,7 @@ class DecideTest {
         val pause: Boolean = false,
         val unlock: Boolean = false,
         val free: Int = 0,
+        val time: Boolean = false,
     ) : EngineState {
         override fun isRestricted(pkg: String) = restricted
         override fun isChallengeApp(pkg: String) = challenge
@@ -24,6 +25,7 @@ class DecideTest {
         override fun pauseActive(pkg: String, now: Now) = pause
         override fun unlockActive(pkg: String, now: Now) = unlock
         override fun freeOpensLeft(pkg: String, now: Now) = free
+        override fun freeTimeLeft(pkg: String) = time
         override fun methodFor(pkg: String, now: Now) = Method.TYPING
     }
 
@@ -41,6 +43,9 @@ class DecideTest {
 
     @Test fun `그냥 열기 남은 횟수가 있으면 열고 알려요`() =
         assertEquals(Decision.Allow(Outcome.FREE_OPEN, toast = true), decide("x", now, Fake(free = 2)))
+
+    @Test fun `그냥 쓸 시간이 남았으면 열고 알려요`() =
+        assertEquals(Decision.Allow(Outcome.FREE_OPEN, toast = true), decide("x", now, Fake(time = true)))
 
     @Test fun `아무것도 아니면 멈칫`() =
         assertEquals(Decision.Intervene(Method.TYPING), decide("x", now, Fake()))

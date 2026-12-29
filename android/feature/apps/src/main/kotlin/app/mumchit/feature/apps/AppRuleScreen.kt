@@ -23,6 +23,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -34,12 +35,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.mumchit.core.data.EntitlementRepository
+import app.mumchit.core.data.InstalledApps
 import app.mumchit.core.data.MumchitDatabase
 import app.mumchit.core.data.RestrictedAppEntity
 import app.mumchit.core.data.RuleDiff
 import app.mumchit.core.data.SentencePackId
 import app.mumchit.core.data.Settings
 import app.mumchit.core.data.SettingsStore
+import app.mumchit.core.data.TimeLimit
 import app.mumchit.core.data.Track
 import app.mumchit.core.design.Gap
 import app.mumchit.core.design.MumchitColors
@@ -55,11 +59,17 @@ import app.mumchit.core.design.UiSelectCard
 import app.mumchit.core.design.UiStepper
 import app.mumchit.core.design.UiSwitchRow
 import app.mumchit.core.design.UiTopNav
+import app.mumchit.core.model.entitlement.Feature
+import app.mumchit.core.model.entitlement.GateResult
 import app.mumchit.engine.EngineRuntime
 import app.mumchit.engine.TypeToConfirm
+import app.mumchit.engine.durationText
 import app.mumchit.engine.nameRes
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** 옵션 시트에서 고르는 값. 기능 명세 1장의 선택지예요. */
 internal object AppOptions {
@@ -94,6 +104,9 @@ fun AppRuleScreen(pkg: String, onBack: () -> Unit, onWindows: () -> Unit, onRemo
     val windows by db.timeWindows().observeFor(pkg).collectAsState(initial = emptyList())
     val dayKey by runtime.todayKeys.collectAsStateWithLifecycle(runtime.todayKey())
     val attempts by remember(dayKey) { db.attempts().observeDay(dayKey) }.collectAsState(initial = emptyList())
+    val usedMs by remember(dayKey) { db.usage().observeFor(pkg, dayKey, dayKey).map { l -> l.sumOf { it.ms } } }.collectAsState(initial = 0L)
+    val avgMin by produceState<Int?>(null, pkg) { value = withContext(Dispatchers.IO) { InstalledApps.dailyAvgMinutes(context, pkg) } }
+    val canUseTime = remember { EntitlementRepository.get(context).gate().check(Feature.TIME_LIMIT) == GateResult.Allowed }
     val apps by db.restrictedApps().observeAll().collectAsState(initial = emptyList())
     val mine by db.sentences().observeAll().collectAsState(initial = emptyList())
     val packs = SentencePackId.enabled(settings.sentencePacks, apps, AppLanguage.of(context))
@@ -139,7 +152,9 @@ fun AppRuleScreen(pkg: String, onBack: () -> Unit, onWindows: () -> Unit, onRemo
                 Spacer(Modifier.width(12.dp))
                 Column {
                     Text(label, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                    Text(stringResource(R.string.rule_today, todayAttempts.size, todayAttempts.count { it.outcome == "GAVE_UP" }),
+                    val gaveUp = todayAttempts.count { it.outcome == "GAVE_UP" }
+                    Text(if (saved?.rule == RestrictedAppEntity.RULE_TIME) stringResource(R.string.rule_today_time, context.durationText(TimeLimit.usedMin(usedMs)), gaveUp)
+                        else stringResource(R.string.rule_today, todayAttempts.size, gaveUp),
                         fontSize = 14.sp, color = MumchitColors.FgSecondary)
                 }
             }
@@ -157,6 +172,23 @@ fun AppRuleScreen(pkg: String, onBack: () -> Unit, onWindows: () -> Unit, onRemo
                 Gap(8)
                 UiSelectCard(stringResource(R.string.rule_free), { draft = d.copy(rule = RestrictedAppEntity.RULE_N_FREE) },
                     detail = stringResource(R.string.rule_free_detail), on = d.rule == RestrictedAppEntity.RULE_N_FREE)
+                if (canUseTime || d.rule == RestrictedAppEntity.RULE_TIME) {
+                    Gap(8)
+                    UiSelectCard(stringResource(R.string.rule_time), { draft = d.copy(rule = RestrictedAppEntity.RULE_TIME) },
+                        detail = stringResource(R.string.rule_time_detail), on = d.rule == RestrictedAppEntity.RULE_TIME)
+                }
+            }
+            if (d.rule == RestrictedAppEntity.RULE_TIME) {
+                Gap(8)
+                Column(Modifier.padding(horizontal = 16.dp)) {
+                    UiStepper(stringResource(R.string.rule_time_n), d.timeMin, { draft = d.copy(timeMin = it) }, TimeLimit.MIN_MIN, TimeLimit.MAX_MIN,
+                        step = TimeLimit.STEP_MIN, text = context.durationText(d.timeMin))
+                    avgMin?.let {
+                        Gap(8)
+                        Text(usageText(it), fontSize = 13.sp, color = MumchitColors.FgTertiary)
+                    }
+                }
+                UiSwitchRow(stringResource(R.string.rule_notify_time), stringResource(R.string.rule_notify_time_detail), d.notifyFree) { draft = d.copy(notifyFree = it) }
             }
             if (d.rule == RestrictedAppEntity.RULE_N_FREE) {
                 Gap(8)

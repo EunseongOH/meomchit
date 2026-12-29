@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -26,6 +27,8 @@ import app.mumchit.core.design.MumchitColors
 import app.mumchit.core.design.SelectMode
 import app.mumchit.core.design.UiButton
 import app.mumchit.core.design.UiSelectCard
+import app.mumchit.engine.Reason
+import app.mumchit.engine.ReasonPicker
 import java.util.Calendar
 import java.util.TimeZone
 
@@ -36,6 +39,7 @@ object PauseOptions {
     const val TODAY = 2
     /** 이용 기록에 남기는 이름 */
     val keys = listOf("15m", "1h", "today")
+    val labels = listOf(R.string.pause_15m, R.string.pause_1h, R.string.pause_today)
 
     /** 오늘 하루 = 다음 하루 시작 시각까지 */
     fun nextDayStart(nowWall: Long, dayStartMin: Int, zone: TimeZone): Long {
@@ -73,21 +77,27 @@ fun pauseNow(option: Int, settings: Settings): PauseState =
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PauseSheet(settings: Settings, onDismiss: () -> Unit, onConfirm: (option: Int) -> Unit) {
+fun PauseSheet(settings: Settings, onDismiss: () -> Unit, onConfirm: (option: Int, reason: Reason?) -> Unit) {
+    var reason by remember { mutableStateOf<Reason?>(null) }
     var option by remember { mutableIntStateOf(PauseOptions.HOUR_1) }
-    val labels = listOf(R.string.pause_15m, R.string.pause_1h, R.string.pause_today)
-    MumchitSheet(onDismissRequest = onDismiss) {
-        Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    MumchitSheet(
+        onDismissRequest = onDismiss,
+        footer = {
+            UiButton(stringResource(R.string.pause_confirm, stringResource(PauseOptions.labels[option])), { onConfirm(option, reason) })
+            UiButton(stringResource(R.string.cancel), onDismiss, variant = ButtonVariant.GHOST, large = false)
+        },
+    ) {
+        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.pause_title), fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Text(stringResource(R.string.pause_body), fontSize = 14.sp, color = MumchitColors.FgSecondary)
             Gap(8)
-            labels.forEachIndexed { i, res ->
+            PauseOptions.labels.forEachIndexed { i, res ->
                 UiSelectCard(stringResource(res), { option = i }, on = option == i, mode = SelectMode.RADIO)
             }
             Gap(8)
+            Text(stringResource(R.string.pause_reason), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            ReasonPicker(Reason.SNOOZE, reason, { reason = it }, chips = true)
             if (settings.strictMode) Text(stringResource(R.string.pause_strict_note), fontSize = 13.sp, color = MumchitColors.FgTertiary)
-            UiButton(stringResource(R.string.pause_confirm, stringResource(labels[option])), { onConfirm(option) })
-            UiButton(stringResource(R.string.cancel), onDismiss, variant = ButtonVariant.GHOST, large = false)
         }
     }
 }
