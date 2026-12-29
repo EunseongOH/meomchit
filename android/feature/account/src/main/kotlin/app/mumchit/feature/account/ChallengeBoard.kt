@@ -69,6 +69,8 @@ import app.mumchit.core.design.MyTint
 import app.mumchit.core.design.PlayerAvatar
 import app.mumchit.core.design.PlayerTint
 import app.mumchit.core.design.PodiumBlock
+import app.mumchit.core.design.PodiumInk
+import app.mumchit.core.design.PodiumInkSoft
 import app.mumchit.core.design.PodiumShimiRatio
 import app.mumchit.core.design.Pose
 import app.mumchit.core.design.ScenePill
@@ -141,19 +143,32 @@ internal fun SceneHeader(title: String, sub: String? = null, big: Boolean = fals
     }
 }
 
-/** 둘이 겨루는 중. 앞선 사람의 구름이 더 높이 떠 있고 왕관을 써요. 시작 전에는 [scores]를 숨겨요. */
+/** 순위가 있는 장면. 셋부터는 시상대, 둘이면 구름이에요. */
+@Composable
+internal fun StandingScene(c: Challenge, myId: String) {
+    if (c.standings(myId).size <= 2) DuelScene(c, myId, scores = true) else PodiumScene(c, myId)
+}
+
+/** 둘이 겨루는 장면. 앞선 사람의 구름이 더 높이 떠 있어요. 왕관은 끝난 뒤 이긴 사람만 써요. 시작 전에는 [scores]를 숨겨요. */
 @Composable
 internal fun DuelScene(c: Challenge, myId: String, scores: Boolean) {
     val me = c.me(myId) ?: return
-    val other = c.others(myId).firstOrNull()
-    val lead = if (scores && other != null) c.lead(me, other) else 0
+    val other = (if (scores) c.standings(myId).map { it.member }.firstOrNull { it.userId != myId } else null) ?: c.others(myId).firstOrNull()
+    val finished = c.status == "finished"
+    // 끝난 뒤에는 그만둔 사람이 있을 수 있어서 횟수가 아니라 순위로 봐요.
+    val lead = when {
+        !scores || other == null -> 0
+        finished -> (other.rank ?: 2) - (me.rank ?: 2)
+        else -> c.lead(me, other)
+    }
     val entrance by rememberEntrance()
 
     @Composable
     fun BoxScope.Player(dx: Dp, m: Member?, name: String, ahead: Int, phase: Int) {
         val y = when { ahead > 0 -> 0f; ahead < 0 -> 46f; else -> 20f }
         Box(Modifier.offset(x = dx).width(176.dp).height(330.dp).graphicsLayer { translationY = (20f + (y - 20f) * entrance).dp.toPx() }.floating(phase)) {
-            CloudShimi(if (ahead > 0) Pose.WIN else if (scores && ahead < 0) Pose.CALM else Pose.HAPPY, 176.dp, right = dx > 0.dp, faded = m == null || m.accept == "pending")
+            val pose = when { finished && m?.rank == 1 -> Pose.WIN; !finished && ahead < 0 -> Pose.CALM; else -> Pose.HAPPY }
+            CloudShimi(pose, 176.dp, right = dx > 0.dp, faded = m == null || m.accept == "pending" || m.forfeited)
             Column(
                 Modifier.align(Alignment.TopCenter).offset(y = 214.dp).width(108.dp).shadow(6.dp, RoundedCornerShape(14.dp), ambientColor = Color(0x33005078), spotColor = Color(0x33005078))
                     .background(MumchitColors.White, RoundedCornerShape(14.dp)).padding(horizontal = 8.dp, vertical = 7.dp),
@@ -171,30 +186,28 @@ internal fun DuelScene(c: Challenge, myId: String, scores: Boolean) {
     }
 }
 
-/** 시상대. 1등이 가운데(둘이면 왼쪽이 나), 같은 순위는 같은 높이예요. */
+/** 시상대. 1등이 가운데이고, 같은 순위는 같은 높이예요. 왕관은 끝난 뒤에만 써요. */
 @Composable
-internal fun PodiumScene(c: Challenge, myId: String) {
+private fun PodiumScene(c: Challenge, myId: String) {
     val all = c.standings(myId)
-    val duel = all.size <= 2
-    val shown = if (duel) all.sortedBy { it.member.userId != myId } else listOfNotNull(all.getOrNull(1), all[0], all.getOrNull(2))
-    // 아무도 앞서지 않았으면(첫날 모두 0번) 왕관을 씌우지 않아요. 비긴 결과는 둘 다 씌워요.
-    val crowns = c.status == "finished" || all.any { it.rank != 1 }
+    val shown = listOfNotNull(all.getOrNull(1), all.getOrNull(0), all.getOrNull(2))
+    val finished = c.status == "finished"
     val entrance by rememberEntrance()
-    val w = if (duel) 142f else 116f
-    val tall = if (duel) 160f else 172f
+    val w = 116f
+    val tall = 172f
     Stage((tall + w * PodiumShimiRatio + 8f).dp) {
         BackClouds()
         shown.forEachIndexed { i, s ->
             val first = s.rank == 1
-            val h = if (duel) (if (first) tall else 124f) else listOf(tall, 140f, 114f)[(s.rank - 1).coerceIn(0, 2)]
-            val dx = if (duel) (if (i == 0) -73 else 73) else (i - 1) * 115
-            val pose = when { first && crowns -> Pose.WIN; c.status == "finished" || s.rank == 2 -> Pose.HAPPY; else -> Pose.CALM }
+            val h = listOf(tall, 140f, 114f)[(s.rank - 1).coerceIn(0, 2)]
+            val dx = (i - 1) * 115
+            val pose = when { finished && first -> Pose.WIN; finished || first -> Pose.HAPPY; else -> Pose.CALM }
             // 살짝 튀어 올라도 아래가 비지 않게 칸이 24만큼 더 길어요.
             PodiumBlock(s.rank, pose, w.dp, (h + 24).dp,
                 Modifier.zIndex(if (first) 1f else 0f).wrapContentHeight(Alignment.Top, unbounded = true).offset(x = dx.dp, y = (tall - h + 8f).dp).graphicsLayer { translationY = (1f - entrance) * h.dp.toPx() },
                 faded = s.member.forfeited) {
-                Text(name(s.member, myId), fontSize = MumchitType.Caption1, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(score(c, s.member), fontSize = MumchitType.Title2, lineHeight = 26.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(name(s.member, myId), fontSize = MumchitType.Body2, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, color = PodiumInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(score(c, s.member), fontSize = MumchitType.Caption1, lineHeight = 18.sp, color = PodiumInkSoft, maxLines = 1)
             }
         }
     }
@@ -338,7 +351,7 @@ fun ChallengeCard(c: Challenge, myId: String, onClick: () -> Unit, modifier: Mod
 private fun CardPlayer(dx: Dp, name: String, ahead: Int) {
     val y = if (ahead > 0) 0.dp else if (ahead < 0) 14.dp else 7.dp
     Box(Modifier.offset(x = dx, y = y).size(112.dp, 151.dp)) {
-        CloudShimi(if (ahead > 0) Pose.WIN else if (ahead < 0) Pose.CALM else Pose.HAPPY, 112.dp, right = dx > 0.dp)
+        CloudShimi(if (ahead < 0) Pose.CALM else Pose.HAPPY, 112.dp, right = dx > 0.dp)
         Text(name, Modifier.align(Alignment.TopCenter).offset(y = 119.dp).width(84.dp), fontSize = MumchitType.Caption1, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
@@ -348,10 +361,9 @@ private fun GroupCardBody(c: Challenge, myId: String) {
     val tints = c.tints(myId)
     val line = c.standings(myId)
     val started = c.status == "active"
-    val crowns = started && line.any { it.rank != 1 }
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 18.dp), verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy((-10).dp)) {
-            line.forEach { s -> PlayerAvatar(tints.getValue(s.member.userId), 44.dp, crown = crowns && s.rank == 1, modifier = Modifier.border(2.dp, MumchitColors.White, CircleShape)) }
+            line.forEach { s -> PlayerAvatar(tints.getValue(s.member.userId), 44.dp, modifier = Modifier.border(2.dp, MumchitColors.White, CircleShape)) }
         }
         val mine = line.firstOrNull { it.member.userId == myId }
         if (started && mine != null) Text(stringResource(R.string.together_rank, mine.rank), Modifier.padding(start = 8.dp), fontSize = 28.sp, fontWeight = FontWeight.Bold)

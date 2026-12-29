@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -44,6 +45,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -193,13 +195,19 @@ fun PodiumBlock(rank: Int, pose: Pose, width: Dp, height: Dp, modifier: Modifier
         // 칸 그림의 그림자가 쉼이 발밑에 오는 자리예요.
         Image(painterResource(figure), null, Modifier.offset(x = width * 0.06f, y = top - width * 1.312f).width(width * 0.898f).alpha(if (faded) 0.45f else 1f), contentScale = ContentScale.FillWidth)
         Column(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = top + width * 0.24f), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("$rank", fontSize = (width.value * 0.25f).sp, lineHeight = (width.value * 0.29f).sp, fontWeight = FontWeight.Bold, color = PodiumGold)
+            // 금테와 같은 빛깔로, 돌에 새긴 것처럼 아래에 밝은 선이 비쳐요.
+            Text("$rank", fontSize = (width.value * 0.31f).sp, lineHeight = (width.value * 0.35f).sp, fontWeight = FontWeight.Bold,
+                style = LocalTextStyle.current.copy(brush = PodiumGold, shadow = Shadow(Color.White.copy(alpha = 0.9f), Offset(0f, 3f), 1f)))
             content()
         }
     }
 }
 
-private val PodiumGold = Color(0xFF9A7327)
+private val PodiumGold = Brush.verticalGradient(listOf(Color(0xFFD2AC5C), Color(0xFFA67F35)))
+
+/** 시상대 위의 글자색. 검정 대신 그림에 맞춘 따뜻한 갈색이에요. */
+val PodiumInk = Color(0xFF574D3F)
+val PodiumInkSoft = Color(0xFF6E6454)
 
 private class Piece(val x: Float, val y: Float, val w: Float, val h: Float, val angle: Float, val color: Color)
 

@@ -80,7 +80,7 @@ fun HomeChallengeCard(onOpen: () -> Unit) {
         Row(horizontalArrangement = Arrangement.spacedBy((-12).dp)) {
             // 여럿이면 앞선 사람과 나만 보여줘요.
             (listOf(me) + (others.firstOrNull { it.userId in ahead } ?: others.firstOrNull())?.userId.let { listOfNotNull(it) }).forEach { id ->
-                PlayerAvatar(tints[id] ?: MyTint, 40.dp, crown = id in ahead)
+                PlayerAvatar(tints[id] ?: MyTint, 40.dp)
             }
         }
         Spacer(Modifier.width(12.dp))

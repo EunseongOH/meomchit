@@ -240,9 +240,9 @@
     <string name="forfeit_q">도전을 그만둘까요?</string>
     <string name="forfeit_body">그만두면 %1$s님이 이긴 것으로 끝나요. 되돌릴 수 없어요.</string>
     <string name="result_title">%1$s %2$d일 도전 끝</string>
-    <string name="result_win">내가 이겼어!</string>
-    <string name="result_lose">이번엔 %1$s님이 이겼어</string>
-    <string name="result_tie">비겼어!</string>
+    <string name="result_win">내가 이겼어요!</string>
+    <string name="result_lose">이번엔 %1$s님이 이겼어요</string>
+    <string name="result_tie">비겼어요!</string>
     <string name="result_bet_they">%1$s님이 %2$s 하기로 했어요</string>
     <string name="result_bet_me">내가 %1$s 하기로 했어요</string>
     <string name="result_bet_tie">비겨서 \"%1$s\"는 다음으로 미뤄요</string>

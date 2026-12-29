@@ -357,14 +357,14 @@ private fun SceneAction(content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxWidth().background(MumchitColors.White).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, content = content)
 }
 
-/** 결과 장면: 제목, 시상대. 이기거나 비기면 색종이가 날려요. */
+/** 결과 장면: 제목과 순위. 이기거나 비기면 색종이가 날려요. */
 @Composable
 private fun ResultScene(c: Challenge, myId: String, title: String, sub: String?, celebrate: Boolean) {
     Box {
         if (celebrate) Confetti(Modifier.matchParentSize())
         Column {
             SceneHeader(title, sub, big = true)
-            PodiumScene(c, myId)
+            StandingScene(c, myId)
         }
     }
 }
@@ -457,7 +457,7 @@ private fun GroupView(c: Challenge, myId: String, label: String, onBack: () -> U
                 "finished" -> ResultScene(c, myId, if (myRank == 1) stringResource(R.string.group_first) else stringResource(R.string.group_rank_result, myRank ?: accepted), null, celebrate = true)
                 "active" -> {
                     SceneHeader(stringResource(R.string.my_rank, myRank ?: accepted), pills = listOf(stringResource(R.string.days_left, c.daysLeft()), winRule(c)))
-                    PodiumScene(c, myId)
+                    StandingScene(c, myId)
                 }
                 else -> {
                     if (c.status == "sent") SceneHeader(stringResource(R.string.group_gathered, c.members.size, accepted), stringResource(R.string.group_wait_note))

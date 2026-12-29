@@ -240,7 +240,7 @@
     <string name="forfeit_q">チャレンジをやめますか？</string>
     <string name="forfeit_body">やめると%1$sさんの勝ちで終わります。元に戻すことはできません。</string>
     <string name="result_title">%1$s %2$d日間チャレンジの結果</string>
-    <string name="result_win">勝ったよ！</string>
+    <string name="result_win">勝ちました！</string>
     <string name="result_lose">今回は%1$sさんの勝ち</string>
     <string name="result_tie">引き分け！</string>
     <string name="result_bet_they">%1$sさんの約束：%2$s</string>
