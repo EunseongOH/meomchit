@@ -86,12 +86,12 @@ class StoreShotsTest {
     }
 
     /** 멈칫 화면은 다른 앱이 앞에 나오면 닫혀요. 에뮬레이터의 다른 앱이 끼어들면 처음부터 다시 찍어요. */
-    @Test fun intervention() {
+    private fun retry(name: String, screens: () -> Unit) {
         for (left in 2 downTo 0) {
             try {
-                return pauseScreens()
+                return screens()
             } catch (e: Throwable) {
-                shot("fail_$left")
+                shot("fail_${name}_$left")
                 if (left == 0) throw e
                 device.pressHome()
                 Thread.sleep(6_000)
@@ -99,43 +99,59 @@ class StoreShotsTest {
         }
     }
 
-    private fun pauseScreens() {
-        val pkg = "example.video"
+    private val pkg = "example.video"
+
+    private fun sampleApp(meditationSec: Int = 60) = runBlocking {
+        val db = MumchitDatabase.get(ctx)
         val day = EngineRuntime.get(ctx).todayKey()
-        runBlocking {
-            val db = MumchitDatabase.get(ctx)
-            db.attempts().deleteAll()
-            db.restrictedApps().deleteAll()
-            db.restrictedApps().upsert(RestrictedAppEntity(pkg = pkg, label = sample.app, rule = RestrictedAppEntity.RULE_EVERY,
-                escalate = false, packsOff = SentencePackId.entries.joinToString(",") { it.key }))
-            db.sentences().upsert(SentenceEntity("store", sample.line))
-            listOf("GAVE_UP", "PASSED", "GAVE_UP", "GAVE_UP", "PENDING").forEachIndexed { i, o ->
-                db.attempts().insert(AttemptEntity("store$i", pkg, System.currentTimeMillis() - (5 - i) * 60_000L, day, o))
-            }
+        db.attempts().deleteAll()
+        db.restrictedApps().deleteAll()
+        db.restrictedApps().upsert(RestrictedAppEntity(pkg = pkg, label = sample.app, rule = RestrictedAppEntity.RULE_EVERY, meditationSec = meditationSec,
+            escalate = false, packsOff = SentencePackId.entries.joinToString(",") { it.key }))
+        db.sentences().upsert(SentenceEntity("store", sample.line))
+        listOf("GAVE_UP", "PASSED", "GAVE_UP", "GAVE_UP", "PENDING").forEachIndexed { i, o ->
+            db.attempts().insert(AttemptEntity("store$i", pkg, System.currentTimeMillis() - (5 - i) * 60_000L, day, o))
         }
+    }
+
+    private fun openPause(method: Method) {
         Thread.sleep(2_000)
-        ctx.startActivity(InterventionActivity.intent(ctx, pkg, null, Method.TYPING, timeUp = false).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        ctx.startActivity(InterventionActivity.intent(ctx, pkg, null, method, timeUp = false).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         waitFor(R.string.give_up, 20_000)
-        shot("entry")
+    }
+
+    private fun openAnyway() {
         tap(R.string.open_anyway)
         tap(R.string.open_reason_next)
+    }
+
+    @Test fun intervention() = retry("typing") {
+        sampleApp()
+        openPause(Method.TYPING)
+        shot("entry")
+        openAnyway()
         waitFor(R.string.typing_done)
         shot("typing")
         // 한 글자씩 따라 쓰는 중인 모습
-        val target = sample.half
-        type(target, from = 1)
+        type(sample.half)
         shot("typing_half")
-        type(sample.line, from = target.length + 1)
-        tap(R.string.typing_done)
-        waitFor(R.string.time_select_title)
-        shot("time")
-        // 다른 시도로 부르면 같은 화면이 처음부터 다시 시작해요.
-        ctx.startActivity(InterventionActivity.intent(ctx, pkg, "store-meditation", Method.MEDITATION, timeUp = false).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        waitFor(R.string.give_up, 20_000)
-        tap(R.string.open_anyway)
-        tap(R.string.open_reason_next)
+        device.pressHome()
+    }
+
+    /** 1분 명상과 쓸 시간 고르기. 쓸 시간은 명상을 1초로 줄여서 끝낸 뒤에 찍어요. */
+    @Test fun meditationAndTime() = retry("meditation") {
+        sampleApp()
+        openPause(Method.MEDITATION)
+        openAnyway()
         waitFor(R.string.meditation_title)
         shot("meditation")
+        device.pressHome()
+        sampleApp(meditationSec = 1)
+        openPause(Method.MEDITATION)
+        openAnyway()
+        tap(R.string.meditation_done)
+        waitFor(R.string.time_select_title)
+        shot("time")
         device.pressHome()
     }
 
@@ -147,15 +163,16 @@ class StoreShotsTest {
     private fun waitFor(text: Int, timeout: Long = 10_000) =
         assertTrue(texts.getString(text), device.wait(Until.hasObject(By.text(texts.getString(text))), timeout))
 
-    /** [text]를 [from]번째 글자부터 한 글자씩 써요. 화면에 나오기 전에 다음 글자를 넣으면 앱이 붙여넣기로 보고 받지 않아요. */
-    private fun type(text: String, from: Int) {
-        for (i in from..text.length) {
+    /** [text]를 한 글자씩 써요. 화면에 나오기 전에 다음 글자를 넣으면 앱이 붙여넣기로 보고 받지 않아요. */
+    private fun type(text: String) {
+        for (i in 1..text.length) {
             val typed = text.take(i)
             val shown = (1..3).any {
                 runCatching { device.findObject(By.clazz("android.widget.EditText")).text = typed }
                 device.wait(Until.hasObject(By.clazz("android.widget.EditText").text(typed)), 2_000) == true
             }
-            assertTrue("'$typed'까지 쓰지 못했어요", shown)
+            if (!shown) throw AssertionError("'$typed'까지 쓰지 못했어요\n" + java.io.ByteArrayOutputStream().also { device.dumpWindowHierarchy(it) }.toString()
+                .lines().filter { "EditText" in it || Regex("text=\"[^\"]").containsMatchIn(it) }.joinToString("\n") { it.trim().take(300) }.take(4_000))
         }
     }
 
