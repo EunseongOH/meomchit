@@ -96,15 +96,21 @@ enum class SceneSky(val top: Color, val bottom: Color) {
 /** 상태 표시줄 뒤의 색. 하늘 장면이 화면 맨 위까지 이어져 보이게 MumchitTheme가 칠해요. */
 internal val LocalStatusBarColor = staticCompositionLocalOf<MutableState<Color>> { mutableStateOf(MumchitColors.White) }
 
+/** 상태 표시줄 자리의 색. 화면 맨 위 바탕과 같은 색을 주면 끊기지 않고 이어져요. */
+@Composable
+fun StatusBarColor(color: Color) {
+    val bar = LocalStatusBarColor.current
+    DisposableEffect(color, bar) {
+        bar.value = color
+        // 다음 화면이 먼저 색을 바꿨으면 되돌리지 않아요.
+        onDispose { if (bar.value == color) bar.value = MumchitColors.White }
+    }
+}
+
 /** 화면 전체의 하늘 바탕. 아래에 흰 종이([SceneSheet])가 없는 화면은 [fade]로 흰 바탕까지 자연스럽게 이어요. */
 @Composable
 fun Modifier.sceneSky(sky: SceneSky, fade: Boolean = false): Modifier {
-    val bar = LocalStatusBarColor.current
-    DisposableEffect(sky, bar) {
-        bar.value = sky.top
-        // 다음 화면이 먼저 색을 바꿨으면 되돌리지 않아요.
-        onDispose { if (bar.value == sky.top) bar.value = MumchitColors.White }
-    }
+    StatusBarColor(sky.top)
     return drawBehind {
         val end = minOf(520.dp.toPx(), size.height)
         val brush = if (fade) Brush.verticalGradient(0f to sky.top, 0.8f to sky.bottom, 1f to MumchitColors.White, endY = end) else Brush.verticalGradient(listOf(sky.top, sky.bottom), endY = end)

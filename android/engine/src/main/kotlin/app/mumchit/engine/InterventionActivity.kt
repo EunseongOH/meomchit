@@ -55,6 +55,7 @@ import app.mumchit.core.design.Mascot
 import app.mumchit.core.design.Mood
 import app.mumchit.core.design.MumchitColors
 import app.mumchit.core.design.MumchitTheme
+import app.mumchit.core.design.StatusBarColor
 import app.mumchit.core.design.SelectMode
 import app.mumchit.core.design.UiBubble
 import app.mumchit.core.design.UiButton
@@ -280,6 +281,7 @@ private fun InterventionFlow(
     val giveUp = { onGiveUp(); step = Step.SUCCESS }
 
     val onSky = step == Step.ENTRY || step == Step.SUCCESS || (step == Step.TASK && method == Method.MEDITATION)
+    StatusBarColor(if (onSky) MumchitColors.GradientTop else MumchitColors.White)
     Column(
         Modifier.fillMaxSize().background(if (onSky) sky else Brush.verticalGradient(listOf(MumchitColors.White, MumchitColors.White)))
             .verticalScroll(rememberScrollState()).padding(24.dp),
