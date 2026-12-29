@@ -11,12 +11,14 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -45,6 +47,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import app.mumchit.core.account.Challenge
 import app.mumchit.core.account.Member
 import app.mumchit.core.account.Standing
@@ -52,27 +55,29 @@ import app.mumchit.core.account.byGoal
 import app.mumchit.core.account.lead
 import app.mumchit.core.account.points
 import app.mumchit.core.account.standings
+import app.mumchit.core.design.BackCloud
 import app.mumchit.core.design.Cloud
+import app.mumchit.core.design.CloudShimi
 import app.mumchit.core.design.Gap
-import app.mumchit.core.design.GiftBox
 import app.mumchit.core.design.MIcon
 import app.mumchit.core.design.Mood
 import app.mumchit.core.design.MumchitColors
 import app.mumchit.core.design.MumchitType
 import app.mumchit.core.design.MyTint
 import app.mumchit.core.design.PlayerAvatar
-import app.mumchit.core.design.PlayerShimi
 import app.mumchit.core.design.PlayerTint
 import app.mumchit.core.design.PodiumBlock
+import app.mumchit.core.design.PodiumShimiRatio
+import app.mumchit.core.design.Pose
 import app.mumchit.core.design.ScenePill
 import app.mumchit.core.design.SceneSky
 import app.mumchit.core.design.UiIcon
 import app.mumchit.core.design.floating
 import app.mumchit.core.design.playerTints
 import app.mumchit.core.design.rememberEntrance
+import kotlin.time.Clock
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.plus
-import kotlin.time.Clock
 
 // 도전 화면의 하늘 장면과 점수판. 화면(ChallengeScreens, FriendsScreens)이 가져다 써요.
 
@@ -112,8 +117,11 @@ private fun Stage(height: Dp, modifier: Modifier = Modifier, content: @Composabl
 
 @Composable
 private fun BackClouds() {
-    Cloud(150.dp, Modifier.offset(x = (-180).dp, y = 84.dp).alpha(0.55f).floating(3))
-    Cloud(130.dp, Modifier.offset(x = 176.dp, y = 6.dp).alpha(0.55f).floating(5))
+    // 화면 너비와 상관없이 양 끝에 붙어요.
+    Box(Modifier.fillMaxSize()) {
+        Cloud(BackCloud.LEFT, 128.dp, Modifier.align(Alignment.TopStart).offset(y = 64.dp).alpha(0.8f))
+        Cloud(BackCloud.RIGHT, 118.dp, Modifier.align(Alignment.TopEnd).offset(y = 4.dp).alpha(0.8f))
+    }
 }
 
 /** 장면 위의 제목과 짧은 안내 */
@@ -140,26 +148,23 @@ internal fun DuelScene(c: Challenge, myId: String, scores: Boolean) {
 
     @Composable
     fun BoxScope.Player(dx: Dp, m: Member?, name: String, ahead: Int, phase: Int) {
-        val even = 176f
-        val y = when { ahead > 0 -> 148f; ahead < 0 -> 204f; else -> even }
-        Box(Modifier.offset(x = dx).width(156.dp).height(316.dp).graphicsLayer { translationY = (even + (y - even) * entrance).dp.toPx() - 146.dp.toPx() }.floating(phase)) {
-            Cloud(156.dp, Modifier.offset(y = 146.dp))
-            PlayerShimi(if (ahead > 0) Mood.CHEER2 else if (scores) Mood.CALM else Mood.CHEER, 116.dp,
-                Modifier.align(Alignment.TopCenter).offset(y = 24.dp), crown = ahead > 0, faded = m == null || m.accept == "pending")
+        val y = when { ahead > 0 -> 0f; ahead < 0 -> 46f; else -> 20f }
+        Box(Modifier.offset(x = dx).width(176.dp).height(330.dp).graphicsLayer { translationY = (20f + (y - 20f) * entrance).dp.toPx() }.floating(phase)) {
+            CloudShimi(if (ahead > 0) Pose.WIN else if (scores && ahead < 0) Pose.CALM else Pose.HAPPY, 176.dp, right = dx > 0.dp, faded = m == null || m.accept == "pending")
             Column(
-                Modifier.align(Alignment.TopCenter).offset(y = 192.dp).width(112.dp).shadow(6.dp, RoundedCornerShape(14.dp), ambientColor = Color(0x33005078), spotColor = Color(0x33005078))
-                    .background(MumchitColors.White, RoundedCornerShape(14.dp)).padding(horizontal = 8.dp, vertical = 8.dp),
+                Modifier.align(Alignment.TopCenter).offset(y = 214.dp).width(108.dp).shadow(6.dp, RoundedCornerShape(14.dp), ambientColor = Color(0x33005078), spotColor = Color(0x33005078))
+                    .background(MumchitColors.White, RoundedCornerShape(14.dp)).padding(horizontal = 8.dp, vertical = 7.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(name, fontSize = MumchitType.Caption1, fontWeight = FontWeight.Medium, color = MumchitColors.FgSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(name, fontSize = MumchitType.Caption1, lineHeight = 17.sp, fontWeight = FontWeight.Medium, color = MumchitColors.FgSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (scores) Text(score(c, m), fontSize = MumchitType.Title1, lineHeight = 28.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             }
         }
     }
-    Stage(316.dp) {
+    Stage(if (scores) 336.dp else 290.dp) {
         BackClouds()
-        Player((-92).dp, me, stringResource(R.string.me), lead, 0)
-        Player(92.dp, other, other?.nickname?.ifBlank { null } ?: "?", -lead, 2)
+        Player((-90).dp, me, stringResource(R.string.me), lead, 0)
+        Player(90.dp, other, other?.nickname?.ifBlank { null } ?: "?", -lead, 2)
     }
 }
 
@@ -172,23 +177,22 @@ internal fun PodiumScene(c: Challenge, myId: String) {
     // 아무도 앞서지 않았으면(첫날 모두 0번) 왕관을 씌우지 않아요. 비긴 결과는 둘 다 씌워요.
     val crowns = c.status == "finished" || all.any { it.rank != 1 }
     val entrance by rememberEntrance()
-    Stage(if (duel) 336.dp else 322.dp) {
+    val w = if (duel) 142f else 116f
+    val tall = if (duel) 160f else 172f
+    val stage = tall + w * PodiumShimiRatio
+    Stage(stage.dp) {
         BackClouds()
         shown.forEachIndexed { i, s ->
             val first = s.rank == 1
-            val w = if (duel) (if (first) 146f else 130f) else if (first) 116f else 108f
-            val h = if (duel) (if (first) 180f else 136f) else listOf(192f, 154f, 128f)[(s.rank - 1).coerceIn(0, 2)]
-            val stage = if (duel) 336f else 322f
-            val dx = if (duel) (if (i == 0) -76 else 76) else (i - 1) * 113
-            val figure = w * 0.96f
-            Box(Modifier.offset(x = dx.dp).width(w.dp).height((stage + 24).dp).graphicsLayer { translationY = (1f - entrance) * h.dp.toPx() }) {
-                // 살짝 튀어 올라도 아래가 비지 않게 24만큼 더 길어요.
-                PodiumBlock(s.rank, w.dp, (h + 24).dp, Modifier.align(Alignment.BottomCenter)) {
-                    Text(name(s.member, myId), fontSize = MumchitType.Caption1, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(score(c, s.member), fontSize = MumchitType.Title2, lineHeight = 26.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                }
-                PlayerShimi(if (first && crowns) Mood.CHEER2 else if (c.status == "finished") Mood.CHEER else Mood.CALM, figure.dp,
-                    Modifier.align(Alignment.TopCenter).offset(y = (stage - h + w * 0.16f - figure * 1.27f).dp), crown = first && crowns, faded = s.member.forfeited)
+            val h = if (duel) (if (first) tall else 124f) else listOf(tall, 140f, 114f)[(s.rank - 1).coerceIn(0, 2)]
+            val dx = if (duel) (if (i == 0) -73 else 73) else (i - 1) * 115
+            val pose = when { first && crowns -> Pose.WIN; c.status == "finished" || s.rank == 2 -> Pose.HAPPY; else -> Pose.CALM }
+            // 살짝 튀어 올라도 아래가 비지 않게 칸이 24만큼 더 길어요.
+            PodiumBlock(s.rank, pose, w.dp, (h + 24).dp,
+                Modifier.zIndex(if (first) 1f else 0f).wrapContentHeight(Alignment.Top, unbounded = true).offset(x = dx.dp, y = (tall - h).dp).graphicsLayer { translationY = (1f - entrance) * h.dp.toPx() },
+                faded = s.member.forfeited) {
+                Text(name(s.member, myId), fontSize = MumchitType.Caption1, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(score(c, s.member), fontSize = MumchitType.Title2, lineHeight = 26.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             }
         }
     }
@@ -256,8 +260,6 @@ private fun DayCell(value: Int?, won: Boolean, color: Color) {
 @Composable
 internal fun BetCard(text: String, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MumchitColors.SelectedBg).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        GiftBox(44.dp)
-        Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(stringResource(R.string.bet), fontSize = MumchitType.Caption1, color = MumchitColors.FgSecondary)
             Text(text, fontSize = MumchitType.Body1, fontWeight = FontWeight.Bold)
@@ -311,10 +313,10 @@ fun ChallengeCard(c: Challenge, myId: String, onClick: () -> Unit, modifier: Mod
         }
         if (c.kind == "group" || other == null || me == null) GroupCardBody(c, myId) else {
             val lead = if (started) c.lead(me, other) else 0
-            Stage(136.dp) {
+            Stage(166.dp) {
                 CardPlayer((-112).dp, stringResource(R.string.me), lead)
                 CardPlayer(112.dp, other.nickname, -lead)
-                Column(Modifier.width(120.dp).offset(y = 34.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.width(120.dp).offset(y = 52.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(if (started) "${c.points(me)} : ${c.points(other)}" else "VS", fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     Text(if (started) winRule(c) else stringResource(R.string.home_ch_waiting), fontSize = MumchitType.Caption2, lineHeight = 16.sp, color = MumchitColors.FgSecondary, textAlign = TextAlign.Center)
                 }
@@ -332,11 +334,10 @@ fun ChallengeCard(c: Challenge, myId: String, onClick: () -> Unit, modifier: Mod
 
 @Composable
 private fun CardPlayer(dx: Dp, name: String, ahead: Int) {
-    val y = if (ahead > 0) 0.dp else if (ahead < 0) 22.dp else 12.dp
-    Box(Modifier.offset(x = dx, y = y).size(116.dp, 114.dp)) {
-        Cloud(116.dp, Modifier.offset(y = 70.dp))
-        PlayerShimi(if (ahead < 0) Mood.CALM else Mood.CHEER2, 68.dp, Modifier.align(Alignment.TopCenter), crown = ahead > 0)
-        Text(name, Modifier.align(Alignment.TopCenter).offset(y = 90.dp).width(92.dp), fontSize = MumchitType.Caption1, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    val y = if (ahead > 0) 0.dp else if (ahead < 0) 14.dp else 7.dp
+    Box(Modifier.offset(x = dx, y = y).size(112.dp, 151.dp)) {
+        CloudShimi(if (ahead > 0) Pose.WIN else if (ahead < 0) Pose.CALM else Pose.HAPPY, 112.dp, right = dx > 0.dp)
+        Text(name, Modifier.align(Alignment.TopCenter).offset(y = 119.dp).width(84.dp), fontSize = MumchitType.Caption1, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -364,17 +365,17 @@ internal fun LobbyScene(c: Challenge, myId: String, onAdd: (() -> Unit)? = null)
     val slots: List<Member?> = people.take(6) + (if (onAdd != null && people.size < 6) listOf(null) else emptyList())
     val rows = if (slots.size <= 3) listOf(slots) else slots.chunked((slots.size + 1) / 2)
     val more = stringResource(R.string.gather_more)
-    Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
         rows.forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)) {
-                row.forEach { m ->
+                row.forEachIndexed { i, m ->
                     Column(Modifier.weight(1f, fill = false).width(114.dp).then(
                         if (m == null && onAdd != null) Modifier.clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button, onClickLabel = more, onClick = onAdd).semantics { contentDescription = more } else Modifier),
                         horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(Modifier.size(108.dp, 128.dp), contentAlignment = Alignment.TopCenter) {
-                            Cloud(108.dp, Modifier.offset(y = 86.dp).alpha(if (m == null) 0.6f else 1f))
-                            if (m != null) PlayerShimi(if (m.accept == "accepted") Mood.CHEER else Mood.CALM, 82.dp, faded = m.accept != "accepted")
-                            else Box(Modifier.offset(y = 42.dp).size(44.dp).background(MumchitColors.White, CircleShape), contentAlignment = Alignment.Center) { UiIcon(MIcon.Plus, MumchitColors.SkyCardText) }
+                        Box(Modifier.size(108.dp, 146.dp), contentAlignment = Alignment.BottomCenter) {
+                            if (m == null) Cloud(BackCloud.SMALL, 100.dp)
+                            if (m != null) CloudShimi(if (m.accept == "accepted") Pose.HAPPY else Pose.CALM, 108.dp, right = i > 0 && i == row.lastIndex, faded = m.accept != "accepted")
+                            else Box(Modifier.offset(y = (-34).dp).size(44.dp).background(MumchitColors.White, CircleShape), contentAlignment = Alignment.Center) { UiIcon(MIcon.Plus, MumchitColors.SkyCardText) }
                         }
                         Text(if (m == null) stringResource(R.string.room_invite) else name(m, myId).ifBlank { "?" }, fontSize = MumchitType.Caption1, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             color = if (m == null) MumchitColors.SkyCardText else MumchitColors.Fg)
@@ -388,19 +389,10 @@ internal fun LobbyScene(c: Challenge, myId: String, onAdd: (() -> Unit)? = null)
 /** 처음 보는 사람에게 같이 줄이기가 무엇인지 보여주는 장면. 누가 덜 여는지 겨루는 모습이에요. */
 @Composable
 internal fun WelcomeScene(modifier: Modifier = Modifier) {
-    Stage(214.dp, modifier.clearAndSetSemantics { }) {
+    Stage(224.dp, modifier.clearAndSetSemantics { }) {
         BackClouds()
-        Box(Modifier.offset(x = (-108).dp, y = 72.dp).size(120.dp, 140.dp).floating(2)) {
-            Cloud(120.dp, Modifier.offset(y = 90.dp))
-            PlayerShimi(Mood.CHEER, 84.dp, Modifier.align(Alignment.TopCenter))
-        }
-        Box(Modifier.offset(x = 108.dp, y = 60.dp).size(120.dp, 140.dp).floating(4)) {
-            Cloud(120.dp, Modifier.offset(y = 90.dp))
-            PlayerShimi(Mood.CHEER, 84.dp, Modifier.align(Alignment.TopCenter))
-        }
-        Box(Modifier.size(150.dp, 200.dp).floating(0)) {
-            Cloud(150.dp, Modifier.offset(y = 126.dp))
-            PlayerShimi(Mood.CHEER2, 116.dp, Modifier.align(Alignment.TopCenter), crown = true)
-        }
+        CloudShimi(Pose.HAPPY, 122.dp, Modifier.offset(x = (-116).dp, y = 54.dp).floating(2))
+        CloudShimi(Pose.HAPPY, 122.dp, Modifier.offset(x = 116.dp, y = 42.dp).floating(4), right = true)
+        CloudShimi(Pose.WIN, 160.dp, Modifier.floating(0))
     }
 }

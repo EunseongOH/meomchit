@@ -1,5 +1,6 @@
 package app.mumchit.core.design
 
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -38,15 +39,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -55,7 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.random.Random
 
-// 같이 줄이기의 하늘 장면. 구름, 시상대, 왕관, 선물은 쉼이와 같은 질감의 그림이에요.
+// 같이 줄이기의 하늘 장면. 그림은 docs/brand/scene의 두 장에서 오려 냈어요.
 
 /** 한 사람의 색. 얼굴 뒤의 연한 바탕과 이긴 날 칸에만 써요. 쉼이 몸에는 색을 입히지 않아요. */
 data class PlayerTint(val soft: Color, val strong: Color)
@@ -86,7 +86,7 @@ fun playerTints(ids: List<String>, myId: String): Map<String, PlayerTint> {
 fun playerTint(id: String): PlayerTint = playerTints(listOf(id), "").getValue(id)
 
 enum class SceneSky(val top: Color, val bottom: Color) {
-    DAY(Color(0xFF8FDDF9), Color(0xFFEAFAFF)),
+    DAY(Color(0xFF8FD6F4), Color(0xFFEAFAFF)),
     /** 진 결과. 어둡거나 슬프지 않게, 하루가 저문 정도의 색이에요. */
     DUSK(Color(0xFFC9C6F7), Color(0xFFF6F4FF)),
 }
@@ -138,14 +138,12 @@ fun Modifier.floating(phase: Int = 0): Modifier {
     return graphicsLayer { translationY = move.value * 4.dp.toPx() }
 }
 
-@Composable
-fun Cloud(width: Dp, modifier: Modifier = Modifier) {
-    Image(painterResource(R.drawable.scene_cloud), null, modifier.width(width), contentScale = ContentScale.FillWidth)
-}
+/** 뒤에 흐리게 깔리는 구름. 왼쪽 것은 왼쪽 끝에, 오른쪽 것은 오른쪽 끝에 붙여야 잘린 면이 안 보여요. */
+enum class BackCloud(@param:DrawableRes internal val res: Int) { LEFT(R.drawable.scene_cloud_left), RIGHT(R.drawable.scene_cloud_right), SMALL(R.drawable.scene_cloud_small) }
 
 @Composable
-fun GiftBox(width: Dp, modifier: Modifier = Modifier) {
-    Image(painterResource(R.drawable.scene_gift), null, modifier.width(width), contentScale = ContentScale.FillWidth)
+fun Cloud(cloud: BackCloud, width: Dp, modifier: Modifier = Modifier) {
+    Image(painterResource(cloud.res), null, modifier.width(width), contentScale = ContentScale.FillWidth)
 }
 
 @Composable
@@ -153,14 +151,23 @@ fun CrownIcon(width: Dp, modifier: Modifier = Modifier) {
     Image(painterResource(R.drawable.scene_crown), null, modifier.width(width), contentScale = ContentScale.FillWidth)
 }
 
-/** 장면 속 쉼이. 높이는 너비의 1.27배(왕관 자리 포함)이고, 꼬리 끝이 아래에 닿아요. */
+/** 장면 속 쉼이의 표정. WIN은 왕관을 쓰고 있어요. */
+enum class Pose { WIN, HAPPY, CALM }
+
+/** 구름을 탄 쉼이. 높이는 너비의 [CloudShimiRatio]배이고 구름이 아래에 닿아요. [right]는 오른쪽 자리로, 왼쪽을 바라봐요. */
 @Composable
-fun PlayerShimi(mood: Mood, width: Dp, modifier: Modifier = Modifier, crown: Boolean = false, faded: Boolean = false) {
-    Box(modifier.size(width, width * 1.27f).alpha(if (faded) 0.45f else 1f)) {
-        Image(painterResource(mood.res), null, Modifier.align(Alignment.BottomCenter).offset(y = width * 0.03f).size(width))
-        if (crown) CrownIcon(width * 0.42f, Modifier.offset(x = width * 0.21f, y = width * 0.03f).graphicsLayer { rotationZ = -8f })
+fun CloudShimi(pose: Pose, width: Dp, modifier: Modifier = Modifier, right: Boolean = false, faded: Boolean = false) {
+    val res = when (pose) {
+        Pose.WIN -> if (right) R.drawable.scene_win_r else R.drawable.scene_win_l
+        Pose.HAPPY -> if (right) R.drawable.scene_cheer_r else R.drawable.scene_cheer_l
+        Pose.CALM -> if (right) R.drawable.scene_calm_r else R.drawable.scene_calm_l
+    }
+    Box(modifier.size(width, width * CloudShimiRatio).alpha(if (faded) 0.45f else 1f), contentAlignment = Alignment.BottomCenter) {
+        Image(painterResource(res), null, Modifier.width(width), contentScale = ContentScale.FillWidth)
     }
 }
+
+const val CloudShimiRatio = 1.345f
 
 /** 둥근 바탕 안의 쉼이 얼굴. 사람 목록에 써요. */
 @Composable
@@ -173,31 +180,37 @@ fun PlayerAvatar(tint: PlayerTint, size: Dp = 44.dp, mood: Mood = Mood.CHEER, cr
     }
 }
 
-private val PodiumColors = listOf(Color(0xFFFFD65C), Color(0xFF9EE5FB), Color(0xFFFFC3CC))
+/** 시상대 한 칸 위에 선 쉼이의 높이(왕관 포함). 칸 너비의 배수예요. */
+const val PodiumShimiRatio = 1.3f
 
-/** 시상대 한 칸. 아래는 [SceneSheet]에 가려져요. */
+/** 시상대 한 칸과 그 위에 선 쉼이. 칸의 아래는 [SceneSheet]에 가려져요. 전체 높이는 [height] + [width] * [PodiumShimiRatio]예요. */
 @Composable
-fun PodiumBlock(rank: Int, width: Dp, height: Dp, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Box(modifier.size(width, height)) {
-        Image(painterResource(R.drawable.scene_podium), null, Modifier.size(width, height), alignment = Alignment.TopCenter, contentScale = ContentScale.Crop,
-            colorFilter = ColorFilter.tint(PodiumColors[(rank - 1).coerceIn(0, 2)], BlendMode.Modulate))
-        Column(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = width * 0.23f), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("$rank", fontSize = (width.value * 0.27f).sp, lineHeight = (width.value * 0.31f).sp, fontWeight = FontWeight.Bold, color = MumchitColors.White)
+fun PodiumBlock(rank: Int, pose: Pose, width: Dp, height: Dp, modifier: Modifier = Modifier, faded: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+    val figure = when (pose) { Pose.WIN -> R.drawable.scene_stand_win; Pose.HAPPY -> R.drawable.scene_stand_smile; Pose.CALM -> R.drawable.scene_stand_calm }
+    Box(modifier.size(width, height + width * PodiumShimiRatio)) {
+        val top = width * PodiumShimiRatio
+        Image(painterResource(R.drawable.scene_podium), null, Modifier.offset(y = top).size(width, height), alignment = Alignment.TopCenter, contentScale = ContentScale.Crop)
+        // 칸 그림의 그림자가 쉼이 발밑에 오는 자리예요.
+        Image(painterResource(figure), null, Modifier.offset(x = width * 0.06f, y = top - width * 1.312f).width(width * 0.898f).alpha(if (faded) 0.45f else 1f), contentScale = ContentScale.FillWidth)
+        Column(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = top + width * 0.24f), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("$rank", fontSize = (width.value * 0.25f).sp, lineHeight = (width.value * 0.29f).sp, fontWeight = FontWeight.Bold, color = PodiumGold)
             content()
         }
     }
 }
 
+private val PodiumGold = Color(0xFF9A7327)
+
 private class Piece(val x: Float, val y: Float, val w: Float, val h: Float, val angle: Float, val color: Color)
 
-private val ConfettiColors = listOf(Color(0xFF4FD6F8), Color(0xFFFFD65C), Color(0xFFFFA9B8), Color(0xFF9BE3BC), Color(0xFFB9A9FF), Color.White)
+private val ConfettiColors = listOf(Color(0xFFD9B45A), Color(0xFFF2B8CE), Color(0xFF9BD9D0), Color(0xFFFFFFFF), Color(0xFFE6C878))
 
 /** 이겼을 때 한 번 흩날리고 그 자리에 머무는 색종이. 가운데 제목은 가리지 않아요. */
 @Composable
 fun Confetti(modifier: Modifier = Modifier) {
     val pieces = remember {
         val r = Random(7)
-        List(64) { Piece(r.nextFloat(), r.nextFloat(), 6f + r.nextInt(5), 6f + r.nextInt(7), r.nextFloat() * 180f, ConfettiColors[it % ConfettiColors.size]) }
+        List(40) { Piece(r.nextFloat(), r.nextFloat(), 9f + r.nextInt(5), 5f + r.nextInt(3), r.nextFloat() * 180f, ConfettiColors[it % ConfettiColors.size]) }
             .filterNot { it.y < 0.24f && it.x in 0.16f..0.84f }
     }
     var shown by remember { mutableStateOf(false) }
@@ -208,7 +221,16 @@ fun Confetti(modifier: Modifier = Modifier) {
             val at = Offset(p.x * size.width, (p.y - (1f - fall) * 1.1f) * size.height)
             if (at.y < 0f) return@forEach
             rotate(p.angle + (1f - fall) * 540f, at) {
-                drawRoundRect(p.color, Offset(at.x - p.w.dp.toPx() / 2, at.y - p.h.dp.toPx() / 2), Size(p.w.dp.toPx(), p.h.dp.toPx()), CornerRadius(2.dp.toPx()))
+// 살짝 휜 리본 조각. 가운데가 빛을 받아 밝아요.
+                val w = p.w.dp.toPx(); val h = p.h.dp.toPx(); val bend = h * 0.45f
+                val ribbon = Path().apply {
+                    moveTo(at.x - w / 2, at.y - h / 2)
+                    quadraticTo(at.x, at.y - h / 2 + bend, at.x + w / 2, at.y - h / 2)
+                    lineTo(at.x + w / 2, at.y + h / 2)
+                    quadraticTo(at.x, at.y + h / 2 + bend, at.x - w / 2, at.y + h / 2)
+                    close()
+                }
+                drawPath(ribbon, Brush.linearGradient(listOf(p.color, lerp(p.color, Color.White, 0.65f), p.color), Offset(at.x - w / 2, at.y), Offset(at.x + w / 2, at.y)))
             }
         }
     }
