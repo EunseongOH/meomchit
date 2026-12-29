@@ -66,4 +66,14 @@
     <string name="pack_world">海外の名作</string>
     <string name="pack_english">英語の名作</string>
     <string name="pack_japanese">日本の名作</string>
+    <string name="duration_m">%1$d分</string>
+    <string name="duration_h">%1$d時間</string>
+    <string name="duration_hm">%1$d時間%2$d分</string>
+    <string name="pass_toast_time_title">%1$s 今日%2$s</string>
+    <string name="pass_toast_time_left">あと%1$sはそのまま使えるよ</string>
+    <string name="pass_toast_time_soon">あと%1$sしたら声をかけるね</string>
+    <string name="limit_up_bubble">今日の%1$s、使いきったよ</string>
+    <string name="limit_spent_bubble">今日の%1$sはもう使ったよ</string>
+    <string name="limit_used_today">今日は%1$s使いました</string>
+    <string name="time_up_body">ひと呼吸おいて、まだ使いたいか考えてみましょう。</string>
 </resources>

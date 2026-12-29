@@ -3,6 +3,7 @@ package app.mumchit.feature.home
 import app.mumchit.core.data.AttemptEntity
 import app.mumchit.core.data.RestrictedAppEntity
 import app.mumchit.core.data.SnoozeEntity
+import app.mumchit.core.data.UsageDayEntity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -29,6 +30,15 @@ class HomeModelTest {
     @Test fun `그냥 열기 남은 횟수`() {
         val rows = HomeModel.rows(listOf(insta), listOf(a("insta", "FREE_OPEN"), a("insta", "FREE_OPEN")))
         assertEquals(1, rows.single().freeLeft)
+    }
+
+    @Test fun `시간 규칙은 남은 시간을 보여줘요`() {
+        val time = insta.copy(rule = RestrictedAppEntity.RULE_TIME, timeMin = 30)
+        fun row(ms: Long) = HomeModel.rows(listOf(time), emptyList(), listOf(UsageDayEntity("insta", "2026-12-19", ms), UsageDayEntity("x", "2026-12-19", 9_000_000))).single()
+        assertEquals(12, row(18 * 60_000L).timeLeft)
+        assertEquals(0, row(29 * 60_000L + 30_000).timeLeft)
+        assertEquals(null, row(0).freeLeft)
+        assertEquals(null, HomeModel.rows(listOf(insta), emptyList()).single().timeLeft)
     }
 
     @Test fun `오늘 하루 쉬기는 다음 하루 시작까지`() {

@@ -40,6 +40,18 @@ private fun Count(label: String, n: Int, color: Color, modifier: Modifier) {
     }
 }
 
+/** 앱별 기록에서 세 칸 아래에 보여주는 사용 시간 */
+@Composable
+internal fun TimeUsed(value: String, modifier: Modifier = Modifier) {
+    Row(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MumchitColors.Gray50).padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(R.string.history_time), Modifier.weight(1f), fontSize = MumchitType.Body2, color = MumchitColors.FgSecondary)
+        Text(value, fontSize = MumchitType.Body2, fontWeight = FontWeight.Bold, color = MumchitColors.Fg, maxLines = 1)
+    }
+}
+
 /** 앱 줄 오른쪽의 "열림 25번". 어느 화면에서나 열림만 보여줘요. */
 @Composable
 internal fun OpenedCount(n: Int) {

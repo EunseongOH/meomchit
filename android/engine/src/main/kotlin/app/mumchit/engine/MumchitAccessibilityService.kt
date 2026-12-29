@@ -12,6 +12,7 @@ import android.os.PowerManager
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
 import androidx.core.content.ContextCompat
+import app.mumchit.core.data.TimeLimit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -32,7 +33,10 @@ class MumchitAccessibilityService : AccessibilityService() {
 
     private val screen = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            if (intent.action == Intent.ACTION_SCREEN_OFF) return tracker.onScreenOff()
+            if (intent.action == Intent.ACTION_SCREEN_OFF) {
+                tracker.onScreenOff()
+                return syncUsage()
+            }
             keyboards = readKeyboards() // 그사이 새 키보드를 설치했을 수 있어요
             judgeSkippedLater()
         }
@@ -46,6 +50,10 @@ class MumchitAccessibilityService : AccessibilityService() {
 
     /** 쉬는 시간이나 허락받은 시간이 끝났는지 보는 예약을 지울 때 쓰는 표시 */
     private val basisCheck = Any()
+    private val meter = UsageMeter()
+    private val usageTick = Runnable { tickUsage() }
+    /** 남은 시간을 미리 알려 준 날. 앱마다 하루에 한 번만 알려요. */
+    private val warnedOn = HashMap<String, String>()
 
     private val passToast by lazy { PassToast(this) }
 
@@ -77,6 +85,8 @@ class MumchitAccessibilityService : AccessibilityService() {
 
     override fun onDestroy() {
         instance = null
+        main.removeCallbacks(usageTick)
+        meter.switchTo(null, SystemClock.elapsedRealtime())?.let(::saveUsage)
         main.removeCallbacksAndMessages(showCheck)
         main.removeCallbacksAndMessages(basisCheck)
         main.removeCallbacks(judgeSkipped)
@@ -98,6 +108,10 @@ class MumchitAccessibilityService : AccessibilityService() {
     private fun handle(event: AccessibilityEvent) {
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
+        if (coversApp(pkg, event.className)) {
+            tracker.onAway()
+            return syncUsage()
+        }
         if (pkg == packageName || pkg in ignored || pkg in keyboards) return
         if (!usable()) {
             skipped = pkg
@@ -106,6 +120,10 @@ class MumchitAccessibilityService : AccessibilityService() {
         skipped = null
         onForeground(pkg)
     }
+
+    /** 판정하지 않지만 쓰던 앱을 가리는 화면. 알림 창과 쉼이 알림은 앱 위에 잠시 겹칠 뿐이라 빼요. */
+    private fun coversApp(pkg: String, className: CharSequence?) =
+        pkg == SETTINGS || pkg == packageName && className?.endsWith("Activity") == true
 
     /**
      * 화면이 켜져 있고 잠겨 있지 않은지. 꺼지거나 잠긴 동안에는 멈칫 화면이 뜨자마자 사라지고,
@@ -134,6 +152,7 @@ class MumchitAccessibilityService : AccessibilityService() {
             ForegroundTracker.Action.RECHECK -> judge(pkg, recheck = true)
             ForegroundTracker.Action.TIME_UP -> showTimeUp(pkg)
         }
+        syncUsage()
     }
 
     private fun judge(pkg: String, recheck: Boolean = false) {
@@ -148,6 +167,8 @@ class MumchitAccessibilityService : AccessibilityService() {
                         scheduleBasisCheck(pkg) // 그사이 끝나는 시각이 바뀌었을 수 있어요
                         return@withContext
                     }
+                    // 쉬는 동안 재 둔 시간은 오늘 쓴 시간에 넣지 않고, 지금부터 다시 재요.
+                    if (tracker.basis != null) meter.take(SystemClock.elapsedRealtime())
                     tracker.close()
                 }
                 act(pkg, decision)
@@ -164,18 +185,79 @@ class MumchitAccessibilityService : AccessibilityService() {
                 tracker.onAllowed(pkg, decision.outcome, until)
                 runtime.clearLeft(pkg)
                 decision.outcome?.let { runtime.record(pkg, it) }
-                if (decision.toast && runtime.app(pkg)?.notifyFree != false) {
-                    passToast.show(pkg, runtime.label(pkg), nth = runtime.today(pkg).attempts, left = runtime.freeOpensLeftNow(pkg))
-                }
+                if (decision.toast) showFreeToast(pkg)
                 schedulePassCheck(pkg)
                 scheduleBasisCheck(pkg)
+                syncUsage()
+                tickUsage() // 남은 시간에 맞춰 바로 예약해요
             }
             is Decision.Intervene -> {
+                syncUsage()
                 passToast.remove() // 멈칫 화면을 가리지 않게요
                 val attempt = runtime.beginIntervention(pkg, decision.method)
                 showIntervention(pkg, InterventionActivity.intent(this, pkg, attempt.id, attempt.method, timeUp = false))
             }
         }
+    }
+
+    /** 그냥 열었을 때 위쪽 알림. 남은 횟수나 남은 시간을 알려요. */
+    private suspend fun showFreeToast(pkg: String) {
+        val today = runtime.today(pkg)
+        val leftMs = today.timeLimitMin?.let { TimeLimit.leftMs(it, today.usedMs) }
+        if (leftMs != null && leftMs <= UsageMeter.WARN_MS) warnedOn[pkg] = runtime.todayKey()
+        if (runtime.app(pkg)?.notifyFree == false) return
+        if (leftMs == null) passToast.showOpens(pkg, runtime.label(pkg), nth = today.attempts, left = runtime.freeOpensLeftNow(pkg))
+        else passToast.showTime(pkg, runtime.label(pkg), TimeLimit.usedMin(today.usedMs), TimeLimit.leftMin(leftMs))
+    }
+
+    private fun saveUsage(slice: UsageMeter.Slice) {
+        if (slice.ms > 0) runtime.launch { runtime.addUsage(slice.pkg, slice.ms) }
+    }
+
+    /** 앞에 있는 앱이 바뀌었으면 그전 앱의 시간을 저장하고 새 앱을 재기 시작해요. */
+    private fun syncUsage() {
+        val using = tracker.using
+        if (using == meter.pkg) return
+        meter.switchTo(using, SystemClock.elapsedRealtime())?.let(::saveUsage)
+        main.removeCallbacks(usageTick)
+        if (using != null) tickUsage()
+    }
+
+    /** 쓰는 동안 조금씩 저장하면서, 정한 시간이 다 됐는지 봐요. */
+    private fun tickUsage() {
+        main.removeCallbacks(usageTick)
+        val slice = meter.take(SystemClock.elapsedRealtime()) ?: return
+        runtime.launch {
+            val left = runtime.addUsage(slice.pkg, slice.ms)
+            val used = runtime.today(slice.pkg).usedMs
+            withContext(Dispatchers.Main) { onUsageSaved(slice.pkg, used, left) }
+        }
+    }
+
+    private fun onUsageSaved(pkg: String, usedMs: Long, leftMs: Long?) {
+        if (meter.pkg != pkg || instance == null) return
+        // 통과했거나 급한 일로 연 동안에는 재기만 하고 멈칫하지 않아요.
+        val left = leftMs?.takeIf { tracker.usingFree(pkg) }
+        if (left != null && left <= 0) return onLimitReached(pkg)
+        if (left != null) warnTimeLeft(pkg, usedMs, left)
+        main.removeCallbacks(usageTick)
+        main.postDelayed(usageTick, UsageMeter.nextCheckMs(left))
+    }
+
+    private fun onLimitReached(pkg: String) {
+        if (tracker.onLimitReached(pkg) != ForegroundTracker.Action.TIME_UP) return
+        syncUsage()
+        app.mumchit.core.data.DiagLog.add(this, "$pkg time limit reached")
+        passToast.remove()
+        showTimeUp(pkg, limitMin = runtime.app(pkg)?.timeMin)
+    }
+
+    private fun warnTimeLeft(pkg: String, usedMs: Long, leftMs: Long) {
+        val today = runtime.todayKey()
+        if (leftMs > UsageMeter.WARN_MS || warnedOn[pkg] == today) return
+        warnedOn[pkg] = today
+        if (runtime.app(pkg)?.notifyFree == false) return
+        passToast.showTimeSoon(pkg, runtime.label(pkg), TimeLimit.usedMin(usedMs), TimeLimit.leftMin(leftMs))
     }
 
     /** 통과 시간이 끝났는데 그 앱이 아직 앞에 있으면 시간 끝 화면을 띄워요. 새 시도로 세지 않아요. */
@@ -184,25 +266,29 @@ class MumchitAccessibilityService : AccessibilityService() {
         val delay = until - SystemClock.elapsedRealtime()
         if (delay <= 0) return
         main.postDelayed({
-            if (tracker.onPassTimer(pkg, SystemClock.elapsedRealtime()) == ForegroundTracker.Action.TIME_UP) showTimeUp(pkg)
+            if (tracker.onPassTimer(pkg, SystemClock.elapsedRealtime()) == ForegroundTracker.Action.TIME_UP) {
+                syncUsage()
+                showTimeUp(pkg)
+            }
         }, delay + 500)
     }
 
     /**
      * 쉬는 시간이나 허락받은 시간이 끝나는 순간에 다시 판정해요. 앱 안에서 화면이 바뀌지 않으면 신호가 오지 않아서,
-     * 예약해 두지 않으면 정한 시간보다 오래 열려 있어요.
+     * 예약해 두지 않으면 정한 시간보다 오래 열려 있어요. 설정처럼 다른 화면이 앞에 있으면 앱으로 돌아올 때 다시 봐요.
      */
     private fun scheduleBasisCheck(pkg: String) {
         main.removeCallbacksAndMessages(basisCheck)
         val left = tracker.basis?.let { runtime.basisLeftMs(pkg, it) } ?: return
         main.postAtTime({
-            if (tracker.current == pkg && tracker.basis != null) judge(pkg, recheck = true)
+            if (tracker.using == pkg && tracker.basis != null) judge(pkg, recheck = true)
         }, basisCheck, SystemClock.uptimeMillis() + left)
     }
 
-    private fun showTimeUp(pkg: String) {
+    /** @param limitMin 하루에 그냥 쓸 시간을 다 써서 띄우는 것이면 그 시간(분) */
+    private fun showTimeUp(pkg: String, limitMin: Int? = null) {
         val method = runtime.app(pkg)?.let { if (it.method == "MEDITATION") Method.MEDITATION else Method.TYPING } ?: Method.TYPING
-        showIntervention(pkg, InterventionActivity.intent(this, pkg, attemptId = null, method = method, timeUp = true))
+        showIntervention(pkg, InterventionActivity.intent(this, pkg, attemptId = null, method = method, timeUp = true, limitMin = limitMin))
     }
 
     /** 멈칫 화면을 띄우고, 앱이 자기 화면으로 덮어 버렸으면 같은 시도로 다시 띄워요. */
@@ -227,10 +313,14 @@ class MumchitAccessibilityService : AccessibilityService() {
     fun onPassed(pkg: String) {
         tracker.onOpenedByUser(pkg, runtime.passUntil(pkg))
         schedulePassCheck(pkg)
+        syncUsage()
     }
 
     /** 급한 일처럼 통과 시간 없이 열었을 때 불러요. 나갔다 오면 봐주기 시간이 적용돼요. */
-    fun onOpened(pkg: String) = tracker.onOpenedByUser(pkg, passUntil = null)
+    fun onOpened(pkg: String) {
+        tracker.onOpenedByUser(pkg, passUntil = null)
+        syncUsage()
+    }
 
     fun onInterventionShown(pkg: String) = tracker.onInterventionShown(pkg)
     fun onInterventionHidden(pkg: String) {
@@ -247,9 +337,10 @@ class MumchitAccessibilityService : AccessibilityService() {
     companion object {
         @Volatile var instance: MumchitAccessibilityService? = null
             private set
+        private const val SETTINGS = "com.android.settings"
         private const val SKIPPED_CHECK_MS = 700L
         /** 시스템 UI와 설정은 제한 앱이 될 수 없어요. 런처는 앱 목록에서 고를 수 없게 막아요. */
-        private val ignored = setOf("com.android.systemui", "com.android.settings")
+        private val ignored = setOf("com.android.systemui", SETTINGS)
 
         fun homeIntent() = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

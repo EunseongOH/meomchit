@@ -47,6 +47,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import app.mumchit.core.data.SentencePackId
+import app.mumchit.core.data.TimeLimit
 import app.mumchit.core.data.Track
 import app.mumchit.core.design.ButtonVariant
 import app.mumchit.core.design.Gap
@@ -117,6 +118,7 @@ class InterventionActivity : ComponentActivity() {
                         label = label,
                         method = method,
                         timeUp = timeUp,
+                        limitMin = intent.getIntExtra(EXTRA_LIMIT_MIN, 0).takeIf { it > 0 },
                         today = today,
                         task = task,
                         fixedPassMinutes = app?.passMinutes,
@@ -228,15 +230,17 @@ class InterventionActivity : ComponentActivity() {
         private const val EXTRA_ATTEMPT = "attempt"
         private const val EXTRA_METHOD = "method"
         private const val EXTRA_TIME_UP = "time_up"
+        private const val EXTRA_LIMIT_MIN = "limit_min"
         private const val EXTRA_PREVIEW = "preview"
         private const val EXTRA_LABEL = "label"
 
-        fun intent(context: Context, pkg: String, attemptId: String?, method: Method, timeUp: Boolean) =
+        fun intent(context: Context, pkg: String, attemptId: String?, method: Method, timeUp: Boolean, limitMin: Int? = null) =
             Intent(context, InterventionActivity::class.java)
                 .putExtra(EXTRA_PKG, pkg)
                 .putExtra(EXTRA_ATTEMPT, attemptId)
                 .putExtra(EXTRA_METHOD, method.name)
                 .putExtra(EXTRA_TIME_UP, timeUp)
+                .putExtra(EXTRA_LIMIT_MIN, limitMin ?: 0)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NO_ANIMATION)
 
         /** 온보딩 미리 해보기. 실제 앱을 열지 않고 멈칫 화면만 한 번 보여줘요. */
@@ -258,6 +262,8 @@ private fun InterventionFlow(
     label: String,
     method: Method,
     timeUp: Boolean,
+    /** 쓰던 중 하루에 그냥 쓸 시간을 다 써서 떴으면 그 시간(분) */
+    limitMin: Int?,
     today: EngineRuntime.Today?,
     task: EngineRuntime.Task?,
     fixedPassMinutes: Int?,
@@ -267,6 +273,7 @@ private fun InterventionFlow(
     onEmergency: (Reason?) -> Unit,
     onStep: (String) -> Unit,
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     var step by remember { mutableStateOf(Step.ENTRY) }
     LaunchedEffect(step) { if (step != Step.ENTRY && step != Step.SUCCESS) onStep(step.name.lowercase()) }
     var openReason by remember { mutableStateOf<Reason?>(null) }
@@ -283,8 +290,11 @@ private fun InterventionFlow(
             Step.ENTRY -> {
                 Gap(24)
                 val nth = today?.let { it.attempts + 1 } // 지금 이 화면까지
+                val spentMin = today?.timeLimitMin
                 UiBubble(when {
+                    timeUp && limitMin != null -> stringResource(R.string.limit_up_bubble, context.durationText(limitMin))
                     timeUp -> stringResource(R.string.time_up_bubble)
+                    spentMin != null -> stringResource(R.string.limit_spent_bubble, context.durationText(spentMin))
                     nth != null && nth > 1 -> stringResource(R.string.entry_bubble_nth, nth)
                     else -> stringResource(R.string.entry_bubble)
                 })
@@ -296,10 +306,11 @@ private fun InterventionFlow(
                     fontSize = 24.sp, fontWeight = FontWeight.Bold, color = MumchitColors.Fg, textAlign = TextAlign.Center,
                 )
                 Gap(8)
-                Text(stringResource(R.string.entry_body), color = MumchitColors.FgSecondary, textAlign = TextAlign.Center)
+                Text(stringResource(if (timeUp) R.string.time_up_body else R.string.entry_body), color = MumchitColors.FgSecondary, textAlign = TextAlign.Center)
                 if (today != null && !timeUp) {
                     Gap(16)
-                    Text(stringResource(R.string.entry_today, today.gaveUp, today.opened), fontSize = 14.sp, color = MumchitColors.FgSecondary)
+                    Text(if (spentMin != null) stringResource(R.string.limit_used_today, context.durationText(TimeLimit.usedMin(today.usedMs)))
+                        else stringResource(R.string.entry_today, today.gaveUp, today.opened), fontSize = 14.sp, color = MumchitColors.FgSecondary)
                 }
                 Gap(28)
                 UiButton(stringResource(if (timeUp) R.string.time_up_stop else R.string.give_up), giveUp, variant = ButtonVariant.BRAND)
@@ -357,9 +368,11 @@ private fun InterventionFlow(
                 Gap(8)
                 Text(stringResource(R.string.success_body, label),
                     color = MumchitColors.FgSecondary, textAlign = TextAlign.Center)
-                if (today != null) {
+                // 쓰던 중에 뜬 화면에서 그만둔 것은 새로 연 시도가 아니라 참은 횟수에 더하지 않아요.
+                val gaveUp = today?.let { if (timeUp) it.gaveUp else it.gaveUp + 1 } ?: 0
+                if (gaveUp > 0) {
                     Gap(16)
-                    Text(stringResource(R.string.success_count, today.gaveUp + 1), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MumchitColors.SkyText)
+                    Text(stringResource(R.string.success_count, gaveUp), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MumchitColors.SkyText)
                 }
                 Gap(24)
                 Text(stringResource(R.string.success_home), fontSize = 13.sp, color = MumchitColors.FgTertiary)

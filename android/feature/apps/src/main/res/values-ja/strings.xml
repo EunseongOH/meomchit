@@ -104,4 +104,10 @@
     <string name="keep_note">チャレンジ中のアプリは、終わるまで外れません。</string>
     <string name="keep_confirm">この%1$d個で続ける</string>
     <string name="keep_plus">Plusを再開する</string>
+    <string name="rule_time">決めた時間を超えたら</string>
+    <string name="rule_time_detail">それまではいつもどおり。使っている途中でもひと呼吸おきます</string>
+    <string name="rule_time_n">1日にそのまま使える時間</string>
+    <string name="rule_today_time">今日は%1$s使って、%2$d回やめました</string>
+    <string name="rule_notify_time">残り時間を知らせる</string>
+    <string name="rule_notify_time_detail">開いたときと残り5分のとき、画面の上に表示します</string>
 </resources>

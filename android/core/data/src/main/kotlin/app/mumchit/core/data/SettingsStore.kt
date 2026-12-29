@@ -74,6 +74,7 @@ data class OnboardingDraft(
     val apps: List<DraftApp> = emptyList(),
     val rule: String = RestrictedAppEntity.RULE_N_FREE,
     val freeN: Int = 3,
+    val timeMin: Int = TimeLimit.DEFAULT_MIN,
     val typing: Boolean = true,
     val meditation: Boolean = false,
     val escalate: Boolean = true,

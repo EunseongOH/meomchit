@@ -231,7 +231,10 @@ class FlowsE2ETest {
         shot("app_select")
         tap(s(Onb.string.app_select_done, 1))
         shot("rule_first")
-        tap(s(Onb.string.rule_every))                  // RuleFirst: 열 때마다
+        tap(s(Onb.string.rule_time))                   // RuleFirst: 정한 시간이 지나면
+        waitText(s(Onb.string.rule_time_n))
+        shot("rule_first_time")
+        tap(s(Onb.string.rule_every))                  // 열 때마다
         tap(s(Onb.string.next))
         shot("method_pick")
         tap(s(Onb.string.next))                        // MethodPick
@@ -351,6 +354,46 @@ class FlowsE2ETest {
         while (passToastWindow().isNotEmpty() && System.currentTimeMillis() < end) Thread.sleep(300)
         assertTrue("앱에서 나가면 알림도 사라져요", passToastWindow().isEmpty())
 
+        // 3-2-1. 정한 시간 규칙이면 쓰던 중에도 시간이 다 되는 순간 멈칫하고, 그 뒤로는 열 때마다 멈칫해요
+        val runtime = EngineRuntime.get(ctx)
+        val limitMin = 10
+        runBlocking {
+            val db = MumchitDatabase.get(ctx)
+            db.restrictedApps().upsert(db.restrictedApps().observe(TARGET).first()!!.copy(rule = RestrictedAppEntity.RULE_TIME, timeMin = limitMin))
+            // 5분 10초가 남게 맞춰서, 열고 조금 뒤에 5분 남았다는 알림이 뜨는지 봐요.
+            db.usage().deleteAll()
+            db.usage().add(TARGET, today, 290_000)
+            runtime.invalidateCounts()
+        }
+        Thread.sleep(2_000)
+        runtime.clearLeft(TARGET)
+        val soon = s(Eng.string.pass_toast_time_soon, s(Eng.string.duration_m, 5))
+        try {
+            InstrumentationRegistry.getInstrumentation().getUiAutomation(FLAGS).executeAndWaitForEvent(
+                { ctx.startActivity(pm.getLaunchIntentForPackage(TARGET)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) },
+                { e -> e.packageName == PKG && e.text.any { it.toString() == soon } }, 40_000)
+        } catch (e: java.util.concurrent.TimeoutException) {
+            throw AssertionError("5분 남았다는 알림이 안 떴어요: $soon\n[판정 기록]\n${app.mumchit.core.data.DiagLog.report(ctx)}\n[오류 기록]\n${app.mumchit.core.data.CrashLog.read(ctx)}", e)
+        }
+        Thread.sleep(500)
+        shot("time_soon")
+        runBlocking { runtime.addUsage(TARGET, 285_000) } // 쓰는 중에 시간이 거의 다 된 것으로
+        val limitUp = s(Eng.string.limit_up_bubble, s(Eng.string.duration_m, limitMin))
+        find(By.text(limitUp), "$limitUp\n${app.mumchit.core.data.DiagLog.report(ctx)}", 60_000)
+        shot("time_limit_up")
+        val attemptsBefore = runBlocking { MumchitDatabase.get(ctx).attempts().forApp(TARGET, today, today) }.size
+        tap(s(Eng.string.time_up_stop))
+        waitText(s(Eng.string.success_title))
+        Thread.sleep(4_000)
+        assertTrue("쓰던 중에 뜬 화면은 새 시도로 세지 않아요",
+            attemptsBefore == runBlocking { MumchitDatabase.get(ctx).attempts().forApp(TARGET, today, today) }.size)
+        ctx.startActivity(pm.getLaunchIntentForPackage(TARGET)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        waitText(s(Eng.string.limit_spent_bubble, s(Eng.string.duration_m, limitMin)), 20_000)
+        shot("time_limit_entry")
+        tap(giveUp)
+        waitText(s(Eng.string.success_title))
+        Thread.sleep(4_000)
+
         // 3-3. 많이 열어서 여러 문장을 이어 쓸 때, 한 문장을 다 쓰면 체크가 보이고 다음 문장으로 넘어가요
         runBlocking {
             val db = MumchitDatabase.get(ctx)
@@ -396,6 +439,8 @@ class FlowsE2ETest {
         }
         Thread.sleep(2_000)
         EngineRuntime.get(ctx).clearLeft(TARGET)
+        fun usedMs() = runBlocking { db.usage().forDay(today) }.firstOrNull { it.pkg == TARGET }?.ms ?: 0
+        val usedBefore = usedMs()
         val snoozeMs = 20_000L
         val snoozeFrom = android.os.SystemClock.elapsedRealtime()
         runBlocking { SettingsStore(ctx).setPause(PauseState(System.currentTimeMillis() + snoozeMs, snoozeFrom, snoozeMs)) }
@@ -404,6 +449,9 @@ class FlowsE2ETest {
         find(By.text(giveUp), giveUp, 40_000)
         val snoozed = android.os.SystemClock.elapsedRealtime() - snoozeFrom
         assertTrue("쉬는 시간보다 먼저 멈칫하면 안 돼요: ${snoozed}ms", snoozed >= snoozeMs)
+        Thread.sleep(1_000)
+        val counted = usedMs() - usedBefore
+        assertTrue("쉬는 동안 쓴 시간은 세지 않아요: ${counted}ms", counted < 3_000)
         assertTrue("쉬는 중에 연 기록이 있어야 해요", runBlocking { db.attempts().forApp(TARGET, today, today) }.any { it.outcome == "PAUSED_OPEN" })
         tap(s(Eng.string.open_anyway))
         tap(s(Eng.string.emergency_reason_work))

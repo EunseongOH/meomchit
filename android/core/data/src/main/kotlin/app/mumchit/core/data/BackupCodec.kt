@@ -32,6 +32,7 @@ data class BackupFile(
         /** 이 값이 없던 때의 백업도 읽을 수 있게 기본값을 둬요. */
         val sourceEnglish: Boolean = false,
         val packsOff: String? = null,
+        val timeMin: Int = TimeLimit.DEFAULT_MIN,
     )
     @Serializable data class Attempt(
         val id: String, val pkg: String, val startedAt: Long, val dayKey: String, val outcome: String,
@@ -78,7 +79,7 @@ object BackupCodec {
     ) = BackupFile(
         createdAt = now,
         apps = apps.map { BackupFile.App(it.pkg, it.label, it.rule, it.freeN, it.method, it.meditationSec, it.passMinutes, it.reentrySec,
-            it.enabled, it.addedAt, it.notifyFree, it.escalate, it.windowMode, it.sourceMine, it.sourceDefault, it.sourceEnglish, it.packsOff) },
+            it.enabled, it.addedAt, it.notifyFree, it.escalate, it.windowMode, it.sourceMine, it.sourceDefault, it.sourceEnglish, it.packsOff, it.timeMin) },
         // 끝나지 않은 시도(PENDING)는 담지 않아요.
         attempts = attempts.filter { it.outcome != "PENDING" }.map {
             BackupFile.Attempt(it.id, it.pkg, it.startedAt, it.dayKey, it.outcome, it.method, it.durationMs, it.emergencyReason, it.reasonNote, it.passMinutes)
@@ -108,7 +109,7 @@ object BackupCodec {
             db.restrictedApps().deleteAll()
             file.apps.forEach { a ->
                 db.restrictedApps().upsert(RestrictedAppEntity(a.pkg, a.label, a.rule, a.freeN, a.method, a.meditationSec, a.passMinutes,
-                    a.reentrySec, a.enabled, a.addedAt, a.notifyFree, a.escalate, a.windowMode, a.sourceMine, a.sourceDefault, a.sourceEnglish, a.packsOff))
+                    a.reentrySec, a.enabled, a.addedAt, a.notifyFree, a.escalate, a.windowMode, a.sourceMine, a.sourceDefault, a.sourceEnglish, a.packsOff, a.timeMin))
             }
             file.attempts.forEach { t ->
                 db.attempts().insert(AttemptEntity(t.id, t.pkg, t.startedAt, t.dayKey, t.outcome, t.method, t.durationMs, t.emergencyReason,

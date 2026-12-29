@@ -203,13 +203,18 @@ fun UiCheckbox(on: Boolean, round: Boolean = false, disabled: Boolean = false) {
 }
 
 @Composable
-fun UiStepper(label: String, value: Int, onChange: (Int) -> Unit, min: Int, max: Int, modifier: Modifier = Modifier) {
+fun UiStepper(
+    label: String, value: Int, onChange: (Int) -> Unit, min: Int, max: Int, modifier: Modifier = Modifier,
+    step: Int = 1,
+    /** 숫자 대신 보여줄 글("1시간 30분"). 값이 바뀌어도 버튼이 움직이지 않게 자리를 넓게 잡아요. */
+    text: String? = null,
+) {
     Row(modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MumchitColors.Gray50).padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f), fontSize = 14.sp, color = MumchitColors.Fg)
-        TextButton(onClick = { onChange((value - 1).coerceAtLeast(min)) }, enabled = value > min) { UiIcon(MIcon.Minus, if (value > min) MumchitColors.Fg else MumchitColors.Disabled, size = 20.dp) }
-        Text("$value", fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(32.dp), textAlign = TextAlign.Center)
-        TextButton(onClick = { onChange((value + 1).coerceAtMost(max)) }, enabled = value < max) { UiIcon(MIcon.Plus, if (value < max) MumchitColors.Fg else MumchitColors.Disabled, size = 20.dp) }
+        TextButton(onClick = { onChange((value - step).coerceAtLeast(min)) }, enabled = value > min) { UiIcon(MIcon.Minus, if (value > min) MumchitColors.Fg else MumchitColors.Disabled, size = 20.dp) }
+        Text(text ?: "$value", fontSize = if (text != null) 16.sp else 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(if (text != null) 88.dp else 32.dp), textAlign = TextAlign.Center)
+        TextButton(onClick = { onChange((value + step).coerceAtMost(max)) }, enabled = value < max) { UiIcon(MIcon.Plus, if (value < max) MumchitColors.Fg else MumchitColors.Disabled, size = 20.dp) }
     }
 }
 
