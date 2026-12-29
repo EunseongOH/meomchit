@@ -570,12 +570,19 @@ class FlowsE2ETest {
             app.mumchit.feature.settings.R.string.plus_row to app.mumchit.feature.account.R.string.plus_group_detail,
             app.mumchit.feature.settings.R.string.battery_guide_row to app.mumchit.feature.settings.R.string.battery_my_phone,
             app.mumchit.feature.settings.R.string.terms_title to app.mumchit.feature.settings.R.string.terms_privacy,
-            app.mumchit.feature.settings.R.string.support_title to app.mumchit.feature.settings.R.string.support_suggest,
+            app.mumchit.feature.settings.R.string.support_title to app.mumchit.feature.settings.R.string.faq,
         )) {
             scrollTo(s(row))
             tap(s(row))
             waitText(s(mark))
             shot("settings_detail")
+            if (row == Set.string.support_title) {     // 문의 항목 고르기
+                tap(s(Set.string.support_mail))
+                waitText(s(Set.string.support_topic_idea))
+                shot("support_topic")
+                back()
+                waitText(s(mark))
+            }
             back()
             scrollTo(settingsAnchor, up = true)
             waitText(settingsAnchor)
