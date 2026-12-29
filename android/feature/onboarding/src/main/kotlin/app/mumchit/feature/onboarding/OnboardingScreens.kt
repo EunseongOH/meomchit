@@ -74,7 +74,7 @@ import app.mumchit.engine.Method
 import app.mumchit.engine.durationText
 import kotlinx.coroutines.launch
 
-private val skyGradient = Brush.verticalGradient(listOf(MumchitColors.GradientTop, MumchitColors.GradientMid, MumchitColors.White))
+internal val skyGradient = Brush.verticalGradient(listOf(MumchitColors.GradientTop, MumchitColors.GradientMid, MumchitColors.White))
 
 @Composable
 fun SplashScreen(onStart: () -> Unit) {
