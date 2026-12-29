@@ -70,6 +70,13 @@ PLAIN = (
 )
 
 
+# 앱 화면의 위에서 이만큼 잘라요(px). 기본은 상태 표시줄만 빼요. 가운데에 글이 모인 화면은 빈 곳을 더 줄여요.
+TOP = {"meditation": 480, "time": 790}
+# 글이 짧은 화면은 카드를 여기서 끝내고, 아래에 구름 위의 쉼이를 놓아요.
+CARD_END = {"time": 1112}
+SHIMI = IMAGES.parent.parent / "android/core/design/src/main/res/drawable-nodpi/scene_cheer_r.webp"
+
+
 def font(folder, weight, size):
     return ImageFont.truetype(str(folder / f"PretendardJP-{weight}.otf"), size)
 
@@ -106,13 +113,15 @@ def plain(shots, fonts):
     for name, screen, background, shade, texts in PLAIN:
         for language, (title, sub) in texts.items():
             image = Image.new("RGB", (1080, 1920), background)
-            box = (100, 440, 980, 2040)
+            box = (100, 440, 980, CARD_END.get(screen, 2040))
             shadow = Image.new("L", image.size)
             ImageDraw.Draw(shadow).rounded_rectangle((box[0], box[1] + 24, box[2], box[3]), 60, fill=70)
             image.paste(Image.new("RGB", image.size, shade), mask=shadow.filter(ImageFilter.GaussianBlur(36)))
             shot = Image.open(shots / FOLDER[language] / f"{screen}.png").convert("RGB")
-            # 상태 표시줄은 빼요.
-            paste_card(image, shot, 128, box, 60)
+            paste_card(image, shot, TOP.get(screen, 128), box, 60)
+            if screen in CARD_END:
+                shimi = Image.open(SHIMI).convert("RGBA")
+                image.paste(shimi, ((1080 - shimi.width) // 2, box[3] + 24), shimi)
             write(image, (540, 157), title, font(fonts, "Bold", 88), INK, 106, 1000, "mm")
             write(image, (540, 362), sub, font(fonts, "Medium", 37), SUB, 0, 1000, "mm")
             image.save(IMAGES / language / f"{name}.png")
