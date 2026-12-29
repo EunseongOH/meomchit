@@ -48,18 +48,18 @@ PLAIN = (
         "ja-JP": ("開いた回数が\n少ない人が1位", "みんなでいっしょに挑戦できます"),
     }),
     ("phone-5", "meditation", "#cfe6ff", "#2a4a6a", {
-        "ko-KR": ("문장 대신\n1분 명상도 좋아요", "쉼이와 함께 천천히 숨을 골라요"),
-        "en-US": ("Or just breathe\nfor a minute", "Slow down before you decide"),
-        "ja-JP": ("1分間の呼吸で\n落ち着こう", "文を書き写すかわりに、呼吸も選べます"),
+        "ko-KR": ("문장 적기 대신\n1분 명상도 좋아요", "쉼이와 함께 천천히 숨을 골라요"),
+        "en-US": ("Or breathe a minute\ninstead of typing", "Slow down before you decide"),
+        "ja-JP": ("書き写すかわりに\n1分間の呼吸でも", "ゆっくり息をして、気持ちを落ち着けます"),
     }),
     ("phone-6", "time", "#ffe0d3", "#6a3a2a", {
-        "ko-KR": ("열 때는 쓸 시간을\n먼저 정해요", "시간이 끝나면 더 쓸지 다시 물어봐요"),
-        "en-US": ("Set a time\nbefore you open", "When it’s up, we’ll check in again"),
-        "ja-JP": ("開くなら先に\n使う時間を決める", "時間になったら、続けるかもう一度確認します"),
+        "ko-KR": ("사용하더라도\n쓸 시간을 먼저 정해요", "시간이 끝나면 더 쓸지 다시 물어봐요"),
+        "en-US": ("If you do open it,\nset a time first", "When it’s up, we’ll check in again"),
+        "ja-JP": ("開くとしても\n使う時間を先に決める", "時間になったら、続けるかもう一度確認します"),
     }),
     ("phone-7", "rule", "#d3f2dc", "#2a5a3a", {
-        "ko-KR": ("앱마다 규칙을\n다르게 정해요", "열 때마다 멈출지, 몇 번 연 뒤에 멈출지 골라요"),
-        "en-US": ("Set your rules\nfor each app", "Pause every time, or after a few free opens"),
+        "ko-KR": ("앱마다 규칙을\n다르게 정할 수 있어요", "열 때마다 멈출지, 몇 번 연 뒤에 멈출지 골라요"),
+        "en-US": ("Give each app\nits own rules", "Pause every time, or after a few free opens"),
         "ja-JP": ("アプリごとに\nルールを決められる", "開くたびでも、決めた回数を超えてからでも"),
     }),
     ("phone-8", "records", "#ffdce6", "#6a2a42", {

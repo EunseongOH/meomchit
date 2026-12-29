@@ -46,8 +46,10 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
 import java.util.Locale
 import org.junit.Assert.assertTrue
+import org.junit.FixMethodOrder
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.junit.runners.MethodSorters
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 
@@ -56,6 +58,8 @@ import kotlin.time.Duration.Companion.hours
  * store-shots 작업이 이 파일을 androidTest로 옮겨서 돌려요. 평소 E2E에는 들어가지 않아요.
  */
 @RunWith(AndroidJUnit4::class)
+// 멈칫 화면(intervention)을 맨 먼저 찍어요. 다른 화면을 닫은 뒤에는 안드로이드가 새 화면 띄우기를 막을 수 있어요.
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class StoreShotsTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val ctx: Context = instrumentation.targetContext
