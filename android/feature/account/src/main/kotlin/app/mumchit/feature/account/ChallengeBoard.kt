@@ -79,6 +79,7 @@ import app.mumchit.core.design.UiIcon
 import app.mumchit.core.design.floating
 import app.mumchit.core.design.playerTints
 import app.mumchit.core.design.rememberEntrance
+import app.mumchit.core.design.WordText
 import kotlin.time.Clock
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.plus
@@ -333,7 +334,7 @@ fun ChallengeCard(c: Challenge, myId: String, onClick: () -> Unit, modifier: Mod
                 CardPlayer(112.dp, other.nickname, -lead)
                 Column(Modifier.width(120.dp).offset(y = 52.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(if (started) "${c.points(me)} : ${c.points(other)}" else "VS", fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                    Text(if (started) winRule(c) else stringResource(R.string.home_ch_waiting), fontSize = MumchitType.Caption2, lineHeight = 16.sp, color = MumchitColors.FgSecondary, textAlign = TextAlign.Center)
+                    WordText(if (started) winRule(c) else stringResource(R.string.home_ch_waiting), fontSize = MumchitType.Caption2, lineHeight = 16.sp, color = MumchitColors.FgSecondary, textAlign = TextAlign.Center)
                 }
             }
         }
