@@ -64,6 +64,7 @@ fun BackupScreen(onBack: () -> Unit) {
     val done = stringResource(R.string.backup_done)
     val restored = stringResource(R.string.restore_done)
     val failed = stringResource(R.string.backup_failed)
+    val restoreFailed = stringResource(R.string.restore_failed)
     val none = stringResource(R.string.no_backup)
 
     Column(Modifier.fillMaxSize()) {
@@ -91,7 +92,6 @@ fun BackupScreen(onBack: () -> Unit) {
                 }, enabled = !busy)
                 UiButton(stringResource(R.string.restore), { confirmRestore = true }, enabled = !busy, variant = ButtonVariant.WEAK)
                 message?.let { Text(it, fontSize = 13.sp, color = MumchitColors.FgSecondary) }
-                Text(stringResource(R.string.restore_note), fontSize = 13.sp, color = MumchitColors.FgTertiary)
             }
         }
     }
@@ -107,9 +107,9 @@ fun BackupScreen(onBack: () -> Unit) {
                         message = try {
                             Backups.restore(context); restored
                         } catch (e: ApiException) {
-                            if (e.code == "NO_BACKUP") none else failed
+                            if (e.code == "NO_BACKUP") none else restoreFailed
                         } catch (_: Exception) {
-                            failed
+                            restoreFailed
                         }
                         busy = false
                     }
@@ -129,7 +129,7 @@ fun BackupOfferScreen(info: BackupInfo, onDone: () -> Unit) {
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    val failed = stringResource(R.string.backup_failed)
+    val failed = stringResource(R.string.restore_failed)
     Column(Modifier.fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Gap(48)
         Mascot(Mood.CHEER, 140)
@@ -169,7 +169,7 @@ fun DataExportScreen(onBack: () -> Unit) {
     var refresh by remember { mutableIntStateOf(0) }
     val ok = stringResource(R.string.export_ok)
     val cooldown = stringResource(R.string.export_cooldown)
-    val failed = stringResource(R.string.backup_failed)
+    val failed = stringResource(R.string.export_request_failed)
     val saved = stringResource(R.string.export_saved)
     val saveFailed = stringResource(R.string.export_save_failed)
     val fileName = stringResource(R.string.export_file_name)
