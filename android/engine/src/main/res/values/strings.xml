@@ -11,8 +11,13 @@
     <string name="typing_done">Done</string>
     <string name="sentence_done">Line finished</string>
     <string name="sentence_now">Current line</string>
-    <string name="meditation_title">Just breathe for a moment</string>
-    <string name="seconds_left">%1$ds</string>
+    <string name="meditation_label_min">Breathe for %1$d min</string>
+    <string name="meditation_label">Breathe</string>
+    <string name="meditation_guide">Close your eyes and just\nnotice each breath</string>
+    <string name="breathe_in">Breathe in…</string>
+    <string name="breathe_out">Breathe out…</string>
+    <string name="meditation_finished">Nicely done</string>
+    <string name="meditation_left">%1$s left</string>
     <string name="meditation_wait">You can open it when the timer ends</string>
     <string name="meditation_done">Open</string>
     <string name="time_select_title">How long do you need?</string>
