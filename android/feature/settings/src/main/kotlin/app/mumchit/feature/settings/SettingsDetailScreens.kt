@@ -1,9 +1,12 @@
 package app.mumchit.feature.settings
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -147,7 +150,7 @@ fun TermsListScreen(onBack: () -> Unit) {
     }
 }
 
-/** Support: 자주 묻는 질문과 메일로 문의하기. 기록 내용은 보내지 않아요. */
+/** Support: 자주 묻는 질문과 메일로 문의하기, 기능 건의하기. 기록 내용은 보내지 않아요. */
 @Composable
 fun SupportScreen(onBack: () -> Unit, versionName: String) {
     val context = LocalContext.current
@@ -156,7 +159,10 @@ fun SupportScreen(onBack: () -> Unit, versionName: String) {
     var open by remember { mutableStateOf<Int?>(null) }
     var withDevice by remember { mutableStateOf(true) }
     val subject = stringResource(R.string.support_subject)
+    val suggestSubject = stringResource(R.string.support_suggest_subject)
+    val suggestBody = stringResource(R.string.support_suggest_body)
     val deviceLine = stringResource(R.string.support_device_line, versionName, Build.MANUFACTURER, Build.MODEL, Build.VERSION.SDK_INT)
+    val device = if (withDevice) "\n\n\n---\n$deviceLine" else ""
     Column(Modifier.fillMaxSize()) {
         UiTopNav(onBack = onBack, title = stringResource(R.string.support_title))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
@@ -177,17 +183,23 @@ fun SupportScreen(onBack: () -> Unit, versionName: String) {
             UiSwitchRow(stringResource(R.string.support_device), stringResource(R.string.support_device_detail), withDevice) { withDevice = it }
         }
         BottomArea {
-            UiButton(stringResource(R.string.support_mail), {
-                val body = if (withDevice) "\n\n\n---\n$deviceLine" else ""
-                val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")).apply {
-                    putExtra(Intent.EXTRA_EMAIL, arrayOf(LegalLinks.SUPPORT_EMAIL))
-                    putExtra(Intent.EXTRA_SUBJECT, subject)
-                    putExtra(Intent.EXTRA_TEXT, body)
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                }
-                runCatching { context.startActivity(intent) }.onFailure { context.openUrl("mailto:${LegalLinks.SUPPORT_EMAIL}") }
-            })
+            UiButton(stringResource(R.string.support_mail), { context.sendMail(subject, device) })
+            UiButton(stringResource(R.string.support_suggest), { context.sendMail(suggestSubject, suggestBody + device) }, variant = ButtonVariant.WEAK)
         }
+    }
+}
+
+/** 받는 주소와 제목을 채워 메일 앱을 열어요. 메일 앱이 없으면 주소를 복사해서 다른 곳에서 보낼 수 있게 해요. */
+private fun Context.sendMail(subject: String, body: String) {
+    val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")).apply {
+        putExtra(Intent.EXTRA_EMAIL, arrayOf(LegalLinks.SUPPORT_EMAIL))
+        putExtra(Intent.EXTRA_SUBJECT, subject)
+        putExtra(Intent.EXTRA_TEXT, body)
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    runCatching { startActivity(intent) }.onFailure {
+        getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("email", LegalLinks.SUPPORT_EMAIL))
+        Toast.makeText(this, getString(R.string.support_address_copied, LegalLinks.SUPPORT_EMAIL), Toast.LENGTH_LONG).show()
     }
 }
 

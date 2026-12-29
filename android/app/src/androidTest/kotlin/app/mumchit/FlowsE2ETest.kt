@@ -570,7 +570,7 @@ class FlowsE2ETest {
             app.mumchit.feature.settings.R.string.plus_row to app.mumchit.feature.account.R.string.plus_group_detail,
             app.mumchit.feature.settings.R.string.battery_guide_row to app.mumchit.feature.settings.R.string.battery_my_phone,
             app.mumchit.feature.settings.R.string.terms_title to app.mumchit.feature.settings.R.string.terms_privacy,
-            app.mumchit.feature.settings.R.string.support_title to app.mumchit.feature.settings.R.string.faq,
+            app.mumchit.feature.settings.R.string.support_title to app.mumchit.feature.settings.R.string.support_suggest,
         )) {
             scrollTo(s(row))
             tap(s(row))

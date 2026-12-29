@@ -211,7 +211,7 @@ fun SettingsScreen(
             app.mumchit.core.design.UiSectionDivider()
             UiSectionLabel(stringResource(R.string.section_info))
             UiListRow(stringResource(R.string.terms_title), onClick = onTerms)
-            UiListRow(stringResource(R.string.support_title), onClick = onSupport)
+            UiListRow(stringResource(R.string.support_title), stringResource(R.string.support_row_detail), onClick = onSupport)
             val sharing by Track.sharing.collectAsState()
             if (!sharing.blocked && !under14) {
                 UiSwitchRow(stringResource(R.string.usage_share), stringResource(R.string.usage_share_detail), sharing.basic) { Track.setBasic(it) }

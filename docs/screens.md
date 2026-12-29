@@ -213,7 +213,7 @@
 | `TermsAgree` | 약관 동의 (첫 로그인) |
 | `TermsList` | 약관과 정책 |
 | `TermsDoc` | 약관 본문 보기 |
-| `Support` | 문의하기 |
+| `Support` | 문의와 기능 건의 (자주 묻는 질문, 메일로 문의하기와 기능 건의하기) |
 | `VersionInfo` | 버전 정보 |
 | `MainPaused` | 홈 · 잠시 쉬는 중 |
 | `AppRuleChallenge` | 앱 상세 · 도전 중인 앱 |

@@ -76,7 +76,8 @@
     <string name="terms_privacy">プライバシーポリシー</string>
     <string name="terms_open_web">ウェブページで開きます</string>
     <string name="terms_note">各文書の上部で、施行日と以前の版を確認できます。変更するときは、施行の7日前にアプリでお知らせします。</string>
-    <string name="support_title">お問い合わせ</string>
+    <string name="support_title">お問い合わせ・ご要望</string>
+    <string name="support_row_detail">ご質問や、ほしい機能をお寄せください</string>
     <string name="usage_share">アプリの利用状況を送信</string>
     <string name="usage_share_detail">使った画面や機能を送信し、Restnoteの改善に使います。アプリの名前、書いた内容、あなたが誰かは送りません。オフにすると、送信済みの記録も削除します。</string>
     <string name="usage_share_pause">「ひと呼吸」の結果を送信</string>
@@ -84,8 +85,12 @@
     <string name="faq">よくある質問</string>
     <string name="support_device">端末情報とアプリのバージョンを送る</string>
     <string name="support_device_detail">送るのは機種名とAndroidのバージョンだけです。記録は送りません</string>
-    <string name="support_mail">メールで問い合わせる</string>
+    <string name="support_mail">問い合わせる</string>
+    <string name="support_suggest">機能を提案する</string>
     <string name="support_subject">[Restnote] お問い合わせ</string>
+    <string name="support_suggest_subject">[Restnote] 機能のご要望</string>
+    <string name="support_suggest_body">どんな機能がほしいですか？\n\n\nどんなときに使いたいですか？\n\n</string>
+    <string name="support_address_copied">メールアプリがないため、宛先をコピーしました。%1$s</string>
     <string name="support_device_line">Restnote %1$s, %2$s %3$s, Android SDK %4$d</string>
     <string name="version_now">現在のバージョン %1$s</string>
     <string name="version_check">Google Playで最新版を確認する</string>
