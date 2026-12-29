@@ -1,6 +1,7 @@
 package app.mumchit.core.data
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
@@ -35,7 +36,7 @@ data class Settings(
 
 /**
  * 잠시 쉬기. 벽시계와 부팅 후 경과 시간을 함께 저장해서, 시계를 바꿔도 늘어나지 않게 해요(개발 스펙 4.4).
- * 재부팅하면 경과 시간이 0부터라 끝난 것으로 봐요.
+ * 재부팅하면 경과 시간이 0부터라, 그때 한 번만 벽시계로 남은 시간을 구해서 이어 가요([afterReboot]).
  */
 @Serializable
 data class PauseState(
@@ -45,6 +46,16 @@ data class PauseState(
 ) {
     fun isActive(wallMs: Long, elapsedMs: Long): Boolean =
         wallMs < untilWall && elapsedMs >= startedElapsed && elapsedMs - startedElapsed < durationMs
+
+    /** 끝날 때까지 남은 시간(ms). 이미 끝났으면 0 */
+    fun leftMs(wallMs: Long, elapsedMs: Long): Long =
+        if (isActive(wallMs, elapsedMs)) minOf(untilWall - wallMs, startedElapsed + durationMs - elapsedMs) else 0
+
+    /** 재부팅한 뒤 이어서 쉴 만큼. 시계를 뒤로 돌렸어도 처음 고른 시간보다 길어지지 않아요. 이미 끝났으면 null */
+    fun afterReboot(wallMs: Long, elapsedMs: Long): PauseState? {
+        val left = minOf(untilWall - wallMs, durationMs)
+        return if (left > 0) PauseState(untilWall = wallMs + left, startedElapsed = elapsedMs, durationMs = left) else null
+    }
 
     /** 설정 저장용 글자. 직렬화 라이브러리를 거치지 않아 설정 읽기가 늘 가벼워요. */
     fun encode(): String = "v1|$untilWall|$startedElapsed|$durationMs"
@@ -98,6 +109,8 @@ class SettingsStore(private val context: Context) {
     private val draftKey = stringPreferencesKey("onboarding_draft")
     private val emergencyKey = intPreferencesKey("emergency_per_day")
     private val pauseKey = stringPreferencesKey("pause")
+    /** 쉬기를 시작했거나 이어 간 부팅이 몇 번째인지 */
+    private val pauseBootKey = intPreferencesKey("pause_boot")
     private val strictKey = booleanPreferencesKey("strict_mode")
     private val challengeAppsKey = stringSetPreferencesKey("challenge_apps")
     private val grantsKey = stringSetPreferencesKey("unlock_grants")
@@ -179,8 +192,28 @@ class SettingsStore(private val context: Context) {
     suspend fun setPause(pause: PauseState?) {
         context.dataStore.edit {
             if (pause == null) it.remove(pauseKey) else it[pauseKey] = pause.encode()
+            it[pauseBootKey] = bootCount()
         }
     }
+
+    /** 휴대폰을 껐다 켰으면 쉬던 것을 남은 시간만큼 이어 가요. 이어 갔으면 그 쉬기를, 아니면 null을 돌려줘요. */
+    suspend fun continuePauseAfterReboot(): PauseState? {
+        var continued: PauseState? = null
+        context.dataStore.edit { p ->
+            val old = p[pauseKey]?.let(PauseState::decode) ?: return@edit
+            val elapsed = SystemClock.elapsedRealtime()
+            val boot = bootCount()
+            // 부팅 횟수가 없던 때 시작한 쉬기는 경과 시간이 되돌아갔는지로 알아봐요.
+            if ((p[pauseBootKey] ?: boot) == boot && elapsed >= old.startedElapsed) return@edit
+            val next = old.afterReboot(System.currentTimeMillis(), elapsed)
+            if (next == null) p.remove(pauseKey) else p[pauseKey] = next.encode()
+            p[pauseBootKey] = boot
+            continued = next
+        }
+        return continued
+    }
+
+    private fun bootCount() = android.provider.Settings.Global.getInt(context.contentResolver, android.provider.Settings.Global.BOOT_COUNT, 0)
 
     /** 탈퇴하며 이 기기의 기록도 지울 때. 다음 실행은 온보딩부터예요. */
     suspend fun clearAll() {

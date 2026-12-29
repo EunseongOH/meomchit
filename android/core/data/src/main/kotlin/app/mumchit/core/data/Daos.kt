@@ -63,6 +63,26 @@ interface SentenceDao {
 }
 
 @Dao
+interface SnoozeDao {
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insert(snooze: SnoozeEntity)
+
+    /** 쉬는 중에 다시 켰어요. */
+    @Query("UPDATE snooze SET endedAt = :now WHERE endedAt IS NULL AND until > :now")
+    suspend fun endNow(now: Long)
+
+    /** 날짜 키 범위(포함) */
+    @Query("SELECT * FROM snooze WHERE dayKey BETWEEN :from AND :to ORDER BY startedAt DESC")
+    fun observeRange(from: String, to: String): Flow<List<SnoozeEntity>>
+
+    @Query("SELECT * FROM snooze ORDER BY startedAt")
+    suspend fun all(): List<SnoozeEntity>
+
+    @Query("DELETE FROM snooze")
+    suspend fun deleteAll()
+}
+
+@Dao
 interface UsageDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(usage: UsageDayEntity): Long
@@ -106,8 +126,9 @@ interface AttemptDao {
     @Query("SELECT * FROM attempt WHERE id = :id")
     suspend fun byId(id: String): AttemptEntity?
 
-    @Query("UPDATE attempt SET emergencyReason = :reason WHERE id = :id")
-    suspend fun setEmergencyReason(id: String, reason: String)
+    /** 왜, 얼마나 쓰려고 열었는지 */
+    @Query("UPDATE attempt SET emergencyReason = :reason, reasonNote = :note, passMinutes = :minutes WHERE id = :id")
+    suspend fun setDetail(id: String, reason: String?, note: String?, minutes: Int?)
 
     @Query("SELECT pkg, outcome, COUNT(*) AS n FROM attempt WHERE dayKey = :dayKey GROUP BY pkg, outcome")
     suspend fun countsForDay(dayKey: String): List<PkgCount>

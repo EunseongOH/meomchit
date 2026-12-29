@@ -48,6 +48,8 @@ class MumchitAccessibilityService : AccessibilityService() {
     /** 멈칫 화면이 나왔는지 보는 예약을 한꺼번에 지울 때 쓰는 표시 */
     private val showCheck = Any()
 
+    /** 쉬는 시간이나 허락받은 시간이 끝났는지 보는 예약을 지울 때 쓰는 표시 */
+    private val basisCheck = Any()
     private val meter = UsageMeter()
     private val usageTick = Runnable { tickUsage() }
     /** 남은 시간을 미리 알려 준 날. 앱마다 하루에 한 번만 알려요. */
@@ -86,6 +88,7 @@ class MumchitAccessibilityService : AccessibilityService() {
         main.removeCallbacks(usageTick)
         meter.switchTo(null, SystemClock.elapsedRealtime())?.let(::saveUsage)
         main.removeCallbacksAndMessages(showCheck)
+        main.removeCallbacksAndMessages(basisCheck)
         main.removeCallbacks(judgeSkipped)
         runCatching { unregisterReceiver(screen) } // 연결되기 전에 끝나면 등록한 적이 없어요
         app.mumchit.core.data.DiagLog.add(this, "service destroyed")
@@ -159,7 +162,13 @@ class MumchitAccessibilityService : AccessibilityService() {
                 if (tracker.current != pkg) return@withContext
                 if (recheck) {
                     // 다시 보는 사이에 이미 멈칫했거나, 열린 이유가 그대로면 그냥 둬요.
-                    if (!tracker.isOpen || tracker.stillAllowed(pkg, decision)) return@withContext
+                    if (!tracker.isOpen) return@withContext
+                    if (tracker.stillAllowed(pkg, decision)) {
+                        scheduleBasisCheck(pkg) // 그사이 끝나는 시각이 바뀌었을 수 있어요
+                        return@withContext
+                    }
+                    // 쉬는 동안 재 둔 시간은 오늘 쓴 시간에 넣지 않고, 지금부터 다시 재요.
+                    if (tracker.basis != null) meter.take(SystemClock.elapsedRealtime())
                     tracker.close()
                 }
                 act(pkg, decision)
@@ -178,6 +187,7 @@ class MumchitAccessibilityService : AccessibilityService() {
                 decision.outcome?.let { runtime.record(pkg, it) }
                 if (decision.toast) showFreeToast(pkg)
                 schedulePassCheck(pkg)
+                scheduleBasisCheck(pkg)
                 syncUsage()
                 tickUsage() // 남은 시간에 맞춰 바로 예약해요
             }
@@ -261,6 +271,18 @@ class MumchitAccessibilityService : AccessibilityService() {
                 showTimeUp(pkg)
             }
         }, delay + 500)
+    }
+
+    /**
+     * 쉬는 시간이나 허락받은 시간이 끝나는 순간에 다시 판정해요. 앱 안에서 화면이 바뀌지 않으면 신호가 오지 않아서,
+     * 예약해 두지 않으면 정한 시간보다 오래 열려 있어요. 설정처럼 다른 화면이 앞에 있으면 앱으로 돌아올 때 다시 봐요.
+     */
+    private fun scheduleBasisCheck(pkg: String) {
+        main.removeCallbacksAndMessages(basisCheck)
+        val left = tracker.basis?.let { runtime.basisLeftMs(pkg, it) } ?: return
+        main.postAtTime({
+            if (tracker.using == pkg && tracker.basis != null) judge(pkg, recheck = true)
+        }, basisCheck, SystemClock.uptimeMillis() + left)
     }
 
     /** @param limitMin 하루에 그냥 쓸 시간을 다 써서 띄우는 것이면 그 시간(분) */

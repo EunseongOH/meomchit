@@ -78,6 +78,7 @@ private fun SoloRecords(onApp: (String) -> Unit) {
     val today = LocalDate.parse(dayKey)
     val days = remember(today) { (6 downTo 0).map { today.minus(DatePeriod(days = it)) } }
     val attempts by remember(today) { db.attempts().observeRange(days.first().toString(), today.toString()) }.collectAsState(initial = emptyList())
+    val snoozes by remember(today) { db.snoozes().observeRange(days.first().toString(), today.toString()) }.collectAsState(initial = emptyList())
     val apps by db.restrictedApps().observeAll().collectAsState(initial = emptyList())
 
     val byDay = attempts.groupBy { it.dayKey }
@@ -137,6 +138,11 @@ private fun SoloRecords(onApp: (String) -> Unit) {
                 Spacer(Modifier.width(4.dp))
                 app.mumchit.core.design.UiIcon(app.mumchit.core.design.MIcon.ChevronRight, MumchitColors.FgTertiary, size = 20.dp)
             }
+        }
+        if (snoozes.isNotEmpty()) {
+            Gap(24)
+            Text(stringResource(R.string.pause), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            snoozes.forEach { SnoozeRow(it) }
         }
     }
 }

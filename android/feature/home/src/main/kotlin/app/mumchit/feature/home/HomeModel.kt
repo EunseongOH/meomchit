@@ -3,6 +3,7 @@ package app.mumchit.feature.home
 import app.mumchit.core.data.AttemptEntity
 import app.mumchit.core.data.Outcomes
 import app.mumchit.core.data.RestrictedAppEntity
+import app.mumchit.core.data.SnoozeEntity
 import app.mumchit.core.data.TimeLimit
 import app.mumchit.core.data.UsageDayEntity
 
@@ -42,6 +43,11 @@ object HomeModel {
             )
         }
     }
+
+    /** 쉬는 중에 연 시도가 어느 쉬기 동안이었는지 */
+    fun snoozeOf(attempt: AttemptEntity, snoozes: List<SnoozeEntity>): SnoozeEntity? =
+        if (attempt.outcome != "PAUSED_OPEN") null
+        else snoozes.firstOrNull { attempt.startedAt >= it.startedAt && attempt.startedAt < (it.endedAt ?: it.until) }
 
     /** 쉼이 말풍선. 오늘 참은 횟수에 따라 바뀌어요. */
     fun bubble(t: Totals): Bubble = when {

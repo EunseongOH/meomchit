@@ -36,5 +36,6 @@ enum class Feature(val key: String) {
     PREMIUM_SENTENCE_PACKS("sentence_packs.premium"),
     ENGLISH_SENTENCES("sentence_packs.english"),
     TIME_WINDOWS("time_windows.max"),
+    REASON_NOTE("reasons.note"),
     TIME_LIMIT("time_limit"),
 }

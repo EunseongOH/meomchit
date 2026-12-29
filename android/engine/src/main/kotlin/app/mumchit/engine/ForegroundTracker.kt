@@ -33,6 +33,8 @@ class ForegroundTracker(private val onLeft: (String) -> Unit) {
     private data class Opened(val until: Long? = null, val basis: Outcome? = null, val free: Boolean = false)
 
     private var opened = Opened()
+    /** 지금 앞에 있는 앱이 끝이 있는 이유로 열려 있으면 그 이유 */
+    val basis: Outcome? get() = opened.basis.takeIf { isOpen }
     /** 휴대폰 설정이나 멈칫 앱처럼 판정하지 않는 화면이 앞에 와 있는지. 열린 상태는 그대로 두고 시간만 재지 않아요. */
     private var away = false
 

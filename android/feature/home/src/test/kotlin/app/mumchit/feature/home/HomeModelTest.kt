@@ -2,6 +2,7 @@ package app.mumchit.feature.home
 
 import app.mumchit.core.data.AttemptEntity
 import app.mumchit.core.data.RestrictedAppEntity
+import app.mumchit.core.data.SnoozeEntity
 import app.mumchit.core.data.UsageDayEntity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -45,6 +46,29 @@ class HomeModelTest {
         val now = 1_797_627_600_000L // 2026-12-19 06:00 서울
         val until = PauseOptions.nextDayStart(now, 240, seoul)
         assertEquals(1_797_706_800_000L, until) // 2026-12-20 04:00 서울
+    }
+
+    @Test fun `15분과 1시간 쉬기는 정한 시간에서 1ms도 어긋나지 않아요`() {
+        for ((option, ms) in listOf(PauseOptions.MIN_15 to 900_000L, PauseOptions.HOUR_1 to 3_600_000L)) {
+            val p = PauseOptions.state(option, nowWall = 5_000, nowElapsed = 70_000, dayStartMin = 240, zone = TimeZone.getTimeZone("UTC"))
+            assertEquals(ms, p.leftMs(5_000, 70_000))
+            assertTrue(p.isActive(5_000 + ms - 1, 70_000 + ms - 1))
+            assertEquals(1L, p.leftMs(5_000 + ms - 1, 70_000 + ms - 1))
+            assertTrue(!p.isActive(5_000 + ms, 70_000 + ms))
+            assertEquals(0L, p.leftMs(5_000 + ms, 70_000 + ms))
+        }
+    }
+
+    @Test fun `쉬는 중에 연 시도는 그때의 쉬기와 이어져요`() {
+        val early = SnoozeEntity("1", startedAt = 100, dayKey = "2026-12-19", option = "1h", until = 1_000, endedAt = 300)
+        val late = SnoozeEntity("2", startedAt = 500, dayKey = "2026-12-19", option = "15m", until = 900)
+        val all = listOf(late, early)
+        fun of(at: Long, outcome: String = "PAUSED_OPEN") = HomeModel.snoozeOf(a("insta", outcome).copy(startedAt = at), all)?.id
+        assertEquals("1", of(100))
+        assertEquals("다시 켠 뒤에는 이어지지 않아요", null, of(300))
+        assertEquals("2", of(899))
+        assertEquals(null, of(900))
+        assertEquals("쉬는 중에 연 것만 이어요", null, of(600, "PASSED"))
     }
 
     @Test fun `쉬기는 경과 시간이 되돌아가면 끝나요`() {
