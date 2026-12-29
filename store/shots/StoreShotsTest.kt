@@ -18,7 +18,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.Until
 import app.mumchit.core.account.Challenge
 import app.mumchit.core.account.Member
 import app.mumchit.core.data.AttemptEntity
@@ -160,8 +159,19 @@ class StoreShotsTest {
         setLocale(Locale.forLanguageTag(InstrumentationRegistry.getArguments().getString("language") ?: "en"))
     })
 
+    /** 느린 에뮬레이터에서는 화면이 바뀌어도 UiAutomator가 전에 읽은 내용을 그대로 줄 때가 있어요. 볼 때마다 새로 읽어요. */
+    private fun until(timeout: Long, check: () -> Boolean): Boolean {
+        val end = System.currentTimeMillis() + timeout
+        while (true) {
+            instrumentation.uiAutomation.run { serviceInfo = serviceInfo } // 읽어 둔 화면을 비워요
+            if (runCatching(check).getOrDefault(false)) return true
+            if (System.currentTimeMillis() > end) return false
+            Thread.sleep(200)
+        }
+    }
+
     private fun waitFor(text: Int, timeout: Long = 10_000) =
-        assertTrue(texts.getString(text), device.wait(Until.hasObject(By.text(texts.getString(text))), timeout))
+        assertTrue(texts.getString(text), until(timeout) { device.hasObject(By.text(texts.getString(text))) })
 
     /** [text]를 한 글자씩 써요. 화면에 나오기 전에 다음 글자를 넣으면 앱이 붙여넣기로 보고 받지 않아요. */
     private fun type(text: String) {
@@ -169,7 +179,7 @@ class StoreShotsTest {
             val typed = text.take(i)
             val shown = (1..3).any {
                 runCatching { device.findObject(By.clazz("android.widget.EditText")).text = typed }
-                device.wait(Until.hasObject(By.clazz("android.widget.EditText").text(typed)), 2_000) == true
+                until(2_000) { device.hasObject(By.clazz("android.widget.EditText").text(typed)) }
             }
             if (!shown) throw AssertionError("'$typed'까지 쓰지 못했어요\n" + java.io.ByteArrayOutputStream().also { device.dumpWindowHierarchy(it) }.toString()
                 .lines().filter { "EditText" in it || Regex("text=\"[^\"]").containsMatchIn(it) }.joinToString("\n") { it.trim().take(300) }.take(4_000))
@@ -182,7 +192,7 @@ class StoreShotsTest {
         waitFor(text)
         repeat(3) {
             runCatching { device.findObject(button)?.click() }
-            if (device.wait(Until.gone(button), 3_000)) return
+            if (until(3_000) { !device.hasObject(button) }) return
         }
     }
 
