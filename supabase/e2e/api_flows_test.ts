@@ -365,6 +365,14 @@ Deno.test("서버 흐름 E2E", async (t) => {
     fails(await fn("invite-accept", c.token, { code }), 409, "INVITE_BLOCKED", "차단한 사람의 초대");
   });
 
+  await t.step("무료 공개: 결제 없이 플러스를 시작해요", async () => {
+    assertEquals((await http("/rest/v1/product_prices?select=price&lang=eq.ko", {})).body.length, 2, "로그인 전에도 가격을 봐요");
+    fails(await fn("plan-start", b.token, {}), 400, "BAD_REQUEST", "상품 없음");
+    fails(await fn("plan-start", b.token, { product_id: "nope" }), 410, "OFFER_CLOSED", "없는 상품");
+    const { entitlements } = ok(await fn("plan-start", b.token, { product_id: "plus_yearly" }), "시작");
+    assertEquals([entitlements.open_free, entitlements.features["group_challenge.create"].enabled], [true, true]);
+  });
+
   await t.step("탈퇴: 확인 문구가 맞아야 해요", async () => {
     fails(await fn("account-delete", c.token, { confirm_text: "탈퇴" }), 422, "CONFIRM_MISMATCH", "문구 틀림");
     assertEquals(ok(await fn("account-delete", c.token, { confirm_text: "탈퇴하겠습니다" }), "탈퇴").deleted, true);

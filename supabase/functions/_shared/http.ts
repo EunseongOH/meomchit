@@ -44,6 +44,7 @@ export type ErrorCode =
   | "REQUEST_COOLDOWN"
   | "REQUEST_CLOSED"
   | "PURCHASE_INVALID"
+  | "OFFER_CLOSED"
   | "CHALLENGE_ACTIVE"
   | "RATE_LIMITED"
   | "TOO_LARGE"

@@ -78,6 +78,8 @@ fun FriendsTab(onPlus: () -> Unit, onHome: () -> Unit, onInside: (Boolean) -> Un
     suspend fun next(result: AfterLogin): Step = when (result) {
         AfterLogin.NeedsProfile -> Step.Terms
         is AfterLogin.Ready -> {
+            // 로그인 전에 무료 공개로 시작했으면 계정에도 바로 이어 줘요.
+            scope.launch { runCatching { app.mumchit.core.account.EntitlementSync.get(context).refresh() } }
             val empty = MumchitDatabase.get(context).attempts().total() == 0
             if (result.backup != null && empty) Step.Offer(result.backup!!) else Step.Start
         }
