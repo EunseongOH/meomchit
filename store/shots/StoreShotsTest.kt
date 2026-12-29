@@ -4,9 +4,11 @@ import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -35,6 +37,8 @@ import app.mumchit.feature.account.ChallengeJoinedScreen
 import app.mumchit.feature.account.FriendStartScreen
 import app.mumchit.feature.account.FriendsHomeActions
 import app.mumchit.feature.account.FriendsHomeScreen
+import app.mumchit.feature.apps.AppRuleScreen
+import app.mumchit.feature.home.RecordsScreen
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
@@ -55,12 +59,12 @@ class StoreShotsTest {
     private val ctx: Context = instrumentation.targetContext
     private val device = UiDevice.getInstance(instrumentation)
 
-    private class Sample(val app: String, val line: String, val half: String, val me: String, val friend: String, val bet: String, val more: List<String>)
+    private class Sample(val app: String, val line: String, val half: String, val me: String, val friend: String, val bet: String, val more: List<String>, val apps: List<String>)
 
     private val sample = when (InstrumentationRegistry.getArguments().getString("language")) {
-        "ko" -> Sample("숏폼", "지금 이걸 열면 30분이 사라져", "지금 이걸 열면", "나", "민지", "커피 사기", listOf("지훈", "서연", "하준"))
-        "ja" -> Sample("ショート動画", "今これを開いたら30分が消える", "今これを開いたら", "わたし", "さくら", "コーヒーをおごる", listOf("はると", "ゆい", "そうた"))
-        else -> Sample("social media", "Open this and 30 minutes are gone", "Open this and", "Me", "Emma", "Buy coffee", listOf("Noah", "Mia", "Liam"))
+        "ko" -> Sample("숏폼", "지금 이걸 열면 30분이 사라져", "지금 이걸 열면", "나", "민지", "커피 사기", listOf("지훈", "서연", "하준"), listOf("숏폼", "SNS", "게임"))
+        "ja" -> Sample("ショート動画", "今これを開いたら30分が消える", "今これを開いたら", "わたし", "さくら", "コーヒーをおごる", listOf("はると", "ゆい", "そうた"), listOf("ショート動画", "SNS", "ゲーム"))
+        else -> Sample("social media", "Open this and 30 minutes are gone", "Open this and", "Me", "Emma", "Buy coffee", listOf("Noah", "Mia", "Liam"), listOf("Short videos", "Social media", "Games"))
     }
 
     private fun shot(name: String) {
@@ -73,6 +77,8 @@ class StoreShotsTest {
         val day = EngineRuntime.get(ctx).todayKey()
         runBlocking {
             val db = MumchitDatabase.get(ctx)
+            db.attempts().deleteAll()
+            db.restrictedApps().deleteAll()
             db.restrictedApps().upsert(RestrictedAppEntity(pkg = pkg, label = sample.app, rule = RestrictedAppEntity.RULE_EVERY,
                 escalate = false, packsOff = SentencePackId.entries.joinToString(",") { it.key }))
             db.sentences().upsert(SentenceEntity("store", sample.line))
@@ -82,17 +88,71 @@ class StoreShotsTest {
         }
         Thread.sleep(2_000)
         ctx.startActivity(InterventionActivity.intent(ctx, pkg, null, Method.TYPING, timeUp = false).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        assertTrue(device.wait(Until.hasObject(By.text(ctx.getString(R.string.give_up))), 20_000))
+        waitFor(R.string.give_up, 20_000)
         shot("entry")
-        device.findObject(By.text(ctx.getString(R.string.open_anyway))).click()
-        assertTrue(device.wait(Until.hasObject(By.text(ctx.getString(R.string.open_reason_next))), 10_000))
-        device.findObject(By.text(ctx.getString(R.string.open_reason_next))).click()
-        assertTrue(device.wait(Until.hasObject(By.text(ctx.getString(R.string.typing_done))), 10_000))
+        tap(R.string.open_anyway)
+        tap(R.string.open_reason_next)
+        waitFor(R.string.typing_done)
         shot("typing")
         // 한 글자씩 따라 쓰는 중인 모습
         val target = sample.half
         for (i in 1..target.length) { device.findObject(By.clazz("android.widget.EditText")).text = target.take(i); Thread.sleep(150) }
         shot("typing_half")
+        for (i in target.length + 1..sample.line.length) { device.findObject(By.clazz("android.widget.EditText")).text = sample.line.take(i); Thread.sleep(150) }
+        tap(R.string.typing_done)
+        waitFor(R.string.time_select_title)
+        shot("time")
+        // 멈칫 화면이 완전히 닫힌 뒤에 1분 명상으로 다시 열어요.
+        device.pressHome()
+        Thread.sleep(2_000)
+        ctx.startActivity(InterventionActivity.intent(ctx, pkg, null, Method.MEDITATION, timeUp = false).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        waitFor(R.string.give_up, 20_000)
+        tap(R.string.open_anyway)
+        tap(R.string.open_reason_next)
+        waitFor(R.string.meditation_title)
+        shot("meditation")
+        device.pressHome()
+    }
+
+    private fun waitFor(text: Int, timeout: Long = 10_000) =
+        assertTrue(ctx.getString(text), device.wait(Until.hasObject(By.text(ctx.getString(text))), timeout))
+
+    private fun tap(text: Int) {
+        waitFor(text)
+        device.findObject(By.text(ctx.getString(text))).click()
+    }
+
+    /** 앱 규칙과 기록. 최근 7일 동안 조금씩 덜 연 예시 기록을 넣어요. */
+    @Test fun ruleAndRecords() {
+        val today = LocalDate.parse(EngineRuntime.get(ctx).todayKey())
+        val pkgs = listOf("example.shorts", "example.social", "example.game")
+        // 날마다 (참음, 열림)
+        val week = listOf(3 to 9, 4 to 8, 5 to 8, 6 to 6, 7 to 5, 8 to 4, 7 to 2)
+        runBlocking {
+            val db = MumchitDatabase.get(ctx)
+            db.attempts().deleteAll()
+            db.restrictedApps().deleteAll()
+            pkgs.forEachIndexed { i, pkg ->
+                db.restrictedApps().upsert(RestrictedAppEntity(pkg = pkg, label = sample.apps[i], method = RestrictedAppEntity.METHOD_BOTH, addedAt = i.toLong()))
+            }
+            week.forEachIndexed { d, (gaveUp, opened) ->
+                val day = today.plus(DatePeriod(days = d - 6)).toString()
+                (List(gaveUp) { "GAVE_UP" } + List(opened) { "PASSED" }).forEachIndexed { n, outcome ->
+                    // 여섯 번 중 세 번은 첫 앱, 두 번은 둘째 앱, 한 번은 셋째 앱이에요.
+                    db.attempts().insert(AttemptEntity("week$d-$n", pkgs[listOf(0, 1, 0, 2, 0, 1)[n % 6]], System.currentTimeMillis(), day, outcome))
+                }
+            }
+        }
+        val screens = listOf<Pair<String, @Composable () -> Unit>>(
+            "rule" to { AppRuleScreen(pkgs[0], {}, {}, {}) },
+            "records" to { RecordsScreen(together = {}) },
+        )
+        ActivityScenario.launch(MainActivity::class.java).use { s ->
+            screens.forEach { (name, screen) ->
+                s.onActivity { a -> a.setContent { MumchitTheme { Box(Modifier.fillMaxSize().statusBarsPadding()) { screen() } } } }
+                shot(name)
+            }
+        }
     }
 
     /** 도전 화면들. store_<이름>.png로 남아요. 이미지에 쓰지 않는 화면도 세 언어에서 글이 잘리지 않는지 볼 수 있어요. */
