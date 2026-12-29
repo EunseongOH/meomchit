@@ -3,11 +3,13 @@ package app.mumchit
 import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -21,13 +23,18 @@ import app.mumchit.core.data.MumchitDatabase
 import app.mumchit.core.data.RestrictedAppEntity
 import app.mumchit.core.data.SentenceEntity
 import app.mumchit.core.data.SentencePackId
-import app.mumchit.core.design.MumchitColors
 import app.mumchit.core.design.MumchitTheme
 import app.mumchit.engine.EngineRuntime
 import app.mumchit.engine.InterventionActivity
 import app.mumchit.engine.Method
 import app.mumchit.engine.R
+import app.mumchit.feature.account.ChallengeCard
 import app.mumchit.feature.account.ChallengeDetailScreen
+import app.mumchit.feature.account.ChallengeGatherScreen
+import app.mumchit.feature.account.ChallengeJoinedScreen
+import app.mumchit.feature.account.FriendStartScreen
+import app.mumchit.feature.account.FriendsHomeActions
+import app.mumchit.feature.account.FriendsHomeScreen
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
@@ -48,12 +55,12 @@ class StoreShotsTest {
     private val ctx: Context = instrumentation.targetContext
     private val device = UiDevice.getInstance(instrumentation)
 
-    private class Sample(val app: String, val line: String, val half: String, val me: String, val friend: String, val bet: String)
+    private class Sample(val app: String, val line: String, val half: String, val me: String, val friend: String, val bet: String, val more: List<String>)
 
     private val sample = when (InstrumentationRegistry.getArguments().getString("language")) {
-        "ko" -> Sample("영상 앱", "지금 이걸 열면 30분이 사라져", "지금 이걸 열면", "나", "민지", "커피 사기")
-        "ja" -> Sample("動画アプリ", "今これを開いたら30分が消える", "今これを開いたら", "わたし", "さくら", "コーヒーをおごる")
-        else -> Sample("Videos", "Open this and 30 minutes are gone", "Open this and", "Me", "Emma", "Buy coffee")
+        "ko" -> Sample("영상 앱", "지금 이걸 열면 30분이 사라져", "지금 이걸 열면", "나", "민지", "커피 사기", listOf("지훈", "서연", "하준"))
+        "ja" -> Sample("動画アプリ", "今これを開いたら30分が消える", "今これを開いたら", "わたし", "さくら", "コーヒーをおごる", listOf("はると", "ゆい", "そうた"))
+        else -> Sample("Videos", "Open this and 30 minutes are gone", "Open this and", "Me", "Emma", "Buy coffee", listOf("Noah", "Mia", "Liam"))
     }
 
     private fun shot(name: String) {
@@ -86,25 +93,42 @@ class StoreShotsTest {
         shot("typing_half")
     }
 
-    @Test fun challenge() {
-        val first = LocalDate.parse(EngineRuntime.get(ctx).todayKey()).plus(DatePeriod(days = -3))
-        fun days(vararg n: Int) = n.withIndex().associate { (i, v) -> first.plus(DatePeriod(days = i)).toString() to v }
-        fun member(id: String, name: String, d: Map<String, Int>) = Member(id, name, "example.video", sample.app, null, "accepted", false, null, first, d)
+    /** 도전 화면들. store_<이름>.png로 남아요. 이미지에 쓰지 않는 화면도 세 언어에서 글이 잘리지 않는지 볼 수 있어요. */
+    @Test fun together() {
+        val today = LocalDate.parse(EngineRuntime.get(ctx).todayKey())
         val now = Clock.System.now()
-        val c = Challenge("store", "duel", "me", 7, "fewer_opens", sample.bet, "active", false, now - 72.hours, now + 90.hours, now - 96.hours,
-            listOf(member("me", sample.me, days(2, 1, 2, 0)), member("friend", sample.friend, days(1, 0, 1, 0))))
+        fun member(id: String, name: String, first: LocalDate, opens: List<Int>, rank: Int? = null, goal: Int? = null, accept: String = "accepted") =
+            Member(id, name, "example.video", sample.app, goal, accept, false, rank, first, opens.withIndex().associate { (i, v) -> first.plus(DatePeriod(days = i)).toString() to v })
+        fun challenge(status: String, days: Int, gone: Int, members: List<Member>, criterion: String = "fewer_opens", room: Boolean = false) =
+            Challenge("store", if (members.size > 2) "group" else "duel", "me", days, criterion, sample.bet, status, false,
+                now - (gone * 24).hours, now + ((days - gone) * 24 - 6).hours, now - 400.hours, members, room)
+        val live = today.plus(DatePeriod(days = -3))
+        val ended = today.plus(DatePeriod(days = -7))
+        val duel = challenge("active", 7, 3, listOf(member("me", sample.me, live, listOf(1, 0, 2, 0)), member("friend", sample.friend, live, listOf(2, 1, 1, 2))))
+        val group = challenge("active", 7, 3, listOf(member("me", sample.me, live, listOf(2, 1, 1, 1)), member("friend", sample.friend, live, listOf(1, 0, 1, 1)),
+            member("c", sample.more[0], live, listOf(2, 2, 1, 1)), member("d", sample.more[1], live, listOf(3, 2, 2, 2)), member("e", sample.more[2], live, listOf(4, 3, 3, 2))))
+        val won = challenge("finished", 7, 7, listOf(member("me", sample.me, ended, listOf(1, 0, 1, 0, 2, 1, 0), 1), member("friend", sample.friend, ended, listOf(2, 1, 0, 1, 1, 2, 1), 2)))
+        val lost = challenge("finished", 14, 14, listOf(member("me", sample.me, ended, List(14) { 3 + it % 4 }, 2, goal = 4), member("friend", sample.friend, ended, List(14) { it % 4 }, 1, goal = 2)), "goal_days")
+        val groupWon = group.copy(status = "finished", members = group.members.mapIndexed { i, m -> m.copy(rank = listOf(2, 1, 3, 4, 5)[i]) })
+        val waiting = duel.copy(status = "waiting", startsAt = now + 9.hours, members = duel.members.map { it.copy(days = emptyMap()) })
+        val gather = group.copy(status = "sent", room = true, members = group.members.take(4).mapIndexed { i, m -> m.copy(days = emptyMap(), accept = if (i == 3) "pending" else "accepted") })
+        val screens = listOf<Pair<String, @Composable () -> Unit>>(
+            "challenge" to { Detail(duel) }, "result" to { Detail(won) }, "group" to { Detail(group) }, "result_lose" to { Detail(lost) },
+            "result_group" to { Detail(groupWon) }, "waiting" to { Detail(waiting) },
+            "gather" to { ChallengeGatherScreen(gather, "me", {}, {}, {}) }, "joined" to { ChallengeJoinedScreen(gather.copy(creatorId = "friend"), "me") {} },
+            "start" to { FriendStartScreen(null, {}) {} }, "tab" to { FriendsHomeScreen(FriendsHomeActions({}, {}, {})) },
+            "cards" to {
+                Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { listOf(duel, group, waiting).forEach { ChallengeCard(it, "me", {}) } }
+            },
+        )
         ActivityScenario.launch(MainActivity::class.java).use { s ->
-            s.onActivity { a ->
-                a.setContent {
-                    MumchitTheme {
-                        Box(Modifier.fillMaxSize().background(MumchitColors.White).systemBarsPadding()) {
-                            ChallengeDetailScreen(c, "me", onBack = {}, onCheer = {}, onAgain = {}, onChanged = {})
-                        }
-                    }
-                }
+            screens.forEach { (name, screen) ->
+                s.onActivity { a -> a.setContent { MumchitTheme { screen() } } }
+                shot(name)
             }
-            assertTrue(device.wait(Until.hasObject(By.textContains(sample.friend)), 10_000))
-            shot("challenge")
         }
     }
+
+    @Composable
+    private fun Detail(c: Challenge) = ChallengeDetailScreen(c, "me", onBack = {}, onCheer = {}, onAgain = {}, onChanged = {})
 }

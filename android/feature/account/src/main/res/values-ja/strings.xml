@@ -182,7 +182,6 @@
     <string name="sec_live">進行中</string>
     <string name="sec_ended">終わったチャレンジ</string>
     <string name="line_received">%1$sの%2$d日間チャレンジに招待されました</string>
-    <string name="line_waiting">%1$s。次の日の始まりにスタートします</string>
     <string name="create_open">いっしょに減らすアプリを選ぶ</string>
     <string name="create_title">いっしょに減らす</string>
     <string name="create_to">%1$sさんといっしょに減らします</string>
@@ -227,10 +226,9 @@
     <string name="wait_title">%1$sさんとのチャレンジが決まりました</string>
     <string name="wait_body">%1$sにスタートします。それまでに開いた回数は数えません</string>
     <string name="wait_cancel_note">始まる前なら取り消せます</string>
-    <string name="live_left">残り%1$d日。%2$sが勝ちです</string>
     <string name="me">自分</string>
     <string name="period">期間</string>
-    <string name="by_day">日ごとの記録</string>
+    <string name="by_day">日ごとの回数</string>
     <string name="vs">%1$d 対 %2$d</string>
     <string name="n_times">%1$d回</string>
     <string name="n_days_kept">%1$d日</string>
@@ -313,7 +311,6 @@
     <string name="group_gathered">%1$d人中%2$d人が参加</string>
     <string name="group_wait_note">3人以上集まると、作った人が先に始められます。返事をしていない人は外れます</string>
     <string name="group_waiting_start">チャレンジが決まりました</string>
-    <string name="group_live_line">%1$d人で挑戦中、残り%2$d日。%3$sから順位をつけます</string>
     <string name="my_rank">いま%1$d位です</string>
     <string name="group_first">1位になったよ！</string>
     <string name="group_rank_result">%1$d位でした</string>
@@ -322,7 +319,6 @@
     <string name="member_declined">不参加</string>
     <string name="member_pending">返事待ち</string>
     <string name="member_forfeited">途中でやめました</string>
-    <string name="rank_name">%1$d位 %2$s</string>
     <string name="today_n">今日%1$d回</string>
     <string name="group_start_now">いまの%1$d人で始める</string>
     <string name="cheer_send_group">応援を送る</string>
@@ -536,4 +532,20 @@
     <string name="ch_midnight">午前0時</string>
     <string name="ch_day_start_same">全員の回数がこの時刻に切り替わります</string>
     <string name="ch_day_start_differs">このチャレンジでは全員この時刻にそろえます。ホームと記録は自分の設定のままです</string>
+    <!-- 하늘 장면이 있는 도전 화면 -->
+    <string name="live_even">いまは引き分けです</string>
+    <string name="live_ahead">自分が%1$d回リード中</string>
+    <string name="live_behind">%1$sさんが%2$d回リード中</string>
+    <string name="live_ahead_goal">自分が%1$d日リード中</string>
+    <string name="live_behind_goal">%1$sさんが%2$d日リード中</string>
+    <string name="days_left">残り%1$d日</string>
+    <string name="win_rule">%1$sが勝ち</string>
+    <string name="by_day_hint">少なかった日に色がつきます</string>
+    <string name="by_day_hint_goal">目標を守れた日に色がつきます</string>
+    <string name="result_gap_win">%1$sさんより%2$d回少なく済みました</string>
+    <string name="result_gap_win_goal">%1$sさんより%2$d日多く守れました</string>
+    <string name="result_gap_lose">%1$d回差でした</string>
+    <string name="result_gap_lose_goal">%1$d日差でした</string>
+    <string name="alone_title">だれが開かずにいられるか、\n競いましょう</string>
+    <string name="alone_body">友だちや家族と同じアプリを決めて、いっしょに減らします</string>
 </resources>

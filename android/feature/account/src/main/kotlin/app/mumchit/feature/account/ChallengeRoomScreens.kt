@@ -2,7 +2,6 @@ package app.mumchit.feature.account
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -52,8 +51,12 @@ import app.mumchit.core.design.Mascot
 import app.mumchit.core.design.Mood
 import app.mumchit.core.design.MumchitColors
 import app.mumchit.core.design.MumchitSheet
+import app.mumchit.core.design.MyTint
+import app.mumchit.core.design.PlayerAvatar
+import app.mumchit.core.design.PlayerTint
+import app.mumchit.core.design.SceneSheet
+import app.mumchit.core.design.SceneSky
 import app.mumchit.core.design.SelectMode
-import app.mumchit.core.design.UiAppInitial
 import app.mumchit.core.design.UiBubble
 import app.mumchit.core.design.UiButton
 import app.mumchit.core.design.UiCallout
@@ -64,6 +67,8 @@ import app.mumchit.core.design.UiSelectCard
 import app.mumchit.core.design.UiStepper
 import app.mumchit.core.design.UiTextLink
 import app.mumchit.core.design.UiTopNav
+import app.mumchit.core.design.playerTint
+import app.mumchit.core.design.sceneSky
 import app.mumchit.core.model.Josa
 import app.mumchit.core.model.entitlement.Feature
 import app.mumchit.core.model.entitlement.GateResult
@@ -123,7 +128,7 @@ fun ChallengeRoomScreen(id: String, myId: String, onDone: () -> Unit, onPlus: ()
                 Gap(4)
                 friends.forEach { f ->
                     val m = others.firstOrNull { it.userId == f.id }
-                    PersonRow(f.nickname, null) {
+                    PersonRow(f.nickname, null, playerTint(f.id)) {
                         UiButton(
                             stringResource(when (m?.accept) { null -> R.string.room_invite; "accepted" -> R.string.member_joined; else -> R.string.room_invited }),
                             {
@@ -171,9 +176,9 @@ private fun GroupLockedSheet(name: String, onDismiss: () -> Unit, onPlus: () -> 
 }
 
 @Composable
-internal fun PersonRow(name: String, detail: String?, highlight: Boolean = false, trailing: @Composable () -> Unit = {}) {
+internal fun PersonRow(name: String, detail: String?, tint: PlayerTint, highlight: Boolean = false, trailing: @Composable () -> Unit = {}) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        UiAppInitial(name, sizeDp = 44)
+        PlayerAvatar(tint)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(name, fontSize = 16.sp)
@@ -226,30 +231,33 @@ fun ChallengeGatherScreen(challenge: Challenge, myId: String, onBack: () -> Unit
         }
     }
 
-    Column(Modifier.fillMaxSize()) {
+    val tints = c.tints(myId)
+    Column(Modifier.fillMaxSize().sceneSky(SceneSky.DAY)) {
         UiTopNav(onBack = onBack)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            UiPageHeading(when {
+            SceneHeader(when {
                 joined >= 2 -> stringResource(R.string.gather_title, joined)
                 waiting.size == 1 -> stringResource(R.string.gather_wait_one, waiting.first().nickname)
                 waiting.isNotEmpty() || c.viaLink -> stringResource(R.string.gather_wait)
                 else -> stringResource(R.string.gather_empty)
             }, roomLine(c))
-            Gap(8)
-            PersonRow(stringResource(R.string.me), stringResource(R.string.member_creator))
-            c.others(myId).forEach { m ->
-                PersonRow(m.nickname, memberLine(c, m), highlight = m.accept == "accepted") {
-                    IconButton(onClick = { menu = m }) {
-                        UiIcon(MIcon.More, MumchitColors.FgTertiary, contentDescription = stringResource(R.string.more_of, m.nickname))
+            Gap(20)
+            LobbyScene(c, myId, onAdd = onInvite)
+            Gap(24)
+            SceneSheet {
+                PersonRow(stringResource(R.string.me), stringResource(R.string.member_creator), MyTint)
+                c.others(myId).forEach { m ->
+                    PersonRow(m.nickname, memberLine(c, m), tints.getValue(m.userId), highlight = m.accept == "accepted") {
+                        IconButton(onClick = { menu = m }) {
+                            UiIcon(MIcon.More, MumchitColors.FgTertiary, contentDescription = stringResource(R.string.more_of, m.nickname))
+                        }
                     }
                 }
+                c.bet?.let { Gap(12); BetCard(stringResource(R.string.bet_loser, it), Modifier.padding(horizontal = 16.dp)) }
+                error?.let { Text(challengeError(it), Modifier.padding(16.dp), fontSize = 13.sp, color = MumchitColors.CriticalText) }
             }
-            Gap(12)
-            Box(Modifier.padding(horizontal = 16.dp)) { UiButton(stringResource(R.string.gather_more), onInvite, variant = ButtonVariant.WEAK) }
-            c.bet?.let { Gap(8); UiListRow(stringResource(R.string.bet), value = it) }
-            error?.let { Text(challengeError(it), Modifier.padding(16.dp), fontSize = 13.sp, color = MumchitColors.CriticalText) }
         }
-        Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.fillMaxWidth().background(MumchitColors.White).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (joined >= 2) {
                 Text(stringResource(R.string.gather_note), Modifier.padding(bottom = 6.dp), fontSize = 13.sp, color = MumchitColors.FgSecondary)
                 UiButton(stringResource(R.string.gather_start, joined), { confirmStart = true }, enabled = !busy)
@@ -278,7 +286,7 @@ fun ChallengeGatherScreen(challenge: Challenge, myId: String, onBack: () -> Unit
     if (confirmCancel) ConfirmDialog(stringResource(R.string.gather_cancel_q), stringResource(if (c.others(myId).isEmpty()) R.string.gather_cancel_alone else R.string.gather_cancel_body),
         stringResource(R.string.gather_cancel), onDismiss = { confirmCancel = false }) { confirmCancel = false; act(true) { repo.cancel(c.id) } }
     menu?.let { m ->
-        ChallengeMemberSheet(m, memberLine(c, m), onDismiss = { menu = null },
+        ChallengeMemberSheet(m, memberLine(c, m), tints.getValue(m.userId), onDismiss = { menu = null },
             onRemove = { menu = null; act(false) { repo.removeMember(c.id, m.userId) } },
             onBlock = { menu = null; act(false) { SocialRepository.get(context).block(m.userId) } })
     }
@@ -286,11 +294,11 @@ fun ChallengeGatherScreen(challenge: Challenge, myId: String, onBack: () -> Unit
 
 /** ChallengeMemberSheet: 모으는 중인 사람 한 명. 링크로 모르는 사람이 들어왔을 때도 여기서 빼고 차단하고 신고해요. */
 @Composable
-private fun ChallengeMemberSheet(m: Member, line: String, onDismiss: () -> Unit, onRemove: () -> Unit, onBlock: () -> Unit) {
+private fun ChallengeMemberSheet(m: Member, line: String, tint: PlayerTint, onDismiss: () -> Unit, onRemove: () -> Unit, onBlock: () -> Unit) {
     var blocking by remember { mutableStateOf(false) }
     var reporting by remember { mutableStateOf(false) }
     MumchitSheet(onDismiss) {
-        PersonRow(m.nickname, line)
+        PersonRow(m.nickname, line, tint)
         if (m.accept == "accepted") SheetRow(stringResource(R.string.member_remove), stringResource(R.string.member_remove_detail), onRemove)
         else SheetRow(stringResource(R.string.member_withdraw), stringResource(R.string.member_withdraw_detail), onRemove)
         SheetRow(stringResource(R.string.block), stringResource(R.string.block_detail)) { blocking = true }
@@ -344,13 +352,14 @@ internal fun ChallengeInviteScreen(
         }
     }
 
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().sceneSky(SceneSky.DAY)) {
         UiTopNav(onBack = onBack)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 UiBubble(stringResource(R.string.invite_bubble, info.maker))
-                Mascot(Mood.CHEER, 120)
-                Gap(12)
+                Gap(4)
+                WelcomeScene()
+                Gap(4)
                 Text(stringResource(R.string.invite_head, info.label, info.days), fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 // 혼자일 때는 "1명이 모였어요"라고 하지 않아요.
                 if (info.gathered >= 2) {
@@ -358,24 +367,26 @@ internal fun ChallengeInviteScreen(
                     Text(stringResource(R.string.invite_gathered, info.gathered), fontSize = 14.sp, color = MumchitColors.FgSecondary)
                 }
             }
-            Gap(12)
-            UiListRow(stringResource(R.string.create_criterion), value = criterionName(info.criterion))
-            info.bet?.let { UiListRow(stringResource(R.string.bet), value = stringResource(R.string.bet_loser, it)) }
-            DayStartRow(info.dayStartAt)
-            UiListRow(stringResource(R.string.visible), value = stringResource(R.string.visible_value, label))
-            UiListRow(stringResource(R.string.visible_who), value = stringResource(R.string.visible_who_value))
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (byGoal) UiStepper(stringResource(R.string.daily_goal), goal, { goal = it }, GOAL_MIN, GOAL_MAX)
-                if (apps?.none { it.pkg == app.first } == true) {
-                    UiCallout(null, stringResource(R.string.not_restricted, Josa.iGa(label), ChallengeRepository.DEFAULT_FREE_FOR_CHALLENGE))
-                }
-                error?.let {
-                    val text = if ((it as? ApiException)?.code == "PRESET_ONLY") stringResource(R.string.err_preset_join) else challengeError(it)
-                    Text(text, fontSize = 13.sp, color = MumchitColors.CriticalText)
+            Gap(20)
+            SceneSheet {
+                info.bet?.let { BetCard(stringResource(R.string.bet_loser, it), Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp)) }
+                UiListRow(stringResource(R.string.create_criterion), value = criterionName(info.criterion))
+                DayStartRow(info.dayStartAt)
+                UiListRow(stringResource(R.string.visible), value = stringResource(R.string.visible_value, label))
+                UiListRow(stringResource(R.string.visible_who), value = stringResource(R.string.visible_who_value))
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (byGoal) UiStepper(stringResource(R.string.daily_goal), goal, { goal = it }, GOAL_MIN, GOAL_MAX)
+                    if (apps?.none { it.pkg == app.first } == true) {
+                        UiCallout(null, stringResource(R.string.not_restricted, Josa.iGa(label), ChallengeRepository.DEFAULT_FREE_FOR_CHALLENGE))
+                    }
+                    error?.let {
+                        val text = if ((it as? ApiException)?.code == "PRESET_ONLY") stringResource(R.string.err_preset_join) else challengeError(it)
+                        Text(text, fontSize = 13.sp, color = MumchitColors.CriticalText)
+                    }
                 }
             }
         }
-        Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.fillMaxWidth().background(MumchitColors.White).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             UiButton(stringResource(R.string.join), { join(false) }, enabled = !busy && app.first != null, loading = busy)
             UiButton(stringResource(R.string.later_decline), onLater, variant = ButtonVariant.GHOST, large = false, enabled = !busy)
             if (byGoal) UiTextLink(stringResource(R.string.other_app), { pick = true })
@@ -411,24 +422,23 @@ fun ChallengeJoinedScreen(c: Challenge, myId: String, onDone: () -> Unit) {
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<Throwable?>(null) }
-    Column(Modifier.fillMaxSize()) {
+    val tints = c.tints(myId)
+    Column(Modifier.fillMaxSize().sceneSky(SceneSky.DAY)) {
         UiTopNav(onBack = onDone)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Mascot(Mood.CHEER2, 120)
-                Gap(12)
-                Text(stringResource(R.string.joined_title), fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                Gap(6)
-                Text(stringResource(R.string.joined_body, c.creator?.nickname.orEmpty()), fontSize = 14.sp, color = MumchitColors.FgSecondary, textAlign = TextAlign.Center)
+            SceneHeader(stringResource(R.string.joined_title), stringResource(R.string.joined_body, c.creator?.nickname.orEmpty()))
+            Gap(20)
+            LobbyScene(c, myId)
+            Gap(24)
+            SceneSheet {
+                c.members.filter { it.accept != "declined" }.sortedBy { it.userId != c.creatorId }.forEach { m ->
+                    PersonRow(if (m.userId == myId) stringResource(R.string.me) else m.nickname,
+                        if (m.accept == "accepted" && m.userId != c.creatorId) stringResource(R.string.member_joined) else memberLine(c, m), tints.getValue(m.userId), highlight = m.accept == "accepted")
+                }
+                error?.let { Text(challengeError(it), Modifier.padding(16.dp), fontSize = 13.sp, color = MumchitColors.CriticalText) }
             }
-            Gap(16)
-            c.members.filter { it.accept != "declined" }.sortedBy { it.userId != c.creatorId }.forEach { m ->
-                PersonRow(if (m.userId == myId) stringResource(R.string.me) else m.nickname,
-                    if (m.accept == "accepted" && m.userId != c.creatorId) stringResource(R.string.member_joined) else memberLine(c, m), highlight = m.accept == "accepted")
-            }
-            error?.let { Text(challengeError(it), Modifier.padding(16.dp), fontSize = 13.sp, color = MumchitColors.CriticalText) }
         }
-        Column(Modifier.padding(16.dp)) {
+        Column(Modifier.background(MumchitColors.White).padding(16.dp)) {
             UiButton(stringResource(R.string.ok), onDone)
             UiButton(stringResource(R.string.joined_leave), {
                 busy = true

@@ -15,3 +15,17 @@
 
 앱 아이콘은 `android/app/src/main/res/mipmap-*`의 적응형 아이콘(배경, 쉼이, 테마 아이콘용 단색)이에요.
 웹은 `web/favicon.png`, `web/apple-touch-icon.png`.
+
+## 하늘 장면 그림
+
+도전 화면의 왕관, 구름, 시상대, 선물 상자(`core/design`의 `drawable-nodpi/scene_*.webp`)는 쉼이와 같은 질감으로 직접 그린 그림이에요.
+그리는 프로그램은 `scene/props.c`예요. 고칠 때는 `gcc -O3 -ffast-math -fopenmp props.c -o props -lm`으로 만들고 아래처럼 돌려요. 결과는 투명 바탕의 RGBA 원본이에요.
+
+| 그림 | 명령 |
+|---|---|
+| 왕관 | `./props crown.raw 0 0 1.3 5.6 0.02 480` |
+| 구름 | `./props cloud.raw 1 0 0.7 4.2 -0.02 560` |
+| 시상대 | `./props podium.raw 2 0 3.5 6.6 -1.05 900` |
+| 선물 상자 | `./props gift.raw 3 28 1.7 5.2 0.02 400` |
+
+시상대와 쉼이는 흰색 그림 하나에 앱이 색을 입혀요(`PodiumBlock`, `PlayerShimi`).

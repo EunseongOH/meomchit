@@ -8,13 +8,16 @@ import androidx.compose.ui.unit.sp
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -77,7 +80,10 @@ fun MumchitTheme(content: @Composable () -> Unit) {
         // 모든 화면이 시스템 바와 키보드에 가리지 않게 여기서 한 번에 여백을 줘요.
         // 글자 크기마다 줄 높이를 비율로 맞춰요. Material 기본(16sp 글자에 24sp 줄)을 그대로 두면
         // 작은 글자는 위아래가 벌어지고 큰 제목은 줄이 좁아져서 위계가 흐려져요.
+        val statusBar = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(MumchitColors.White) }
+        val statusBarInset = WindowInsets.statusBars
         androidx.compose.runtime.CompositionLocalProvider(
+            LocalStatusBarColor provides statusBar,
             // 글자색은 여기서 정하지 않아요. 정하면 버튼 안 글자가 버튼 글자색 대신 이 색을 써서
             // 어두운 버튼에 어두운 글자가 올라가요. 기본 글자색은 LocalContentColor로 줘요.
             androidx.compose.material3.LocalContentColor provides MumchitColors.Fg,
@@ -90,7 +96,9 @@ fun MumchitTheme(content: @Composable () -> Unit) {
                 ),
             ),
         ) {
-            Box(Modifier.fillMaxSize().background(MumchitColors.White).safeDrawingPadding()) { content() }
+            Box(Modifier.fillMaxSize().background(MumchitColors.White)
+                .drawBehind { drawRect(statusBar.value, size = size.copy(height = statusBarInset.getTop(this).toFloat())) }
+                .safeDrawingPadding()) { content() }
         }
     }
 }

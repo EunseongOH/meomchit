@@ -2,10 +2,13 @@ package app.mumchit.feature.account
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,10 +26,13 @@ import androidx.compose.ui.unit.dp
 import app.mumchit.core.account.AccountRepository
 import app.mumchit.core.account.Challenge
 import app.mumchit.core.account.ChallengeRepository
+import app.mumchit.core.account.standings
 import app.mumchit.core.design.Gap
 import app.mumchit.core.design.MIcon
 import app.mumchit.core.design.MumchitColors
 import app.mumchit.core.design.MumchitType
+import app.mumchit.core.design.MyTint
+import app.mumchit.core.design.PlayerAvatar
 import app.mumchit.core.design.UiIcon
 import io.github.jan.supabase.auth.status.SessionStatus
 
@@ -58,9 +64,8 @@ fun HomeChallengeCard(onOpen: () -> Unit) {
     val line = when {
         c.status == "waiting" -> stringResource(R.string.home_ch_waiting)
         c.kind == "group" -> {
-            val ranked = (listOfNotNull(mine) + others).filter { !it.forfeited }.sortedBy { it.total }
-            val rank = ranked.indexOfFirst { it.userId == me } + 1
-            stringResource(R.string.home_ch_rank, ranked.size, rank)
+            val ranked = c.standings(me)
+            stringResource(R.string.home_ch_rank, ranked.size, ranked.firstOrNull { it.member.userId == me }?.rank ?: ranked.size)
         }
         else -> stringResource(R.string.home_ch_vs, mine?.total ?: 0, others.firstOrNull()?.nickname.orEmpty(), others.firstOrNull()?.total ?: 0)
     }
@@ -70,6 +75,15 @@ fun HomeChallengeCard(onOpen: () -> Unit) {
             .clickable(onClick = onOpen).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        val tints = c.tints(me)
+        val ahead = if (c.status != "active") emptyList() else c.standings(me).let { l -> if (l.all { it.rank == 1 }) emptyList() else l.filter { it.rank == 1 }.map { it.member.userId } }
+        Row(horizontalArrangement = Arrangement.spacedBy((-12).dp)) {
+            // 여럿이면 앞선 사람과 나만 보여줘요.
+            (listOf(me) + (others.firstOrNull { it.userId in ahead } ?: others.firstOrNull())?.userId.let { listOfNotNull(it) }).forEach { id ->
+                PlayerAvatar(tints[id] ?: MyTint, 40.dp, crown = id in ahead)
+            }
+        }
+        Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(if (all.size == 1) stringResource(R.string.home_ch_label) else stringResource(R.string.home_ch_label_many, all.size), fontSize = MumchitType.Caption1, fontWeight = FontWeight.Bold, color = MumchitColors.SkyText)
             Gap(2)

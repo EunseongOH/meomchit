@@ -70,18 +70,20 @@ import app.mumchit.core.data.SettingsStore
 import app.mumchit.core.data.Track
 import app.mumchit.core.design.ButtonVariant
 import app.mumchit.core.design.Gap
+import app.mumchit.core.design.LegalDoc
+import app.mumchit.core.design.LegalDocScreen
 import app.mumchit.core.design.Mascot
 import app.mumchit.core.design.Mood
 import app.mumchit.core.design.MumchitColors
+import app.mumchit.core.design.SceneSky
 import app.mumchit.core.design.UiButton
 import app.mumchit.core.design.UiCallout
 import app.mumchit.core.design.UiCheckbox
-import app.mumchit.core.design.LegalDoc
-import app.mumchit.core.design.LegalDocScreen
 import app.mumchit.core.design.UiListRow
-import app.mumchit.core.design.UiTextLink
 import app.mumchit.core.design.UiStepNumber
+import app.mumchit.core.design.UiTextLink
 import app.mumchit.core.design.UiTopNav
+import app.mumchit.core.design.sceneSky
 import app.mumchit.engine.CopyTextField
 import app.mumchit.engine.Typing
 import kotlinx.coroutines.CancellationException
@@ -104,10 +106,10 @@ fun FriendStartScreen(inviter: String?, onUnder14: () -> Unit, onResult: (AfterL
     TrackScreen("FriendStart")
     var review by remember { mutableStateOf(false) }
     if (review) ReviewLoginDialog({ review = false }) { review = false; onResult(it) }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Gap(48)
+    Column(Modifier.fillMaxSize().sceneSky(SceneSky.DAY).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Gap(24)
         // 길게 누르면 앱 심사자 로그인이 나와요. 이용자에게는 필요 없어서 따로 안내하지 않아요(docs/setup.md).
-        Mascot(Mood.CHEER2, 128, Modifier.pointerInput(Unit) { detectTapGestures(onLongPress = { review = true }) })
+        WelcomeScene(Modifier.pointerInput(Unit) { detectTapGestures(onLongPress = { review = true }) })
         Gap(16)
         Text(if (inviter != null) stringResource(R.string.invite_kakao_title, inviter) else stringResource(R.string.start_title),
             fontSize = 24.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
