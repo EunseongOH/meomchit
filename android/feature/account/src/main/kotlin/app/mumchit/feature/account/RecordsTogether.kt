@@ -30,12 +30,15 @@ import androidx.compose.ui.unit.dp
 import app.mumchit.core.account.AccountRepository
 import app.mumchit.core.account.Challenge
 import app.mumchit.core.account.ChallengeRepository
+import app.mumchit.core.design.CrownIcon
 import app.mumchit.core.design.Gap
 import app.mumchit.core.design.MIcon
 import app.mumchit.core.design.Mascot
 import app.mumchit.core.design.Mood
 import app.mumchit.core.design.MumchitColors
 import app.mumchit.core.design.MumchitType
+import app.mumchit.core.design.MyTint
+import app.mumchit.core.design.PlayerAvatar
 import app.mumchit.core.design.UiButton
 import app.mumchit.core.design.UiIcon
 import app.mumchit.core.design.UiSectionLabel
@@ -98,23 +101,21 @@ private fun ChallengeLine(c: Challenge, myId: String, onOpen: () -> Unit) {
     val others = c.others(myId)
     val who = if (c.kind == "group") stringResource(R.string.together_group_n, others.size + 1) else others.firstOrNull()?.nickname.orEmpty()
     val app = me?.appLabel ?: c.members.firstOrNull { it.userId == c.creatorId }?.appLabel.orEmpty()
-    val result = when {
-        c.status != "finished" -> stringResource(R.string.together_in_progress)
-        me?.rank == 1 && others.none { it.rank == 1 } -> stringResource(R.string.together_win)
-        me?.rank != null && others.any { it.rank == me.rank } && c.kind != "group" -> stringResource(R.string.together_tie)
-        c.kind == "group" && me?.rank != null -> stringResource(R.string.together_rank, me.rank ?: 0)
-        else -> stringResource(R.string.together_lose)
-    }
+    val won = c.status == "finished" && me?.rank == 1
+    val result = if (c.status != "finished") stringResource(R.string.together_in_progress) else resultLabel(c, myId)
     androidx.compose.foundation.layout.Row(
         Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        PlayerAvatar(if (c.kind == "group") MyTint else others.firstOrNull()?.let { c.tints(myId)[it.userId] } ?: MyTint)
+        Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(stringResource(R.string.together_line_title, app, c.days), fontSize = MumchitType.Body1, fontWeight = FontWeight.Medium, maxLines = 1)
             Text(who, fontSize = MumchitType.Caption1, color = MumchitColors.FgTertiary, maxLines = 1)
         }
+        if (won) { CrownIcon(24.dp); Spacer(Modifier.width(6.dp)) }
         Text(result, fontSize = MumchitType.Body2, fontWeight = FontWeight.Bold,
-            color = if (c.status == "finished" && me?.rank == 1) MumchitColors.SkyText else MumchitColors.FgSecondary)
+            color = if (won) MumchitColors.SkyText else MumchitColors.FgSecondary)
         Spacer(Modifier.width(4.dp))
         UiIcon(MIcon.ChevronRight, MumchitColors.FgTertiary, size = 20.dp)
     }

@@ -42,7 +42,7 @@ jobs:
             adb shell am broadcast -a com.android.systemui.demo -e command battery -e level 100 -e plugged false
             adb shell am broadcast -a com.android.systemui.demo -e command network -e wifi show -e level 4 -e fully true
             adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false
-            for lang in ko en ja; do adb shell pm clear app.mumchit; adb shell cmd locale set-app-locales app.mumchit --locales $lang; adb shell am instrument -w -r -e language $lang -e class app.mumchit.StoreShotsTest app.mumchit.test/androidx.test.runner.AndroidJUnitRunner | tee -a instrument.txt; mkdir -p shots/$lang; adb exec-out screencap -p > shots/$lang/last.png; for n in entry typing typing_half challenge; do adb pull /data/local/tmp/store_$n.png shots/$lang/$n.png; done; done
+            for lang in ko en ja; do adb shell 'rm -f /data/local/tmp/store_*.png'; adb shell pm clear app.mumchit; adb shell cmd locale set-app-locales app.mumchit --locales $lang; adb shell am instrument -w -r -e language $lang -e class app.mumchit.StoreShotsTest app.mumchit.test/androidx.test.runner.AndroidJUnitRunner | tee -a instrument.txt; mkdir -p shots/$lang; adb exec-out screencap -p > shots/$lang/last.png; for n in entry typing typing_half time meditation rule records challenge result group result_lose result_group waiting gather joined start tab cards fail_typing_2 fail_typing_1 fail_typing_0 fail_meditation_2 fail_meditation_1 fail_meditation_0; do adb pull /data/local/tmp/store_$n.png shots/$lang/$n.png || true; done; done
             test $(grep -c "OK (" instrument.txt) -eq 3
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

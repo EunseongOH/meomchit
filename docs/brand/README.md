@@ -15,3 +15,8 @@
 
 앱 아이콘은 `android/app/src/main/res/mipmap-*`의 적응형 아이콘(배경, 쉼이, 테마 아이콘용 단색)이에요.
 웹은 `web/favicon.png`, `web/apple-touch-icon.png`.
+
+## 하늘 장면 그림
+
+도전 화면의 쉼이, 구름, 시상대, 왕관(`core/design`의 `drawable-nodpi/scene_*.webp`)은 `scene/podium.webp`와 `scene/duel.webp`에서 오려 낸 그림이에요.
+표정은 같은 그림의 눈과 볼을 옮겨서 만들었어요. 쉼이에는 색을 입히지 않아요. 앱에서는 `CloudShimi`, `PodiumBlock`, `CrownIcon`, `Cloud`로 써요.

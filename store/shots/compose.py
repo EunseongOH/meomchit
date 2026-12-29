@@ -1,35 +1,80 @@
 #!/usr/bin/env python3
-"""한국어 스토어 이미지를 바탕으로 영어와 일본어 이미지를 만들어요.
+"""앱 화면으로 언어별 스토어 이미지를 만들어요.
 
   python3 store/shots/compose.py <store-shots 결과의 shots 폴더> <Pretendard JP otf 폴더>
 
-앱 화면 카드와 제목만 그 언어로 바꾸고, 배경과 쉼이는 한국어 이미지(store/images/ko-KR)를 그대로 써요.
+phone-3부터는 배경색, 제목, 앱 화면으로 처음부터 그려요.
+feature, phone-1, phone-2는 앱 화면 카드와 제목만 바꾸고, 배경과 쉼이는 한국어 이미지(store/images/ko-KR)를 그대로 써요.
 Pretendard JP는 npm의 pretendard-jp 꾸러미 안 dist/public/static에 있어요. Pillow가 필요해요.
 """
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 IMAGES = Path(__file__).resolve().parent.parent / "images"
 INK, SUB, WHITE, SUB_DARK = "#17191d", "#3b4654", "#ffffff", "#aeb6c2"
 
-# 이미지마다 (제목, 설명). 두 번째 이미지는 양쪽에 쉼이가 있어서 설명이 짧아야 해요.
+# 이미지마다 (제목, 설명)
 TEXT = {
+    "ko-KR": {
+        "feature": ("무심코 여는 앱,\n열기 전에 멈칫", "자주 여는 앱을 골라 두면\n열 때마다 정말 열지 한 번 더 물어요"),
+        "phone-1": ("무심코 여는 앱,\n열기 전에 멈칫", "골라 둔 앱을 열 때마다 한 번 더 물어요"),
+        "phone-2": ("문장 한 줄 쓰고\n정말 열지 정해요", "따라 쓰는 동안 한 박자 쉬어가요"),
+    },
     "en-US": {
         "feature": ("Pause before\nyou scroll", "A gentle check each time you\nopen an app you picked"),
         "phone-1": ("Pause before\nyou scroll", "A gentle check each time you open an app you picked"),
-        "phone-2": ("Cut back\ntogether", "See who opens it less"),
-        "phone-3": ("Type a line,\nthen decide", "A few seconds to think it over"),
+        "phone-2": ("Type a line,\nthen decide", "A few seconds to think it over"),
     },
     "ja-JP": {
         "feature": ("つい開くアプリの\n前に、ひと呼吸", "選んだアプリを開くたびに、\n本当に開くか問いかけます"),
         "phone-1": ("つい開くアプリの\n前に、ひと呼吸", "選んだアプリを開くたびに、本当に開くか問いかけます"),
-        "phone-2": ("だれかといっしょに\n減らそう", "友だちや家族、恋人と競えます"),
-        "phone-3": ("一文書いてから\n開くか決める", "書き写すあいだに、ひと息つけます"),
+        "phone-2": ("一文書いてから\n開くか決める", "書き写すあいだに、ひと息つけます"),
     },
 }
-FOLDER = {"en-US": "en", "ja-JP": "ja"}
+FOLDER = {"ko-KR": "ko", "en-US": "en", "ja-JP": "ja"}
+
+# 처음부터 그리는 이미지: 이름, 앱 화면, 배경색, 그림자색, 언어별 (제목, 설명)
+PLAIN = (
+    ("phone-3", "challenge", "#ffeec2", "#5a4a2a", {
+        "ko-KR": ("누가 덜 여나,\n같이 줄여요", "친구, 가족, 연인과 내기도 걸 수 있어요"),
+        "en-US": ("Cut back\ntogether", "See who opens it less, and add a friendly bet"),
+        "ja-JP": ("だれかといっしょに\n減らそう", "友だちや家族、恋人と競えます"),
+    }),
+    ("phone-4", "result_group", "#e4deff", "#3a3270", {
+        "ko-KR": ("덜 연 사람이\n1등이에요", "여럿이 함께 도전할 수도 있어요"),
+        "en-US": ("Fewest opens\ntakes the crown", "Challenge the whole group"),
+        "ja-JP": ("開いた回数が\n少ない人が1位", "みんなでいっしょに挑戦できます"),
+    }),
+    ("phone-5", "meditation", "#cfe6ff", "#2a4a6a", {
+        "ko-KR": ("문장 적기 대신\n1분 명상도 좋아요", "쉼이와 함께 천천히 숨을 골라요"),
+        "en-US": ("Or breathe a minute\ninstead of typing", "Slow down before you decide"),
+        "ja-JP": ("書き写すかわりに\n1分間の呼吸でも", "ゆっくり息をして、気持ちを落ち着けます"),
+    }),
+    ("phone-6", "time", "#ffe0d3", "#6a3a2a", {
+        "ko-KR": ("사용하더라도\n쓸 시간을 먼저 정해요", "시간이 끝나면 더 쓸지 다시 물어봐요"),
+        "en-US": ("If you do open it,\nset a time first", "When it’s up, we’ll check in again"),
+        "ja-JP": ("開くとしても\n使う時間を先に決める", "時間になったら、続けるかもう一度確認します"),
+    }),
+    ("phone-7", "rule", "#d3f2dc", "#2a5a3a", {
+        "ko-KR": ("앱마다 규칙을\n다르게 정할 수 있어요", "열 때마다 멈출지, 몇 번 연 뒤에 멈출지 골라요"),
+        "en-US": ("Give each app\nits own rules", "Pause every time, or after a few free opens"),
+        "ja-JP": ("アプリごとに\nルールを決められる", "開くたびでも、決めた回数を超えてからでも"),
+    }),
+    ("phone-8", "records", "#ffdce6", "#6a2a42", {
+        "ko-KR": ("얼마나 참았는지\n한눈에 보여요", "최근 7일의 변화와 앱별 기록을 볼 수 있어요"),
+        "en-US": ("See how often\nyou held back", "Your last 7 days, app by app"),
+        "ja-JP": ("やめられた回数が\nひと目でわかる", "直近7日間の変化も、アプリごとの記録も"),
+    }),
+)
+
+
+# 앱 화면의 위에서 이만큼 잘라요(px). 기본은 상태 표시줄만 빼요. 가운데에 글이 모인 화면은 빈 곳을 더 줄여요.
+TOP = {"meditation": 480, "time": 790}
+# 글이 짧은 화면은 카드를 여기서 끝내고, 아래에 구름 위의 쉼이를 놓아요.
+CARD_END = {"time": 1112}
+SHIMI = IMAGES.parent.parent / "android/core/design/src/main/res/drawable-nodpi/scene_cheer_r.webp"
 
 
 def font(folder, weight, size):
@@ -64,13 +109,32 @@ def clear(image, box):
     ImageDraw.Draw(image).rectangle(box, fill=image.getpixel((box[0], box[1])))
 
 
+def plain(shots, fonts):
+    for name, screen, background, shade, texts in PLAIN:
+        for language, (title, sub) in texts.items():
+            image = Image.new("RGB", (1080, 1920), background)
+            box = (100, 440, 980, CARD_END.get(screen, 2040))
+            shadow = Image.new("L", image.size)
+            ImageDraw.Draw(shadow).rounded_rectangle((box[0], box[1] + 24, box[2], box[3]), 60, fill=70)
+            image.paste(Image.new("RGB", image.size, shade), mask=shadow.filter(ImageFilter.GaussianBlur(36)))
+            shot = Image.open(shots / FOLDER[language] / f"{screen}.png").convert("RGB")
+            paste_card(image, shot, TOP.get(screen, 128), box, 60)
+            if screen in CARD_END:
+                shimi = Image.open(SHIMI).convert("RGBA")
+                image.paste(shimi, ((1080 - shimi.width) // 2, box[3] + 24), shimi)
+            write(image, (540, 157), title, font(fonts, "Bold", 88), INK, 106, 1000, "mm")
+            write(image, (540, 362), sub, font(fonts, "Medium", 37), SUB, 0, 1000, "mm")
+            image.save(IMAGES / language / f"{name}.png")
+
+
 def main(shots, fonts):
+    plain(shots, fonts)
     for language, texts in TEXT.items():
         out = IMAGES / language
         out.mkdir(parents=True, exist_ok=True)
         load = lambda name: Image.open(shots / FOLDER[language] / f"{name}.png").convert("RGB")
         base = lambda name: Image.open(IMAGES / "ko-KR" / f"{name}.png").convert("RGB")
-        entry, typing, challenge = load("entry"), load("typing_half"), load("challenge")
+        entry, typing = load("entry"), load("typing_half")
 
         image = base("feature")
         clear(image, (60, 120, 450, 400))
@@ -82,14 +146,13 @@ def main(shots, fonts):
 
         for name, shot, top, box, radius, colors, limit in (
             ("phone-1", entry, 441, (140, 450, 940, 2000), 60, (INK, SUB), 1000),
-            ("phone-2", challenge, 107, (140, 450, 940, 2000), 60, (INK, SUB), 660),
-            ("phone-3", typing, 890, (90, 450, 990, 1042), 60, (WHITE, SUB_DARK), 1000),
+            ("phone-2", typing, 890, (90, 450, 990, 1042), 60, (WHITE, SUB_DARK), 1000),
         ):
             image = base(name)
             clear(image, (210, 90, 870, 400))
             paste_card(image, shot, top, box, radius)
             title, sub = texts[name]
-            write(image, (540, 157), title, font(fonts, "Bold", 88), colors[0], 106, limit if name != "phone-2" else 1000, "mm")
+            write(image, (540, 157), title, font(fonts, "Bold", 88), colors[0], 106, limit, "mm")
             write(image, (540, 362), sub, font(fonts, "Medium", 37), colors[1], 0, limit, "mm")
             image.save(out / f"{name}.png")
 
