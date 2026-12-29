@@ -85,7 +85,21 @@ class StoreShotsTest {
         device.executeShellCommand("screencap -p /data/local/tmp/store_$name.png")
     }
 
+    /** 멈칫 화면은 다른 앱이 앞에 나오면 닫혀요. 에뮬레이터의 다른 앱이 끼어들면 처음부터 다시 찍어요. */
     @Test fun intervention() {
+        for (left in 2 downTo 0) {
+            try {
+                return pauseScreens()
+            } catch (e: Throwable) {
+                shot("fail_$left")
+                if (left == 0) throw e
+                device.pressHome()
+                Thread.sleep(6_000)
+            }
+        }
+    }
+
+    private fun pauseScreens() {
         val pkg = "example.video"
         val day = EngineRuntime.get(ctx).todayKey()
         runBlocking {
