@@ -13,9 +13,9 @@
     <string name="sentence_now">いま書いている文</string>
     <string name="meditation_label_min">%1$d分間の呼吸</string>
     <string name="meditation_label">呼吸</string>
-    <string name="meditation_guide">目を閉じて、息の出入りだけを\n感じてみましょう</string>
-    <string name="breathe_in">吸って…</string>
-    <string name="breathe_out">吐いて…</string>
+    <string name="meditation_guide">やすみんといっしょに呼吸しましょう</string>
+    <string name="breathe_in">深く吸って</string>
+    <string name="breathe_out">ゆっくり吐いて</string>
     <string name="meditation_finished">おつかれさまでした</string>
     <string name="meditation_left">あと%1$s</string>
     <string name="meditation_wait">終わったら開けます</string>

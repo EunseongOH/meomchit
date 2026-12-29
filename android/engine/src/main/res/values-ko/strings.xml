@@ -13,9 +13,9 @@
     <string name="sentence_now">지금 쓰는 문장</string>
     <string name="meditation_label_min">%1$d분 명상</string>
     <string name="meditation_label">명상</string>
-    <string name="meditation_guide">눈을 감고, 숨이 들어오고\n나가는 것만 느껴봐요</string>
-    <string name="breathe_in">들이쉬고…</string>
-    <string name="breathe_out">내쉬고…</string>
+    <string name="meditation_guide">쉼이를 따라 숨 쉬어 봐요</string>
+    <string name="breathe_in">숨을 깊이 들이마셔요</string>
+    <string name="breathe_out">천천히 내쉬어요</string>
     <string name="meditation_finished">잘 쉬었어요</string>
     <string name="meditation_left">%1$s 남았어요</string>
     <string name="meditation_wait">명상이 끝나면 열 수 있어요</string>
