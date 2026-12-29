@@ -133,9 +133,14 @@ class StoreShotsTest {
     private fun waitFor(text: Int, timeout: Long = 10_000) =
         assertTrue(texts.getString(text), device.wait(Until.hasObject(By.text(texts.getString(text))), timeout))
 
+    /** 누른 것이 사라질 때까지 눌러요. 느린 에뮬레이터는 한 번 누른 것을 놓치기도 해요. */
     private fun tap(text: Int) {
+        val button = By.text(texts.getString(text))
         waitFor(text)
-        device.findObject(By.text(texts.getString(text))).click()
+        repeat(3) {
+            runCatching { device.findObject(button)?.click() }
+            if (device.wait(Until.gone(button), 3_000)) return
+        }
     }
 
     /** 앱 규칙과 기록. 최근 7일 동안 조금씩 덜 연 예시 기록을 넣어요. */
