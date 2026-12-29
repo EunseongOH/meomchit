@@ -52,7 +52,7 @@ data class RestrictedAppEntity(
 }
 
 /** 실행 시도 하나. outcome 이름은 engine의 Outcome과 같아요. */
-@Entity(tableName = "attempt", indices = [Index("dayKey", "pkg")])
+@Entity(tableName = "attempt", indices = [Index("dayKey", "pkg"), Index("pkg", "startedAt")])
 data class AttemptEntity(
     @PrimaryKey val id: String,
     val pkg: String,

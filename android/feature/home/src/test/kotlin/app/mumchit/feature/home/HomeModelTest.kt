@@ -20,10 +20,10 @@ class HomeModelTest {
         assertEquals(1, t.opened)
     }
 
-    @Test fun `시도는 참음과 열림의 합이고 고르지 않고 나간 것은 세지 않아요`() {
+    @Test fun `시도는 참음과 열림의 합이고 나갔다가 곧 다시 연 것은 세지 않아요`() {
         val opened = listOf("PASSED", "FREE_OPEN", "EMERGENCY", "PAUSED_OPEN", "UNLOCKED_OPEN", "OUTSIDE_WINDOW").map { a("insta", it) }
-        val list = opened + a("insta", "GAVE_UP") + a("insta", "LEFT") + a("insta", "LEFT") + a("insta", "PENDING")
-        assertEquals(HomeModel.Totals(attempts = 7, gaveUp = 1, opened = 6), HomeModel.totals(list))
+        val list = opened + a("insta", "GAVE_UP") + a("insta", "STAYED_AWAY") + a("insta", "LEFT") + a("insta", "LEFT") + a("insta", "PENDING")
+        assertEquals(HomeModel.Totals(attempts = 8, gaveUp = 2, opened = 6), HomeModel.totals(list))
         assertEquals("앱별 숫자도 같은 기준이에요", HomeModel.totals(list), HomeModel.rows(listOf(insta), list).single().counts)
     }
 

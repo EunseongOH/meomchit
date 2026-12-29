@@ -1,7 +1,7 @@
 package app.mumchit.engine
 
 /** 시도 결과. Room attempt.outcome과 같은 이름이에요. 개발 스펙 5.1. */
-enum class Outcome { PASSED, FREE_OPEN, EMERGENCY, GAVE_UP, LEFT, PAUSED_OPEN, UNLOCKED_OPEN, OUTSIDE_WINDOW, PENDING }
+enum class Outcome { PASSED, FREE_OPEN, EMERGENCY, GAVE_UP, LEFT, STAYED_AWAY, PAUSED_OPEN, UNLOCKED_OPEN, OUTSIDE_WINDOW, PENDING }
 
 enum class Method { TYPING, MEDITATION }
 

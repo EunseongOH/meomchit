@@ -23,7 +23,7 @@ object HomeModel {
 
     fun totals(attempts: List<AttemptEntity>) = Totals(
         attempts = attempts.count { it.outcome in Outcomes.COUNTED },
-        gaveUp = attempts.count { it.outcome == Outcomes.GAVE_UP },
+        gaveUp = attempts.count { it.outcome in Outcomes.GAVE_UP },
         opened = attempts.count { it.outcome in Outcomes.OPENED },
     )
 
