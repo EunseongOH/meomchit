@@ -1,7 +1,5 @@
 package app.mumchit.feature.onboarding
 
-import app.mumchit.core.design.MIcon
-import app.mumchit.core.design.UiIcon
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -15,14 +13,17 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -32,15 +33,21 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.mumchit.core.data.InstalledApps
@@ -48,11 +55,18 @@ import app.mumchit.core.data.Track
 import app.mumchit.core.design.BottomArea
 import app.mumchit.core.design.ButtonVariant
 import app.mumchit.core.design.Gap
+import app.mumchit.core.design.MIcon
+import app.mumchit.core.design.Mascot
+import app.mumchit.core.design.Mood
 import app.mumchit.core.design.MumchitColors
+import app.mumchit.core.design.MumchitSheet
 import app.mumchit.core.design.MumchitType
 import app.mumchit.core.design.PermissionState
+import app.mumchit.core.design.UiAppIcon
+import app.mumchit.core.design.UiBubble
 import app.mumchit.core.design.UiButton
-import app.mumchit.core.design.UiCallout
+import app.mumchit.core.design.UiCheckbox
+import app.mumchit.core.design.UiIcon
 import app.mumchit.core.design.UiPageHeading
 import app.mumchit.core.design.UiPermissionRow
 import app.mumchit.core.design.UiTopNav
@@ -80,104 +94,174 @@ private fun Context.openFirst(vararg intents: Intent): Boolean {
 
 /**
  * PermissionAccess: 필수 권한(접근성) 한 가지만 받는 화면.
- * 공개 안내와 켜는 방법을 한 화면에 두고, 동의하면 멈칫 항목으로 바로 가요.
+ * 무엇을 왜 확인하는지 알리고 동의를 받은 뒤, 아래 시트에서 켜는 방법을 보여 주고 설정으로 가요.
  * 켜는 순간 서비스가 멈칫을 다시 앞으로 불러와요(PermissionWatch).
  */
 @Composable
 fun AccessSetupScreen(onBack: () -> Unit, step: String?, onGranted: () -> Unit) {
     val context = LocalContext.current
     var status by remember { mutableStateOf(PermissionStatus.read(context)) }
-    var tried by remember { mutableStateOf(false) }
+    var guide by rememberSaveable { mutableStateOf(false) }
+    var opened by rememberSaveable { mutableStateOf(false) }
+    // 설정에 다녀왔는데 아직 꺼져 있을 때예요. 시트를 그대로 두고 제목만 바꿔서 이어서 켤 수 있게 해요.
+    var missed by rememberSaveable { mutableStateOf(false) }
     LifecycleResumeEffect(Unit) {
         status = PermissionStatus.read(context)
+        missed = opened && !status.accessibility
         onPauseOrDispose { }
     }
     LaunchedEffect(status.accessibility) { if (status.accessibility) onGranted() }
     // 멈칫 화면 기록을 보낼지 아직 동의하지 않았으면 여기서 함께 물어봐요. 고르는 동안 안내가 사라지지 않게 처음 값을 써요.
-    val askShare = remember { Track.sharing.value.let { it.basic && !it.pause } }
-    val samsung = Build.MANUFACTURER.equals("samsung", ignoreCase = true)
+    val askShare = remember { Track.sharing.value.let { it.basic && !it.pause && !it.blocked } }
+    var share by rememberSaveable { mutableStateOf(false) }
 
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().background(skyGradient)) {
         UiTopNav(onBack = onBack, step = step)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            UiPageHeading(stringResource(R.string.access_title), stringResource(R.string.access_sub))
-            Gap(16)
-            AccessGuide(samsung)
-            Gap(24)
-            Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (tried && !status.accessibility) {
-                    UiCallout(stringResource(R.string.access_missed_title), stringResource(
-                        if (samsung) R.string.access_missed_samsung else R.string.access_missed_other), brand = true, icon = MIcon.Alert)
-                }
-                UiCallout(stringResource(R.string.disclosure_not_title), stringResource(R.string.disclosure_not_body), icon = MIcon.EyeOff)
-                UiCallout(stringResource(R.string.disclosure_keep_title), stringResource(R.string.disclosure_keep_body), icon = MIcon.Phone)
-                if (askShare) UiCallout(stringResource(R.string.disclosure_share_title), stringResource(R.string.disclosure_share_body), icon = MIcon.Info)
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                UiBubble(stringResource(R.string.access_bubble))
+                Gap(8)
+                Mascot(Mood.CHEER, 148)
+            }
+            Gap(8)
+            // 무엇을 왜 확인하는지는 스크롤하지 않아도 보이게 제목 바로 아래에 둬요(Play 접근성 정책).
+            UiPageHeading(stringResource(R.string.access_title), stringResource(R.string.disclosure_body))
+            Gap(12)
+            Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                AccessFact(MIcon.EyeOff, stringResource(R.string.disclosure_screen_title), stringResource(R.string.disclosure_screen_body))
+                AccessFact(MIcon.Phone, stringResource(R.string.disclosure_saved))
+                AccessFact(MIcon.Users, stringResource(R.string.disclosure_friends))
             }
             Gap(16)
         }
         BottomArea {
-            // 공개 안내에 동의하는 버튼이에요(Play 접근성 정책). 누르면 설정의 멈칫 항목이 열려요.
-            UiButton(stringResource(if (tried) R.string.access_cta_again else R.string.access_cta), {
-                if (askShare && !tried) Track.setPause(true, "disclosure")
-                tried = true
-                AccessibilitySettings.open(context)
+            // 고르지 않아도 접근성은 똑같이 켤 수 있어요. 처음에는 꺼 둬요.
+            if (askShare) ShareCheck(share) { share = it }
+            // 공개 안내에 동의하는 버튼이에요(Play 접근성 정책).
+            UiButton(stringResource(R.string.access_agree), {
+                if (askShare) Track.setPause(share, "disclosure")
+                guide = true
             })
-            // 멈칫 화면 기록을 보내지 않아도 접근성은 똑같이 켤 수 있어요.
-            if (askShare && !tried) UiButton(stringResource(R.string.access_cta_no_share), {
-                tried = true
-                AccessibilitySettings.open(context)
-            }, variant = ButtonVariant.GHOST, large = false)
+        }
+    }
+
+    if (guide) AccessGuideSheet(missed, onDismiss = { guide = false }) {
+        opened = true
+        AccessibilitySettings.open(context)
+    }
+}
+
+/** 아이콘과 한 가지 사실. 덧붙일 말이 없으면 제목만 보여요. */
+@Composable
+private fun AccessFact(icon: MIcon, title: String, detail: String? = null) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(40.dp).background(MumchitColors.SkyCard, CircleShape), contentAlignment = Alignment.Center) {
+            UiIcon(icon, MumchitColors.SkyText, size = 22.dp)
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, fontSize = MumchitType.Body2, fontWeight = FontWeight.Bold, color = MumchitColors.Fg)
+            if (detail != null) Text(detail, fontSize = MumchitType.Caption1, color = MumchitColors.FgSecondary)
         }
     }
 }
 
-/** 설정에서 무엇을 누르면 되는지 그림으로 보여 줘요. 실제 설정 화면을 단순하게 따라 그렸어요. */
 @Composable
-private fun AccessGuide(samsung: Boolean) {
-    val steps = buildList {
-        if (samsung) add(GuideStep(stringResource(R.string.guide_installed), null))
-        add(GuideStep(stringResource(R.string.guide_app), null))
-        add(GuideStep(stringResource(R.string.guide_toggle), true))
-        add(GuideStep(stringResource(R.string.guide_allow), false))
-    }
-    Column(
-        Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp))
-            .background(MumchitColors.Gray50).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+private fun ShareCheck(on: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().toggleable(on, role = Role.Checkbox, onValueChange = onChange).padding(vertical = 12.dp),
     ) {
-        Text(stringResource(R.string.guide_heading), Modifier.semantics { heading() },
-            fontSize = MumchitType.Body2, fontWeight = FontWeight.Bold, color = MumchitColors.FgSecondary)
-        steps.forEachIndexed { i, s ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(24.dp).background(MumchitColors.Fg, CircleShape), contentAlignment = Alignment.Center) {
-                    Text("${i + 1}", fontSize = MumchitType.Caption1, fontWeight = FontWeight.Bold, color = MumchitColors.White)
+        UiCheckbox(on)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(buildAnnotatedString {
+                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(stringResource(R.string.disclosure_share_title)) }
+                append(" ")
+                withStyle(SpanStyle(fontSize = MumchitType.Caption2, color = MumchitColors.FgTertiary)) { append(stringResource(R.string.disclosure_share_tag)) }
+            }, fontSize = MumchitType.Body2, color = MumchitColors.Fg)
+            Text(stringResource(R.string.disclosure_share_body), fontSize = MumchitType.Caption1, color = MumchitColors.FgSecondary)
+        }
+    }
+}
+
+/** 설정에서 무엇을 누르면 되는지 단계마다 말과 그림으로 보여 줘요. 그림은 실제 설정 화면을 단순하게 따라 그렸어요. */
+@Composable
+private fun AccessGuideSheet(missed: Boolean, onDismiss: () -> Unit, onOpen: () -> Unit) {
+    val samsung = Build.MANUFACTURER.equals("samsung", ignoreCase = true)
+    val app = stringResource(R.string.guide_app)
+    val pkg = LocalContext.current.packageName
+    MumchitSheet(onDismiss, footer = {
+        UiButton(stringResource(if (missed) R.string.access_cta_again else R.string.access_open), onOpen)
+    }) {
+        Column(Modifier.padding(horizontal = 16.dp)) {
+            Text(stringResource(if (missed) R.string.access_missed_title else R.string.guide_heading), Modifier.semantics { heading() },
+                fontSize = MumchitType.Title2, fontWeight = FontWeight.Bold)
+            Gap(4)
+            Text(stringResource(when {
+                !missed -> R.string.guide_sub
+                samsung -> R.string.access_missed_samsung
+                else -> R.string.access_missed_other
+            }), fontSize = MumchitType.Body2, color = MumchitColors.FgSecondary)
+            Gap(16)
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                var n = 1
+                if (samsung) GuideStep(n++, stringResource(R.string.guide_step_installed)) {
+                    Text(stringResource(R.string.guide_installed), Modifier.weight(1f), fontSize = MumchitType.Body2)
+                    UiIcon(MIcon.ChevronRight, MumchitColors.FgTertiary, size = 18.dp)
                 }
-                Spacer(Modifier.width(12.dp))
-                Row(
-                    Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(MumchitColors.White)
-                        .border(1.dp, MumchitColors.Line, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(s.label, Modifier.weight(1f), fontSize = MumchitType.Body2, fontWeight = FontWeight.Medium)
-                    when (s.toggle) {
-                        true -> FakeSwitch()
-                        false -> Text(stringResource(R.string.guide_allow_btn), fontSize = MumchitType.Body2,
-                            fontWeight = FontWeight.Bold, color = MumchitColors.SkyText)
-                        null -> UiIcon(MIcon.ChevronRight, MumchitColors.FgSecondary, size = 20.dp)
+                GuideStep(n++, stringResource(R.string.guide_step_app)) {
+                    UiAppIcon(pkg, app, sizeDp = 32)
+                    Text(app, Modifier.weight(1f).padding(start = 12.dp), fontSize = MumchitType.Body2)
+                    UiIcon(MIcon.ChevronRight, MumchitColors.FgTertiary, size = 18.dp)
+                }
+                GuideStep(n++, stringResource(R.string.guide_step_toggle), strong = true) {
+                    UiAppIcon(pkg, app, sizeDp = 32)
+                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                        Text(app, fontSize = MumchitType.Body2)
+                        // "사용 중"은 삼성 설정에 나오는 말이에요.
+                        if (samsung) Text(stringResource(R.string.guide_toggle), fontSize = MumchitType.Caption2, color = MumchitColors.SkyText)
                     }
+                    FakeSwitch()
+                }
+                GuideStep(n, stringResource(R.string.guide_step_allow)) {
+                    Text(stringResource(R.string.guide_deny_btn), Modifier.weight(1f), fontSize = MumchitType.Body2,
+                        color = MumchitColors.FgTertiary, textAlign = TextAlign.Center)
+                    Box(Modifier.width(1.dp).height(18.dp).background(MumchitColors.Disabled))
+                    Text(stringResource(R.string.guide_allow_btn), Modifier.weight(1f), fontSize = MumchitType.Body2,
+                        fontWeight = FontWeight.Bold, color = MumchitColors.SkyText, textAlign = TextAlign.Center)
                 }
             }
         }
     }
 }
 
-private data class GuideStep(val label: String, val toggle: Boolean?)
+/** 번호와 할 일 한 줄, 그 아래에 설정에서 보게 될 모양. 그림은 할 일과 같은 내용이라 화면 읽기에서는 건너뛰어요. */
+@Composable
+private fun GuideStep(number: Int, label: String, strong: Boolean = false, picture: @Composable RowScope.() -> Unit) {
+    Row {
+        Box(Modifier.size(24.dp).background(MumchitColors.SkyCard, CircleShape), contentAlignment = Alignment.Center) {
+            Text("$number", fontSize = MumchitType.Caption1, fontWeight = FontWeight.Bold, color = MumchitColors.SkyText)
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(label, fontSize = MumchitType.Body1, fontWeight = FontWeight.Bold)
+            Gap(8)
+            val shape = RoundedCornerShape(14.dp)
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                    .border(if (strong) 1.5.dp else 1.dp, if (strong) MumchitColors.Control else MumchitColors.Line, shape)
+                    .padding(horizontal = 14.dp, vertical = 8.dp).clearAndSetSemantics { },
+                verticalAlignment = Alignment.CenterVertically, content = picture,
+            )
+        }
+    }
+}
 
 @Composable
 private fun FakeSwitch() {
-    Box(Modifier.width(36.dp).height(20.dp).background(MumchitColors.Control, RoundedCornerShape(10.dp)).padding(2.dp),
+    Box(Modifier.width(40.dp).height(24.dp).background(MumchitColors.Control, RoundedCornerShape(12.dp)).padding(3.dp),
         contentAlignment = Alignment.CenterEnd) {
-        Box(Modifier.size(16.dp).background(MumchitColors.White, CircleShape))
+        Box(Modifier.size(18.dp).background(MumchitColors.White, CircleShape))
     }
 }
 
