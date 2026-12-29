@@ -576,6 +576,13 @@ class FlowsE2ETest {
             tap(s(row))
             waitText(s(mark))
             shot("settings_detail")
+            if (row == Set.string.support_title) {     // 문의 항목 고르기
+                tap(s(Set.string.support_mail))
+                waitText(s(Set.string.support_topic_idea))
+                shot("support_topic")
+                back()
+                waitText(s(mark))
+            }
             back()
             scrollTo(settingsAnchor, up = true)
             waitText(settingsAnchor)
