@@ -358,7 +358,7 @@ internal fun ChallengeInviteScreen(
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 UiBubble(stringResource(R.string.invite_bubble, info.maker))
                 Gap(4)
-                WelcomeScene()
+                WelcomeScene(bleed = 16.dp)
                 Gap(4)
                 Text(stringResource(R.string.invite_head, info.label, info.days), fontSize = 24.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 // 혼자일 때는 "1명이 모였어요"라고 하지 않아요.
