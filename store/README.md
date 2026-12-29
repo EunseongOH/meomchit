@@ -17,7 +17,7 @@
 ## 이미지
 
 - `images/<언어>/`에 그래픽 이미지(feature)와 휴대전화 스크린샷(phone-1부터)이 있어요. 아이콘은 `docs/brand/icon-play-512.png`를 같이 써요.
-- 영어와 일본어는 `store-shots` 작업으로 앱 화면을 찍고 `store/shots/compose.py`로 만들어요. 배경은 한국어 이미지를 바탕으로 써요.
+- 앱 화면은 `store-shots` 작업으로 찍고 이미지는 `store/shots/compose.py`로 만들어요. 같이 하기 이미지(phone-2, phone-4)는 세 언어를 모두 만들고, 나머지 영어와 일본어 이미지는 한국어 이미지를 바탕으로 써요.
 - 소개글을 올릴 때 영어와 일본어 이미지도 같이 올라가요. 한국어 이미지는 Play Console에서 직접 바꿔요.
 
 ## 자주 여는 앱을 말할 때

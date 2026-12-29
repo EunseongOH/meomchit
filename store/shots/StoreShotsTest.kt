@@ -111,7 +111,8 @@ class StoreShotsTest {
             member("c", sample.more[0], live, listOf(2, 2, 1, 1)), member("d", sample.more[1], live, listOf(3, 2, 2, 2)), member("e", sample.more[2], live, listOf(4, 3, 3, 2))))
         val won = challenge("finished", 7, 7, listOf(member("me", sample.me, ended, listOf(1, 0, 1, 0, 2, 1, 0), 1), member("friend", sample.friend, ended, listOf(2, 1, 0, 1, 1, 2, 1), 2)))
         val lost = challenge("finished", 14, 14, listOf(member("me", sample.me, ended, List(14) { 3 + it % 4 }, 2, goal = 4), member("friend", sample.friend, ended, List(14) { it % 4 }, 1, goal = 2)), "goal_days")
-        val groupWon = group.copy(status = "finished", members = group.members.mapIndexed { i, m -> m.copy(rank = listOf(2, 1, 3, 4, 5)[i]) })
+        // 스토어 이미지에 쓰는 화면이라 내가 1등이에요.
+        val groupWon = group.copy(status = "finished", members = group.members.mapIndexed { i, m -> m.copy(rank = i + 1, days = group.members[listOf(1, 0, 2, 3, 4)[i]].days) })
         val waiting = duel.copy(status = "waiting", startsAt = now + 9.hours, members = duel.members.map { it.copy(days = emptyMap()) })
         val gather = group.copy(status = "sent", room = true, members = group.members.take(4).mapIndexed { i, m -> m.copy(days = emptyMap(), accept = if (i == 3) "pending" else "accepted") })
         val screens = listOf<Pair<String, @Composable () -> Unit>>(
