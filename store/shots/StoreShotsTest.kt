@@ -30,6 +30,8 @@ import app.mumchit.engine.EngineRuntime
 import app.mumchit.engine.InterventionActivity
 import app.mumchit.engine.Method
 import app.mumchit.engine.R
+import app.mumchit.feature.sentences.R as SentencesR
+import app.mumchit.feature.sentences.SentencesScreen
 import app.mumchit.feature.account.ChallengeCard
 import app.mumchit.feature.account.ChallengeDetailScreen
 import app.mumchit.feature.account.ChallengeGatherScreen
@@ -68,9 +70,9 @@ class StoreShotsTest {
     private class Sample(val app: String, val line: String, val half: String, val me: String, val friend: String, val bet: String, val more: List<String>, val apps: List<String>)
 
     private val sample = when (InstrumentationRegistry.getArguments().getString("language")) {
-        "ko" -> Sample("숏폼", "지금 이걸 열면 30분이 사라져", "지금 이걸 열면", "나", "민지", "커피 사기", listOf("지훈", "서연", "하준"), listOf("숏폼", "SNS", "게임"))
-        "ja" -> Sample("ショート動画", "今これを開いたら30分が消える", "今これを開いたら", "わたし", "さくら", "コーヒーをおごる", listOf("はると", "ゆい", "そうた"), listOf("ショート動画", "SNS", "ゲーム"))
-        else -> Sample("social media", "Open this and 30 minutes are gone", "Open this and", "Me", "Emma", "Buy coffee", listOf("Noah", "Mia", "Liam"), listOf("Short videos", "Social media", "Games"))
+        "ko" -> Sample("SNS", "지금 이걸 열면 30분이 사라져", "지금 이걸 열면", "나", "민지", "커피 사기", listOf("지훈", "서연", "하준"), listOf("SNS", "동영상", "게임"))
+        "ja" -> Sample("SNS", "今これを開いたら30分が消える", "今これを開いたら", "わたし", "さくら", "コーヒーをおごる", listOf("はると", "ゆい", "そうた"), listOf("SNS", "動画", "ゲーム"))
+        else -> Sample("social media", "Open this and 30 minutes are gone", "Open this and", "Me", "Emma", "Buy coffee", listOf("Noah", "Mia", "Liam"), listOf("Social media", "Videos", "Games"))
     }
 
     /** 에뮬레이터의 "Pixel Launcher isn't responding" 창이 화면을 가리면 닫아요. */
@@ -100,14 +102,21 @@ class StoreShotsTest {
 
     private val pkg = "example.video"
 
-    private fun sampleApp(meditationSec: Int = 60) = runBlocking {
+    /** 책 속 문장과 따라 쓰는 중인 앞부분. engine의 classics.txt에 있는 글과 똑같아야 해요. */
+    private val classic = when (InstrumentationRegistry.getArguments().getString("language")) {
+        "ko" -> "어제도 가고 오늘도 갈 나의 길 새로운 길" to "어제도 가고 오늘도"
+        "ja" -> "雨ニモマケズ　風ニモマケズ" to "雨ニモマケズ"
+        else -> "Nothing can bring you peace but yourself." to "Nothing can bring"
+    }
+
+    private fun sampleApp(meditationSec: Int = 60, line: String = sample.line) = runBlocking {
         val db = MumchitDatabase.get(ctx)
         val day = EngineRuntime.get(ctx).todayKey()
         db.attempts().deleteAll()
         db.restrictedApps().deleteAll()
         db.restrictedApps().upsert(RestrictedAppEntity(pkg = pkg, label = sample.app, rule = RestrictedAppEntity.RULE_EVERY, meditationSec = meditationSec,
             escalate = false, packsOff = SentencePackId.entries.joinToString(",") { it.key }))
-        db.sentences().upsert(SentenceEntity("store", sample.line))
+        db.sentences().upsert(SentenceEntity("store", line))
         listOf("GAVE_UP", "PASSED", "GAVE_UP", "GAVE_UP", "PENDING").forEachIndexed { i, o ->
             db.attempts().insert(AttemptEntity("store$i", pkg, System.currentTimeMillis() - (5 - i) * 60_000L, day, o))
         }
@@ -135,6 +144,15 @@ class StoreShotsTest {
         type(sample.half)
         shot("typing_half")
         device.pressHome()
+        // 책 속 문장을 따라 쓰는 모습. 같은 글이 문장 모음에 있으면 작가와 작품이 함께 나와요.
+        val (line, half) = classic
+        sampleApp(line = line)
+        openPause(Method.TYPING)
+        openAnyway()
+        waitFor(R.string.typing_done)
+        type(half)
+        shot("classic")
+        device.pressHome()
     }
 
     /** 1분 명상과 쓸 시간 고르기. 쓸 시간은 명상을 1초로 줄여서 끝낸 뒤에 찍어요. */
@@ -142,7 +160,7 @@ class StoreShotsTest {
         sampleApp()
         openPause(Method.MEDITATION)
         openAnyway()
-        waitFor(R.string.meditation_title)
+        waitFor(R.string.meditation_wait)
         shot("meditation")
         device.pressHome()
         sampleApp(meditationSec = 1)
@@ -196,7 +214,7 @@ class StoreShotsTest {
         }
     }
 
-    /** 앱 규칙과 기록. 최근 7일 동안 조금씩 덜 연 예시 기록을 넣어요. */
+    /** 앱 규칙, 기록, 문장. 최근 7일 동안 조금씩 덜 연 예시 기록을 넣어요. */
     @Test fun ruleAndRecords() {
         val today = LocalDate.parse(EngineRuntime.get(ctx).todayKey())
         val pkgs = listOf("example.shorts", "example.social", "example.game")
@@ -206,6 +224,8 @@ class StoreShotsTest {
             val db = MumchitDatabase.get(ctx)
             db.attempts().deleteAll()
             db.restrictedApps().deleteAll()
+            db.sentences().deleteAll()
+            texts.resources.getStringArray(SentencesR.array.sentence_suggestions).take(2).forEachIndexed { i, line -> db.sentences().upsert(SentenceEntity("mine$i", line)) }
             pkgs.forEachIndexed { i, pkg ->
                 db.restrictedApps().upsert(RestrictedAppEntity(pkg = pkg, label = sample.apps[i], method = RestrictedAppEntity.METHOD_BOTH, addedAt = i.toLong()))
             }
@@ -220,12 +240,24 @@ class StoreShotsTest {
         val screens = listOf<Pair<String, @Composable () -> Unit>>(
             "rule" to { AppRuleScreen(pkgs[0], {}, {}, {}) },
             "records" to { RecordsScreen(together = {}) },
+            "sentences" to { SentencesScreen(onAll = {}, onWrite = {}, onEdit = {}) },
         )
         ActivityScenario.launch(MainActivity::class.java).use { s ->
             screens.forEach { (name, screen) ->
                 s.onActivity { a -> a.setContent { MumchitTheme { Box(Modifier.fillMaxSize().statusBarsPadding()) { screen() } } } }
+                if (name == "sentences") findBookSentence()
                 shot(name)
             }
+        }
+    }
+
+    /** 미리보기에 잘 알려진 작가의 문장이 나올 때까지 "다른 문장 보기"를 눌러요. 끝내 안 나오면 나온 문장 그대로 찍어요. */
+    private fun findBookSentence() {
+        val author = By.textContains(when (InstrumentationRegistry.getArguments().getString("language")) { "ko" -> "윤동주, "; "ja" -> "宮沢賢治『"; else -> "Jane Austen, " })
+        val next = By.text(texts.getString(SentencesR.string.preview_next))
+        repeat(150) {
+            if (until(250) { device.hasObject(author) }) return
+            runCatching { device.findObject(next)?.click() }
         }
     }
 

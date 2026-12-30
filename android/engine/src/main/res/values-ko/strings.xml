@@ -11,8 +11,13 @@
     <string name="typing_done">다 썼어요</string>
     <string name="sentence_done">다 쓴 문장</string>
     <string name="sentence_now">지금 쓰는 문장</string>
-    <string name="meditation_title">1분만 숨을 골라요</string>
-    <string name="seconds_left">%1$d초</string>
+    <string name="meditation_label_min">%1$d분 명상</string>
+    <string name="meditation_label">명상</string>
+    <string name="meditation_guide">쉼이를 따라 숨 쉬어 봐요</string>
+    <string name="breathe_in">숨을 깊이 들이마셔요</string>
+    <string name="breathe_out">천천히 내쉬어요</string>
+    <string name="meditation_finished">잘 쉬었어요</string>
+    <string name="meditation_left">%1$s 남았어요</string>
     <string name="meditation_wait">명상이 끝나면 열 수 있어요</string>
     <string name="meditation_done">열기</string>
     <string name="time_select_title">얼마나 쓸까요?</string>

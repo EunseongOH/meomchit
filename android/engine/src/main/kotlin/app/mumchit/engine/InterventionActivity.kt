@@ -24,7 +24,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -56,6 +55,7 @@ import app.mumchit.core.design.Mascot
 import app.mumchit.core.design.Mood
 import app.mumchit.core.design.MumchitColors
 import app.mumchit.core.design.MumchitTheme
+import app.mumchit.core.design.StatusBarColor
 import app.mumchit.core.design.SelectMode
 import app.mumchit.core.design.UiBubble
 import app.mumchit.core.design.UiButton
@@ -280,8 +280,10 @@ private fun InterventionFlow(
     val afterTask = { if (fixedPassMinutes != null) onPass(fixedPassMinutes, openReason) else step = Step.TIME }
     val giveUp = { onGiveUp(); step = Step.SUCCESS }
 
+    val onSky = step == Step.ENTRY || step == Step.SUCCESS || (step == Step.TASK && method == Method.MEDITATION)
+    StatusBarColor(if (onSky) MumchitColors.GradientTop else MumchitColors.White)
     Column(
-        Modifier.fillMaxSize().background(if (step == Step.ENTRY || step == Step.SUCCESS) sky else Brush.verticalGradient(listOf(MumchitColors.White, MumchitColors.White)))
+        Modifier.fillMaxSize().background(if (onSky) sky else Brush.verticalGradient(listOf(MumchitColors.White, MumchitColors.White)))
             .verticalScroll(rememberScrollState()).padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
@@ -350,7 +352,7 @@ private fun InterventionFlow(
             Step.TASK -> when {
                 task == null -> Unit
                 method == Method.TYPING -> TypingTask(task.sentences, task.cheer, onDone = afterTask)
-                else -> MeditationTask(task.meditationSec, onDone = afterTask)
+                else -> MeditationTask(task.meditationSec, onGiveUp = giveUp, onDone = afterTask)
             }
             Step.TIME -> {
                 Text(stringResource(R.string.time_select_title), fontSize = 24.sp, fontWeight = FontWeight.Bold)
@@ -466,22 +468,4 @@ private fun StepMark(number: Int, done: Boolean, now: Boolean) {
                 color = if (now) MumchitColors.White else MumchitColors.FgSecondary)
         }
     }
-}
-
-@Composable
-private fun MeditationTask(seconds: Int, onDone: () -> Unit) {
-    var left by remember { mutableIntStateOf(seconds) }
-    LaunchedEffect(Unit) {
-        while (left > 0) {
-            delay(1_000)
-            left -= 1
-        }
-    }
-    Mascot(Mood.BREATHE, 160)
-    Gap(16)
-    Text(stringResource(R.string.meditation_title), fontSize = 24.sp, fontWeight = FontWeight.Bold)
-    Gap(12)
-    Text(stringResource(R.string.seconds_left, left), fontSize = 40.sp, color = MumchitColors.SkyText)
-    Gap(24)
-    UiButton(stringResource(if (left == 0) R.string.meditation_done else R.string.meditation_wait), onDone, enabled = left == 0)
 }
