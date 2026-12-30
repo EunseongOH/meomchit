@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""store/listings의 앱 이름과 소개글, store/images의 영어와 일본어 이미지를 확인하고 Play Console에 올려요.
+"""store/listings의 앱 이름과 소개글, store/images의 이미지를 확인하고 Play Console에 올려요.
 
   python3 scripts/store_listing.py check           글자 수만 확인
   python3 scripts/store_listing.py push            Play에서 검사만 하고 저장하지 않아요
