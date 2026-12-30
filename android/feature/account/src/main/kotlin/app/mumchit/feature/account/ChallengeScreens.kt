@@ -70,6 +70,7 @@ import app.mumchit.core.design.UiTopNav
 import app.mumchit.core.design.dayStartText
 import app.mumchit.core.design.sceneSky
 import app.mumchit.core.model.DayRule
+import app.mumchit.core.design.R as DesignR
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -205,7 +206,7 @@ fun ChallengeCreateScreen(friend: Friend?, onBack: () -> Unit, onCreated: (Strin
                     (DayStart.presets + myStart).distinct().sorted().forEach { m ->
                         FilterChip(selected = !customStart && dayStart == m, onClick = { customStart = false; pickedStart = m }, label = { Text(dayStartText(m)) }, colors = chipColors)
                     }
-                    FilterChip(selected = customStart, onClick = { customStart = true }, label = { Text(stringResource(app.mumchit.core.design.R.string.day_start_custom)) }, colors = chipColors)
+                    FilterChip(selected = customStart, onClick = { customStart = true }, label = { Text(stringResource(DesignR.string.day_start_custom)) }, colors = chipColors)
                 }
                 if (customStart) {
                     UiDayStartStepper(dayStart, { pickedStart = it })
