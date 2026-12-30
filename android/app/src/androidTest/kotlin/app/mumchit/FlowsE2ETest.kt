@@ -2,6 +2,8 @@ package app.mumchit
 
 import android.content.Context
 import android.content.Intent
+import androidx.activity.compose.setContent
+import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -24,7 +26,9 @@ import app.mumchit.engine.InterventionActivity
 import app.mumchit.engine.Method
 import app.mumchit.engine.Outcome
 import app.mumchit.engine.SentenceBook
+import app.mumchit.core.design.MumchitTheme
 import app.mumchit.engine.nameRes
+import app.mumchit.feature.account.ChallengeCreateScreen
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
@@ -32,6 +36,7 @@ import org.junit.BeforeClass
 import org.junit.Test
 import org.junit.runner.RunWith
 import app.mumchit.feature.onboarding.R as Onb
+import app.mumchit.core.design.R as Design
 import app.mumchit.engine.R as Eng
 import app.mumchit.feature.sentences.R as Sen
 import app.mumchit.feature.settings.R as Set
@@ -100,6 +105,23 @@ class FlowsE2ETest {
             assertTrue(store.settings.first().pause!!.isActive(System.currentTimeMillis(), android.os.SystemClock.elapsedRealtime()))
         } finally {
             store.setPause(null)
+        }
+    }
+
+    /** ChallengeCreate: 도전의 하루 시작 시간은 내 설정이 골라져 있고, 직접 정하기에서 30분씩 바꿔요. 로그인 없이 화면만 띄워요. */
+    @Test
+    fun challengeDayStartIsPickedWhenCreating() {
+        fun text(min: Int) = if (min % 60 == 0) s(Design.string.am_hour, min / 60) else s(Design.string.am_hour_half, min / 60)
+        val mine = runBlocking { SettingsStore(ctx).settings.first().dayStartMin }
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { a -> a.setContent { MumchitTheme { ChallengeCreateScreen(null, {}) {} } } }
+            scrollTo(s(Design.string.day_start_custom))
+            waitText(text(mine))
+            shot("challenge_create")
+            tap(s(Design.string.day_start_custom))
+            tapDescription(s(Design.string.step_later))
+            waitText(text(mine + 30))
+            shot("challenge_create_custom")
         }
     }
 
@@ -612,10 +634,10 @@ class FlowsE2ETest {
         runCatching { UiScrollable(UiSelector().scrollable(true)).scrollToBeginning(10) }
         runCatching { UiScrollable(UiSelector().scrollable(true)).scrollTextIntoView(ctx.getString(app.mumchit.feature.settings.R.string.day_start)) }
         tap(ctx.getString(app.mumchit.feature.settings.R.string.day_start))
-        tap(ctx.getString(app.mumchit.feature.settings.R.string.day_start_custom))
+        tap(ctx.getString(app.mumchit.core.design.R.string.day_start_custom))
         shot("day_start")
-        tapDescription(ctx.getString(app.mumchit.feature.settings.R.string.step_later))
+        tapDescription(ctx.getString(app.mumchit.core.design.R.string.step_later))
         tap(ctx.getString(app.mumchit.feature.settings.R.string.save))
-        waitText(ctx.getString(app.mumchit.feature.settings.R.string.am_hour_half, 4))
+        waitText(ctx.getString(app.mumchit.core.design.R.string.am_hour_half, 4))
     }
 }

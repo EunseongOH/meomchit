@@ -1,6 +1,6 @@
 create extension if not exists pgtap with schema extensions;
 begin;
-select plan(13);
+select plan(16);
 
 -- 민지는 자정, 서준은 오전 4시, 하린은 뉴욕에서 오전 2시에 하루가 바뀌어요.
 create function pg_temp.u(n text) returns uuid language sql immutable as $$ select ('00000000-0000-0000-0000-00000000000' || n)::uuid $$;
@@ -45,6 +45,13 @@ select is(day_key_at('2026-12-19 19:00+00', 'Asia/Seoul', 240), '2026-12-20'::da
 select is(day_start_at('2027-03-14', 'America/New_York', 240), '2027-03-14 08:00+00'::timestamptz, '서머타임이 시작돼도 그 지역의 오전 4시예요');
 select is(day_start_at('2027-03-13', 'America/New_York', 240), '2027-03-13 09:00+00'::timestamptz, '서머타임 전날도 오전 4시예요');
 select ok(not has_function_privilege('authenticated', 'challenge_schedule(uuid, timestamptz)', 'execute'), '앱에서 직접 부를 수 없어요');
+
+-- 만들 때 고른 시각
+create temp table o as select challenge_open(pg_temp.u('c'), 7, 'fewer_opens', null, 'app.three', '앱', null, null, 210) as id;
+select is((select day_start_min || ' ' || tz from challenges where id = (select id from o)), '210 America/New_York', '만들 때 고른 시각에, 만든 사람의 시간대로 정해져요');
+update profiles set day_start_min = 0 where id = pg_temp.u('c');
+select is((select day_start_min from challenges where id = (select id from o)), 210, '만든 뒤에 내 설정을 바꿔도 고른 시각 그대로예요');
+select ok(not has_function_privilege('authenticated', 'challenge_open(uuid, int, text, text, text, text, int, numeric, int)', 'execute'), '만들기도 앱에서 직접 부를 수 없어요');
 
 select * from finish();
 rollback;

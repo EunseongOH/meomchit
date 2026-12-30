@@ -2,6 +2,7 @@
 // room이 없으면 예전 앱이에요: 1:1은 친구 1명, 여럿이는 친구 2~5명, 링크 도전은 상대 없이 만들어요.
 // 개발 스펙 7.1, 9.2, 9.3.
 import { ApiError, handler, requireFeature, sqlError } from "../_shared/http.ts";
+import { dayStartMin } from "../_shared/day_start.ts";
 import { appChoice, CHALLENGE_ERRORS, CRITERIA, DAYS } from "../_shared/challenge.ts";
 
 Deno.serve(handler("challenge-create", async ({ userId, admin, body }) => {
@@ -15,6 +16,8 @@ Deno.serve(handler("challenge-create", async ({ userId, admin, body }) => {
   if (!CRITERIA.includes(criterion) || (room && criterion === "most_reduced")) throw new ApiError("BAD_REQUEST", 400, { field: "criterion" });
   const bet = body.bet ? String(body.bet).slice(0, 30) : null;
   const mine = appChoice(body);
+  // 고르지 않는 예전 앱이면 만든 사람의 설정으로 정해져요.
+  const dayStart = body.day_start_min === undefined || body.day_start_min === null ? null : dayStartMin(body.day_start_min);
 
   if (!room && kind === "group") await requireFeature(admin, userId, "group_challenge.create");
   // 내가 만들었거나 참여한 도전만 세요. 아직 답하지 않은 초대 때문에 새로 못 만들면 안 돼요.
@@ -33,7 +36,7 @@ Deno.serve(handler("challenge-create", async ({ userId, admin, body }) => {
   if (room) {
     const { data, error } = await admin.rpc("challenge_open", {
       p_user: userId, p_days: days, p_criterion: criterion, p_bet: bet,
-      p_app: mine.app, p_app_label: mine.label, p_goal: mine.goal, p_baseline: mine.baseline,
+      p_app: mine.app, p_app_label: mine.label, p_goal: mine.goal, p_baseline: mine.baseline, p_day_start: dayStart,
     });
     sqlError(error, CHALLENGE_ERRORS);
     return { challenge_id: data };

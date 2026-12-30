@@ -8,4 +8,12 @@
     <string name="language_row">Language</string>
     <string name="language_follow">Same as phone</string>
     <string name="language_save">Save</string>
+    <!-- 하루 시작 시간 고르기(설정, 도전 만들기) -->
+    <string name="midnight">Midnight</string>
+    <string name="am_hour">%1$d:00 AM</string>
+    <string name="am_hour_half">%1$d:30 AM</string>
+    <string name="midnight_half">12:30 AM</string>
+    <string name="day_start_custom">Custom time</string>
+    <string name="step_earlier">30 min earlier</string>
+    <string name="step_later">30 min later</string>
 </resources>

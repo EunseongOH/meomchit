@@ -52,6 +52,7 @@ import app.mumchit.core.data.Settings
 import app.mumchit.core.data.SettingsStore
 import app.mumchit.core.design.ButtonVariant
 import app.mumchit.core.design.Confetti
+import app.mumchit.core.design.DayStart
 import app.mumchit.core.design.Gap
 import app.mumchit.core.design.Mascot
 import app.mumchit.core.design.Mood
@@ -60,11 +61,13 @@ import app.mumchit.core.design.SceneSheet
 import app.mumchit.core.design.SceneSky
 import app.mumchit.core.design.UiButton
 import app.mumchit.core.design.UiCallout
+import app.mumchit.core.design.UiDayStartStepper
 import app.mumchit.core.design.UiListRow
 import app.mumchit.core.design.UiSelectCard
 import app.mumchit.core.design.UiStepper
 import app.mumchit.core.design.UiTextLink
 import app.mumchit.core.design.UiTopNav
+import app.mumchit.core.design.dayStartText
 import app.mumchit.core.design.sceneSky
 import app.mumchit.core.model.DayRule
 import kotlinx.coroutines.launch
@@ -164,7 +167,11 @@ fun ChallengeCreateScreen(friend: Friend?, onBack: () -> Unit, onCreated: (Strin
     var bet by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<Throwable?>(null) }
-    val myDay = myDayRule()
+    // 고르기 전에는 내 설정이 골라져 있어요.
+    val myStart = myDayRule().startMin
+    var pickedStart by remember { mutableStateOf<Int?>(null) }
+    var customStart by remember { mutableStateOf(false) }
+    val dayStart = pickedStart ?: myStart
     LaunchedEffect(apps) { if (app == null) app = apps.firstOrNull { it.enabled } }
     val chipColors = FilterChipDefaults.filterChipColors(selectedContainerColor = MumchitColors.SelectedBg)
 
@@ -192,7 +199,19 @@ fun ChallengeCreateScreen(friend: Friend?, onBack: () -> Unit, onCreated: (Strin
                         FilterChip(selected = days == d, onClick = { days = d }, label = { Text(stringResource(R.string.n_days, d)) }, colors = chipColors)
                     }
                 }
-                Text(stringResource(R.string.create_day_start, startText(myDay.nextStart(Clock.System.now()))), fontSize = 13.sp, color = MumchitColors.FgTertiary)
+                Gap(16)
+                Label(stringResource(R.string.ch_day_start))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    (DayStart.presets + myStart).distinct().sorted().forEach { m ->
+                        FilterChip(selected = !customStart && dayStart == m, onClick = { customStart = false; pickedStart = m }, label = { Text(dayStartText(m)) }, colors = chipColors)
+                    }
+                    FilterChip(selected = customStart, onClick = { customStart = true }, label = { Text(stringResource(app.mumchit.core.design.R.string.day_start_custom)) }, colors = chipColors)
+                }
+                if (customStart) {
+                    UiDayStartStepper(dayStart, { pickedStart = it })
+                    Gap(8)
+                }
+                Text(stringResource(R.string.create_day_start), fontSize = 13.sp, color = MumchitColors.FgTertiary)
                 Gap(16)
                 Label(stringResource(R.string.create_criterion))
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -227,7 +246,7 @@ fun ChallengeCreateScreen(friend: Friend?, onBack: () -> Unit, onCreated: (Strin
                 busy = true; error = null
                 scope.launch {
                     runCatching {
-                        val id = repo.open(a.pkg, a.label, days, criterion, if (criterion == "goal_days") goal else null, bet.trim().ifEmpty { null })
+                        val id = repo.open(a.pkg, a.label, days, criterion, if (criterion == "goal_days") goal else null, bet.trim().ifEmpty { null }, dayStart)
                         // 초대를 못 보냈으면 만든 도전도 거둬서, 다시 눌렀을 때 같은 앱 도전이 두 개가 되지 않게 해요.
                         if (friend != null) runCatching { repo.invite(id, friend.id) }.onFailure { runCatching { repo.cancel(id) }; throw it }
                         id

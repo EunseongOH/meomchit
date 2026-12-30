@@ -526,7 +526,7 @@
     <string name="invite_link">초대 보내기</string>
     <string name="under14_title">같이 줄이기는 만 14세부터 할 수 있어요</string>
     <string name="under14_body">혼자 쓰는 기능은 로그인 없이 모두 쓸 수 있어요.</string>
-    <string name="create_day_start">모두 내 하루 시작 시간인 %1$s에 횟수가 새로 시작돼요</string>
+    <string name="create_day_start">모두 이 시각에 횟수가 새로 시작돼요. 도전을 만든 뒤에는 바꿀 수 없어요</string>
     <string name="ch_day_start">하루 시작 시간</string>
     <string name="ch_midnight">자정</string>
     <string name="ch_day_start_same">모두 이 시각에 횟수가 새로 시작돼요</string>

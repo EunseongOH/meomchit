@@ -8,4 +8,12 @@
     <string name="language_row">言語</string>
     <string name="language_follow">端末の言語に合わせる</string>
     <string name="language_save">保存</string>
+    <!-- 하루 시작 시간 고르기(설정, 도전 만들기) -->
+    <string name="midnight">午前0時</string>
+    <string name="am_hour">午前%1$d時</string>
+    <string name="am_hour_half">午前%1$d時30分</string>
+    <string name="midnight_half">午前0時30分</string>
+    <string name="day_start_custom">時刻を指定</string>
+    <string name="step_earlier">30分早く</string>
+    <string name="step_later">30分遅く</string>
 </resources>

@@ -532,7 +532,7 @@
     <string name="invite_link">招待を送る</string>
     <string name="under14_title">「いっしょに」は16歳から使えます</string>
     <string name="under14_body">18歳未満の方は、保護者の同意を得てから始めてください。ひとりで使う機能は、ログインしなくてもすべて使えます。</string>
-    <string name="create_day_start">回数は全員、あなたの一日の始まり（%1$s）に切り替わります</string>
+    <string name="create_day_start">全員の回数がこの時刻に切り替わります。チャレンジを作ったあとは変えられません</string>
     <string name="ch_day_start">一日の始まり</string>
     <string name="ch_midnight">午前0時</string>
     <string name="ch_day_start_same">全員の回数がこの時刻に切り替わります</string>

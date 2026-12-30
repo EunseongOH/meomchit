@@ -238,7 +238,9 @@ Deno.test("서버 흐름 E2E", async (t) => {
 
   await t.step("도전을 먼저 만들고 사람을 모아요: 초대, 거두기, 링크, 시작", async () => {
     const app = { app: "com.google.android.youtube", app_label: "YouTube" };
-    const id = ok(await fn("challenge-create", a.token, { room: true, days: 7, criterion: "fewer_opens", bet: "설거지하기", ...app }), "만들기").challenge_id;
+    const id = ok(await fn("challenge-create", a.token, { room: true, days: 7, criterion: "fewer_opens", bet: "설거지하기", day_start_min: 90, ...app }), "만들기").challenge_id;
+    assertEquals((await rest(`challenges?select=day_start_min&id=eq.${id}`, a.token))[0].day_start_min, 90, "고른 하루 시작 시간");
+    fails(await fn("challenge-create", a.token, { room: true, days: 7, criterion: "fewer_opens", day_start_min: 45, ...app }), 400, "BAD_REQUEST", "30분 단위 아님");
     fails(await fn("challenge-invite", a.token, { challenge_id: id, user_id: c.id }), 403, "FRIEND_REQUIRED", "연결되지 않은 사람");
     ok(await fn("challenge-invite", a.token, { challenge_id: id, user_id: b.id }), "B 초대");
     fails(await fn("invite-create", a.token, { kind: "challenge", challenge_id: id }), 402, "FEATURE_LOCKED", "두 번째부터는 여럿이 기능");

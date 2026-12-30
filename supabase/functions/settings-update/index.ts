@@ -1,4 +1,5 @@
 // 내 설정 올리기: 공개 범위, 하루 시작 시간, 시간대, 앱 언어, 혜택 소식(광고성 알림) 수신 동의. 기능 명세 7.3, 6.2, API PUT /me/settings.
+import { dayStartMin } from "../_shared/day_start.ts";
 import { ApiError, handler } from "../_shared/http.ts";
 import { appLang } from "../_shared/lang.ts";
 
@@ -21,9 +22,7 @@ Deno.serve(handler("settings-update", async ({ userId, admin, body }) => {
     patch.visibility = v;
   }
   if (body.day_start_min !== undefined) {
-    const m = Number(body.day_start_min);
-    if (!Number.isInteger(m) || m < 0 || m > 6 * 60 || m % 30 !== 0) throw new ApiError("BAD_REQUEST", 400, { field: "day_start_min" });
-    patch.day_start_min = m;
+    patch.day_start_min = dayStartMin(body.day_start_min);
   }
   if (body.tz !== undefined) {
     const tz = String(body.tz);
