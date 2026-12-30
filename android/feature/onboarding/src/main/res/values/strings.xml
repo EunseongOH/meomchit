@@ -104,12 +104,14 @@
     <string name="guide_step_installed">Tap Installed apps</string>
     <string name="guide_step_app">Find Restnote and tap it</string>
     <string name="guide_step_toggle">Turn on the Restnote switch at the top</string>
+    <string name="guide_step_toggle_samsung">Turn on the switch at the top that says Off</string>
     <string name="guide_step_allow">When asked, tap Allow</string>
     <string name="guide_installed">Installed apps</string>
     <string name="guide_app">Restnote</string>
     <string name="guide_toggle">On</string>
     <string name="guide_allow_btn">Allow</string>
-    <string name="guide_deny_btn">Deny</string>
+    <string name="guide_uninstall_btn">Uninstall</string>
+    <string name="guide_deny_btn">Don’t allow</string>
     <string name="access_missed_title">It’s still off</string>
     <string name="access_missed_samsung">Turn on the switch, then tap Allow.</string>
     <string name="access_missed_other">Can’t see Restnote? Look under Downloaded apps.</string>

@@ -104,11 +104,13 @@
     <string name="guide_step_installed">「インストール済みアプリ」をタップ</string>
     <string name="guide_step_app">一覧からRestnoteを探してタップ</string>
     <string name="guide_step_toggle">いちばん上のRestnoteのスイッチをオン</string>
+    <string name="guide_step_toggle_samsung">いちばん上の「OFF」のスイッチをオン</string>
     <string name="guide_step_allow">確認が出たら「許可」をタップ</string>
     <string name="guide_installed">インストール済みアプリ</string>
     <string name="guide_app">Restnote</string>
     <string name="guide_toggle">ON</string>
     <string name="guide_allow_btn">許可</string>
+    <string name="guide_uninstall_btn">アンインストール</string>
     <string name="guide_deny_btn">許可しない</string>
     <string name="access_missed_title">まだオフのままです</string>
     <string name="access_missed_samsung">スイッチをオンにして、「許可」まで押してください。</string>

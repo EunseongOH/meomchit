@@ -104,12 +104,14 @@
     <string name="guide_step_installed">설치된 앱을 눌러요</string>
     <string name="guide_step_app">목록에서 멈칫을 찾아 눌러요</string>
     <string name="guide_step_toggle">맨 위에 있는 멈칫 스위치를 켜요</string>
+    <string name="guide_step_toggle_samsung">맨 위에 있는 사용 안 함 스위치를 켜요</string>
     <string name="guide_step_allow">확인 창이 뜨면 허용을 눌러요</string>
     <string name="guide_installed">설치된 앱</string>
     <string name="guide_app">멈칫</string>
     <string name="guide_toggle">사용 중</string>
     <string name="guide_allow_btn">허용</string>
-    <string name="guide_deny_btn">거부</string>
+    <string name="guide_uninstall_btn">설치 삭제</string>
+    <string name="guide_deny_btn">허용 안 함</string>
     <string name="access_missed_title">아직 꺼져 있어요</string>
     <string name="access_missed_samsung">스위치를 켜고 허용까지 눌러 주세요.</string>
     <string name="access_missed_other">멈칫이 안 보이면 다운로드한 앱 안에서 찾아 주세요.</string>
