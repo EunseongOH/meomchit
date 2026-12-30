@@ -534,7 +534,7 @@
     <string name="invite_link">Send an invite</string>
     <string name="under14_title">Restnote Together is for ages 14 and up</string>
     <string name="under14_body">You can still use everything on your own, without signing in.</string>
-    <string name="create_day_start">Each day resets for everyone at your time: %1$s</string>
+    <string name="create_day_start">Everyone’s count starts over at this time. You can’t change it once the challenge is created</string>
     <string name="ch_day_start">Day starts at</string>
     <string name="ch_midnight">Midnight</string>
     <string name="ch_day_start_same">Everyone’s count resets at this time</string>

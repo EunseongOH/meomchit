@@ -32,10 +32,12 @@ import app.mumchit.core.data.AppLocale
 import app.mumchit.core.data.Settings
 import app.mumchit.core.data.SettingsStore
 import app.mumchit.core.design.ButtonVariant
+import app.mumchit.core.design.DayStart
 import app.mumchit.core.design.Gap
 import app.mumchit.core.design.MumchitColors
 import app.mumchit.core.design.UiButton
 import app.mumchit.core.design.UiCallout
+import app.mumchit.core.design.UiDayStartStepper
 import app.mumchit.core.design.UiLanguageSheet
 import app.mumchit.core.design.UiListRow
 import app.mumchit.core.design.UiOptionSheet
@@ -43,6 +45,7 @@ import androidx.compose.ui.unit.sp
 import app.mumchit.core.design.UiSectionLabel
 import app.mumchit.core.design.UiSwitchRow
 import app.mumchit.core.design.UiTopNav
+import app.mumchit.core.design.dayStartText
 import app.mumchit.core.account.AccountRepository
 import app.mumchit.core.data.Event
 import androidx.compose.material3.Text
@@ -56,10 +59,6 @@ import kotlinx.coroutines.launch
 
 /** 설정 선택지. 기능 명세 1장. */
 object SettingsOptions {
-    /** 하루 시작 시간(분): 자정부터 오전 3시까지 한 시간 간격. 그 밖은 직접 정하기에서 30분 단위로 */
-    val dayStart = listOf(0, 60, 120, 180)
-    const val DAY_START_STEP = 30
-    const val DAY_START_MAX = 6 * 60
     /** 급한 일 하루 횟수: 쓰지 않기, 1, 2, 3 */
     val emergency = listOf(0, 1, 2, 3)
 }
@@ -264,18 +263,10 @@ fun SettingsScreen(
     }
 }
 
-@Composable
-private fun dayStartText(min: Int): String = when {
-    min == 0 -> stringResource(R.string.midnight)
-    min % 60 == 0 -> stringResource(R.string.am_hour, min / 60)
-    min < 60 -> stringResource(R.string.midnight_half)
-    else -> stringResource(R.string.am_hour_half, min / 60)
-}
-
 /** OptDayStart: 자정부터 오전 3시까지 고르거나, 직접 정하기에서 30분 단위로 맞춰요. */
 @Composable
 private fun DayStartSheet(current: Int, onDismiss: () -> Unit, onSave: (Int) -> Unit) {
-    val presets = SettingsOptions.dayStart
+    val presets = DayStart.presets
     var custom by remember { mutableStateOf(current !in presets) }
     var pick by remember { mutableStateOf(current) }
     var customMin by remember { mutableStateOf(if (current in presets) 240 else current) }
@@ -290,21 +281,13 @@ private fun DayStartSheet(current: Int, onDismiss: () -> Unit, onSave: (Int) -> 
                 app.mumchit.core.design.UiSelectCard(dayStartText(m), { custom = false; pick = m }, on = !custom && pick == m)
             }
             app.mumchit.core.design.UiSelectCard(
-                stringResource(R.string.day_start_custom), { custom = true },
+                stringResource(app.mumchit.core.design.R.string.day_start_custom), { custom = true },
                 detail = if (custom) null else stringResource(R.string.day_start_custom_detail),
                 meta = if (custom) null else dayStartText(customMin),
                 on = custom,
             )
             if (custom) {
-                app.mumchit.core.design.UiStepper(
-                    value = dayStartText(customMin),
-                    onMinus = { customMin -= SettingsOptions.DAY_START_STEP },
-                    onPlus = { customMin += SettingsOptions.DAY_START_STEP },
-                    minusEnabled = customMin > 0,
-                    plusEnabled = customMin < SettingsOptions.DAY_START_MAX,
-                    minusLabel = stringResource(R.string.step_earlier),
-                    plusLabel = stringResource(R.string.step_later),
-                )
+                UiDayStartStepper(customMin, { customMin = it })
             }
         }
     }

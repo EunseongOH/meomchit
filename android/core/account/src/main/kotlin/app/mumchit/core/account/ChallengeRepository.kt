@@ -263,11 +263,11 @@ class ChallengeRepository private constructor(private val context: Context) {
     }
 
     /** 도전을 먼저 만들어요. 사람은 invite()나 링크(SocialRepository.createInvite)로 모아요. */
-    suspend fun open(app: String, label: String, days: Int, criterion: String, goal: Int?, bet: String?): String {
-        // 도전의 하루 시작 시간은 만들 때 서버에 있는 내 설정으로 정해져서, 먼저 맞춰요.
+    suspend fun open(app: String, label: String, days: Int, criterion: String, goal: Int?, bet: String?, dayStartMin: Int): String {
+        // 도전의 하루는 서버에 있는 내 시간대로 나눠서, 먼저 맞춰요.
         account.syncSettings()
         val res = account.invoke("challenge-create", buildJsonObject {
-            put("room", true)
+            put("room", true); put("day_start_min", dayStartMin)
             put("days", days); put("criterion", criterion); put("app", app); put("app_label", label)
             goal?.let { put("goal", it) }
             bet?.let { put("bet", Presets.BET.encode(context, it)) }
