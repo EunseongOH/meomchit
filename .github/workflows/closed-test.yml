@@ -1,0 +1,46 @@
+name: closed-test
+# 내부 테스트에 올라간 최신 버전을 비공개 테스트에 똑같이 올려요. 구글 검토를 거쳐서, 손으로 실행할 때만 해요.
+# 비공개 테스트의 첫 버전은 Play Console에서 직접 올려요. 방법은 docs/release.md를 봐요.
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: 실제로 올리기 (끄면 검사만 해요)
+        type: boolean
+        default: false
+      notes:
+        description: 테스터에게 보일 바뀐 점 (한국어, 500자까지, 비워도 돼요)
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+  actions: read
+
+# 소개글 올리기와 같은 묶음이에요. Play 편집이 겹치면 먼저 연 편집이 만료돼요.
+concurrency: store-listing
+
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q google-auth requests
+      - name: 앱 올리기가 끝나길 기다리기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 40); do
+            running=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/release.yml/runs?per_page=10" --jq '[.workflow_runs[] | select(.status != "completed")] | length')
+            [ "$running" = 0 ] && exit 0
+            echo "앱을 올리는 중이라 기다려요"; sleep 30
+          done
+          echo "::error::20분을 기다려도 release가 끝나지 않았어요"; exit 1
+      - name: 비공개 테스트에 올리기
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          RELEASE_NOTES: ${{ inputs.notes }}
+          APPLY: ${{ inputs.apply && '--apply' || '' }}
+        run: '"$RUNNER_TEMP/venv/bin/python" scripts/play_closed_test.py $APPLY'
