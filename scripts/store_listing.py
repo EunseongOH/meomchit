@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""store/listings의 앱 이름과 소개글, store/images의 영어와 일본어 이미지를 확인하고 Play Console에 올려요.
+"""store/listings의 앱 이름과 소개글, store/images의 이미지를 확인하고 Play Console에 올려요.
 
   python3 scripts/store_listing.py check           글자 수만 확인
   python3 scripts/store_listing.py push            Play에서 검사만 하고 저장하지 않아요
@@ -18,8 +18,7 @@ PACKAGE = "app.mumchit"
 # 소개글이 없는 언어를 쓰는 사람에게 보이는 언어예요. 한국어와 일본어는 각자 글이 있어서 그대로 보여요.
 DEFAULT_LANGUAGE = "en-US"
 IMAGE_TYPES = ("icon", "featureGraphic", "phoneScreenshots")
-# 한국어 이미지는 Play Console에서 직접 올려서 여기서는 건드리지 않아요.
-IMAGE_LANGUAGES = ("en-US", "ja-JP")
+IMAGE_LANGUAGES = ("en-US", "ja-JP", "ko-KR")
 REPO = Path(__file__).resolve().parent.parent
 ROOT = REPO / "store" / "listings"
 # 파일 이름: (Play API 필드, 최대 글자 수)
@@ -115,7 +114,8 @@ def push(listings, apply):
             for content in data:
                 call("POST", f"{upload}/listings/{language}/{kind}", params={"uploadType": "media"},
                      data=content, headers={"Content-Type": "image/png"})
-            print(f"{language} {kind}: {len(data)}장 바꿔요")
+            # 덮어쓴 이미지가 저장소의 어느 파일이었는지 찾을 때 써요.
+            print(f"{language} {kind}: {len(data)}장 바꿔요. 전에 있던 이미지:", ", ".join((sha or "")[:12] for sha in current) or "없음")
 
     images = {}
     for language in listings:

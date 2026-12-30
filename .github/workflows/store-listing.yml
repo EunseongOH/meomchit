@@ -1,5 +1,5 @@
 name: store-listing
-# store/listings의 언어별 앱 이름과 소개글, store/images의 영어와 일본어 이미지를 Play Console에 올려요.
+# store/listings의 언어별 앱 이름과 소개글, store/images의 이미지를 Play Console에 올려요.
 # PR에서는 Play에 저장하지 않고 검사만 해요. 저장은 손으로 실행하면서 apply를 켤 때만 해요.
 # 서비스 계정에 필요한 권한은 docs/release.md를 봐요.
 on:
